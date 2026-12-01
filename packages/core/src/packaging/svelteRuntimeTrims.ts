@@ -58,6 +58,36 @@ const FLATTEN_SYNC_ONLY = String.raw`export function flatten(blockers, sync, asy
 	fn(sync.map(is_runes() ? derived : derived_safe_equal));
 }`;
 
+const BOUNDARY_FILE = 'svelte/src/internal/client/dom/blocks/boundary.js';
+
+const BOUNDARY_ENTRY = String.raw`export function boundary(node, props, children, transform_error) {
+	new Boundary(node, props, children, transform_error);
+}`;
+
+const BOUNDARY_SYNC_ONLY = String.raw`export function boundary(node, props, children) {
+	if ('onerror' in props || 'failed' in props) {
+		throw Error("triiiceratops: <svelte:boundary> error handling is not supported in the element build");
+	}
+	var dirty = new Set();
+	var maybe_dirty = new Set();
+	var b = { is_pending: false, defer_effect: (effect) => defer_effect(effect, dirty, maybe_dirty) };
+	block(() => {
+		b.is_pending = !!props.pending;
+		branch(() => {
+			active_effect.b = b;
+			children(node);
+		});
+		b.is_pending = false;
+		current_batch.transfer_effects(dirty, maybe_dirty);
+	}, flags);
+}`;
+
+const COMMIT_FILE = 'svelte/src/internal/client/reactivity/batch.js';
+
+const COMMIT_ASYNC_ONLY = String.raw`#commit() {
+		throw Error("triiiceratops: async batch commits are not supported in the element build");
+	}`;
+
 export const SSR_HYDRATION_TRIMS: Trim[] = [
     {
         file: SSR_HYDRATION_FILE,
@@ -81,6 +111,23 @@ export const FLATTEN_TRIM: Trim = {
     expected: FLATTEN_SYNC_PATH,
     replacement: FLATTEN_SYNC_ONLY,
     through: '\n}',
+};
+
+// `mount` wraps every root in a boundary. Without async or error handlers, a
+// boundary only defers the effects scheduled while it renders and hands them
+// to the batch afterwards; this keeps that and drops the Boundary class.
+export const BOUNDARY_TRIM: Trim = {
+    file: BOUNDARY_FILE,
+    expected: BOUNDARY_ENTRY,
+    replacement: BOUNDARY_SYNC_ONLY,
+};
+
+// Only async mode calls `#commit`, to rebase other pending batches.
+export const COMMIT_TRIM: Trim = {
+    file: COMMIT_FILE,
+    expected: '#commit() {',
+    replacement: COMMIT_ASYNC_ONLY,
+    through: '\n\t}',
 };
 
 function unmatched(file: string, expected: string): Error {
@@ -112,7 +159,12 @@ export function svelteRuntimeTrims(compilerOptions: {
             "The element builds make Svelte's flatten synchronous-only, so compilerOptions.experimental.async must stay off.",
         );
     }
-    const trims = [...SSR_HYDRATION_TRIMS, FLATTEN_TRIM];
+    const trims = [
+        ...SSR_HYDRATION_TRIMS,
+        FLATTEN_TRIM,
+        BOUNDARY_TRIM,
+        COMMIT_TRIM,
+    ];
     const applied = new Set<Trim>();
     return {
         name: 'triiiceratops:svelte-runtime-trims',

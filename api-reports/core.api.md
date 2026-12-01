@@ -3145,7 +3145,6 @@ export interface ManifestEntry {
 export declare class ManifestsState {
     #private;
     manifests: Record<string, ManifestEntry>;
-    private pendingFetches;
     /**
      * Store a manifest's raw JSON under its id.
      *
@@ -3168,37 +3167,7 @@ export declare class ManifestsState {
     fetchManifest(manifestId: string, requestConfig?: RequestConfig): Promise<void>;
     clearManifest(manifestId: string): void;
     getManifestEntry(manifestId: string): ManifestEntry | undefined;
-    /**
-     * External annotation lists already requested, whether or not they have
-     * arrived — the in-flight guard for {@link fetchAnnotationList}.
-     *
-     * The comment on that method's first line always claimed "already fetched or
-     * fetching", but `this.manifests[url]` is only written once the response has
-     * been parsed, so every call made before then started its own request. That
-     * was survivable while annotations were read for one canvas on one navigation;
-     * it is not now that the annotation surfaces follow the viewport and a scroll
-     * through a manifest asks about each folio as it arrives.
-     *
-     * A plain `Set`, deliberately not reactive: nothing renders from it.
-     */
-    private inFlightAnnotationLists;
     fetchAnnotationList(url: string): Promise<void>;
-    private getStructureSequences;
-    /**
-     * The enumerated canvases only — the same list the viewer renders, so an
-     * annotation is always read against the canvas that is on screen.
-     *
-     * A Canvas the enumerator does not reach is not looked for. That is not the
-     * same as a malformed manifest: `iiifParsing`'s enumeration reads
-     * `mediaSequences ?? sequences` as a *priority*, so a spec-valid IxIF
-     * wrapper carrying both (see the `vendored/audio.json` fixture) has the
-     * canvases of its `sequences` de-prioritized and therefore invisible here.
-     * Such a canvas is one this viewer never renders, so it has no annotations
-     * to read.
-     */
-    private getCanvasJson;
-    private getCanvasAnnotationListRefs;
-    private matchesAnnotationSource;
     ensureCanvasAnnotations(manifestId: string, canvasId: string, sourceId?: string): Promise<any[]>;
     /** The manifest's parsed structures, read from its raw JSON. */
     getStructures(manifestId: string): StructureNode[];
@@ -3823,7 +3792,6 @@ export declare class ViewerState {
      * `svelte/reactivity` import.
      */
     loadedManifestIds: Set<string>;
-    private userAnnotationKey;
     /**
      * Replace this viewer's displayed user annotations for one canvas. The
      * supported write path for plugin display sync (ADR 0001, amended): the
@@ -3855,8 +3823,6 @@ export declare class ViewerState {
     ensureCanvasAnnotations(manifestId: string, canvasId: string, sourceId?: string): Promise<any[]>;
     /** Whether this viewer has finished loading the given manifest. */
     isManifestReady(manifestId: string): boolean;
-    /** Record that a manifest is ready, notifying manifest-readiness subscribers. */
-    private markManifestReady;
     /**
      * Show every annotation on every canvas the reader is looking at — the
      * default the panel opens with, and the one that has to be re-applied when a
@@ -3871,8 +3837,6 @@ export declare class ViewerState {
      * says "hidden" for something the reader never hid.
      */
     showVisibleCanvasAnnotations(): void;
-    private clearAnnotationVisibility;
-    private setAnnotationsPanelOpen;
     tileSourceError: {
         type: 'auth';
     } | {
@@ -3970,16 +3934,6 @@ export declare class ViewerState {
     private errorReporter;
     /** Wire the `viewererror` reporter (see {@link errorReporter}). */
     setErrorReporter(reporter: ViewerErrorReporter | null): void;
-    /** Deliver a structured viewer failure to the host, if a reporter is wired. */
-    private reportError;
-    /**
-     * Refuse something a developer asked for: warn on the debug log AND report
-     * on the structured channel. Both, always — `logger` is a no-op unless
-     * `ViewerConfig.debug` is on, so a warning alone would leave a plugin whose
-     * layer, claim or publication was refused rendering nothing, silently, in
-     * every default viewer.
-     */
-    private refuse;
     /**
      * Get current state as a plain object snapshot.
      * Safe to use outside Svelte's reactive system.
@@ -4013,7 +3967,6 @@ export declare class ViewerState {
     get canvases(): any[];
     get sequenceCount(): number;
     get currentCanvasIndex(): number;
-    private getCurrentPagedCanvasGroupIndex;
     get hasNext(): boolean;
     get hasPrevious(): boolean;
     nextCanvas(): void;
@@ -4214,17 +4167,6 @@ export declare class ViewerState {
     subscribeSettled(listener: () => void, options?: {
         playing?: number;
     }): () => void;
-    /**
-     * Attach to (or detach from) the port's animation events so that we are
-     * subscribed exactly when a port exists AND somebody is listening.
-     */
-    private syncFrameSource;
-    /**
-     * Deliver a frame tick. Isolated per listener: no core guard sits on the
-     * renderer's event path, so one consumer's throw must not abort the rest
-     * (or land inside the renderer's own dispatch).
-     */
-    private emitFrame;
     /**
      * How many times the layer list has changed — the one notifying signal the
      * registry needs.
@@ -4534,12 +4476,6 @@ export declare class ViewerState {
      * @internal
      */
     companionPhaseFor(canvasId: string): CompanionPhase | undefined;
-    /**
-     * A refused claim is an author error the developer must be told about, so
-     * it goes out on the structured channel as well as the debug log — the same
-     * shape, and for the same reason, as a refused overlay layer.
-     */
-    private refuseCanvasClaim;
     /** Zoom in one step, about the viewport centre. The toolbar's `+`. */
     zoomIn(): void;
     /** Zoom out one step, about the viewport centre. The toolbar's `−`. */
@@ -4715,23 +4651,7 @@ export declare class ViewerState {
      * or directly if no collection is active.
      */
     loadCollectionManifest(manifestId: string): Promise<void>;
-    /**
-     * Internal: make a manifest the active one and apply its settings.
-     *
-     * `register` registers a document the caller already holds; without it the
-     * manifest is fetched through the cache. Nothing else differs between the
-     * two, which is why they are one path. The choice reads the wrapper's
-     * presence rather than the JSON's, because `setManifestData` accepts an
-     * `undefined` document and must stay a pure store — a fixture with no JSON
-     * has to register nothing, never issue a request.
-     */
-    private _loadManifest;
     private ensureInitialCanvasSelection;
-    private hydrateCollectionItemThumbnails;
-    /**
-     * Apply manifest-level settings (start canvas, viewing direction, behavior).
-     */
-    private _applyManifestSettings;
     /**
      * Navigate to a canvas, optionally at the media time and the region the
      * navigation carried — the temporal and spatial halves of a target, which
@@ -4823,7 +4743,6 @@ export declare class ViewerState {
     toggleSearchPanel(): void;
     searchAnnotations: any[];
     search(query: string): Promise<void>;
-    private _performSearch;
     /** Set (or clear, with null) the currently hovered annotation id. */
     setHoveredAnnotationId(annotationId: string | null): void;
     /**
@@ -4891,19 +4810,6 @@ export declare class ViewerState {
      */
     private pluginUiState;
     /**
-     * Merge `patch` into a plugin's UI entry, and report whether that changed
-     * anything. Every plugin-UI mutation goes through here, because every one
-     * of them owes the same two promises: an unknown plugin is a no-op, and a
-     * patch that changes no key must not notify — a redundant call must not
-     * wake every plugin's subscription for a change that did not happen.
-     *
-     * Notifying is the caller's, so a command that patches several plugins at
-     * once (see {@link closePluginFlyouts}) dispatches one event rather than
-     * one per plugin.
-     */
-    private patchPluginUi;
-    private getPluginUiConfig;
-    /**
      * Seed a plugin's UI state from its authored defaults plus any
      * `config.plugins[pluginId]` override, or re-apply the config to an existing
      * entry. Idempotent.
@@ -4916,7 +4822,6 @@ export declare class ViewerState {
      * {@link setPluginOpen} and friends.
      */
     ensurePluginUiState(pluginId: string, defaultTarget?: PluginUiTarget, defaultPosition?: 'left' | 'right' | 'bottom' | 'overlay'): void;
-    private applyPluginUiConfig;
     /**
      * The effective render target for a plugin — the authored default unless a
      * config override (`config.plugins[id].target`) or {@link setPluginTarget}
@@ -4949,8 +4854,6 @@ export declare class ViewerState {
      * effective target is `'flyout'` (see {@link PluginUiConfig.position}).
      */
     setPluginPosition(pluginId: string, position: 'left' | 'right' | 'bottom' | 'overlay'): void;
-    private applyPluginUiConfigToAll;
-    private isPluginAvailable;
     /**
      * Declare whether a plugin has anything to show on the current canvas. Its
      * toolbar button is hidden while it has not, so a plugin whose content is a
@@ -5147,17 +5050,6 @@ export declare class ViewerState {
      */
     subscribe(listener: () => void, onError?: (error: unknown) => void): () => void;
     /**
-     * Lazily start the reactivity-driven watcher (browser only, once). Kept out
-     * of the constructor so server-side construction never creates an effect and
-     * viewers with no subscribers pay nothing.
-     */
-    private startSubscriptionWatcher;
-    /**
-     * Flatten what {@link trackWatchedMembers} observes: each member's identity,
-     * plus a reactive collection's size and contents.
-     */
-    private snapshotWatchedMembers;
-    /**
      * Read every watched member so the watcher effect depends on all of them.
      * Reading a plain member registers an identity dependency; reactive
      * collections additionally need their mutation version read (via `keys()`,
@@ -5165,17 +5057,6 @@ export declare class ViewerState {
      * content swaps all notify.
      */
     private trackWatchedMembers;
-    private notifySubscribers;
-    /**
-     * Single guarded call site for a subscription listener: a
-     * throwing listener is isolated so the remaining listeners and core's own
-     * reactions still run. The failure is routed to the listener's own
-     * `onError` when one was registered — the SDK uses this to attribute the
-     * throw to the owning plugin and raise `pluginerror` phase `subscription` —
-     * and otherwise falls back to a console error. `onError` itself is guarded
-     * so a faulty reporter cannot break delivery either.
-     */
-    private invokeSubscriptionListener;
     /**
      * Tear down this viewer state: dispose the subscription watcher's effect
      * root, drop all listeners, and release plugin registrations. After destroy

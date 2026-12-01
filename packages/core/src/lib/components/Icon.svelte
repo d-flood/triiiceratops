@@ -43,7 +43,7 @@
     xmlns="http://www.w3.org/2000/svg"
     width={size}
     height={size}
-    viewBox="0 0 256 256"
+    viewBox="0 0 128 128"
     fill={color ?? 'currentColor'}
     class={className}
     role={label ? 'img' : undefined}

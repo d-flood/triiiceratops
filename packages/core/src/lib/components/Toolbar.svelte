@@ -313,18 +313,23 @@
      * currently rendering in — the whole point of a language picker. A tag
      * `Intl.DisplayNames` cannot name (it echoes the input, or throws on a
      * malformed tag) falls back to the tag itself.
+     *
+     * Empty while the picker is hidden: the first `Intl.DisplayNames` costs
+     * tens of milliseconds, paid before the first image request.
      */
     const localeItems = $derived(
-        availableLocales.map((tag): [string, string] => {
-            try {
-                const name = new Intl.DisplayNames([tag], {
-                    type: 'language',
-                }).of(tag);
-                return [tag, name && name !== tag ? name : tag];
-            } catch {
-                return [tag, tag];
-            }
-        }),
+        showLocalePicker
+            ? availableLocales.map((tag): [string, string] => {
+                  try {
+                      const name = new Intl.DisplayNames([tag], {
+                          type: 'language',
+                      }).of(tag);
+                      return [tag, name && name !== tag ? name : tag];
+                  } catch {
+                      return [tag, tag];
+                  }
+              })
+            : [],
     );
     const sequenceOptions = $derived.by(() => {
         const sequenceStructures = viewerState.sequenceStructures;

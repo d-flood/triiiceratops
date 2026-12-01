@@ -290,7 +290,7 @@ export class ViewerState {
      */
     loadedManifestIds: Set<string> = new SvelteSet<string>();
 
-    private userAnnotationKey(manifestId: string, canvasId: string): string {
+    #userAnnotationKey(manifestId: string, canvasId: string): string {
         return `${manifestId}::${canvasId}`;
     }
 
@@ -317,14 +317,14 @@ export class ViewerState {
             }
         }
         this.userAnnotations.set(
-            this.userAnnotationKey(manifestId, canvasId),
+            this.#userAnnotationKey(manifestId, canvasId),
             annotations,
         );
     }
 
     /** Drop this viewer's displayed user annotations for one canvas. */
     clearUserAnnotations(manifestId: string, canvasId: string): void {
-        const key = this.userAnnotationKey(manifestId, canvasId);
+        const key = this.#userAnnotationKey(manifestId, canvasId);
         if (this.userAnnotations.has(key)) {
             this.userAnnotations.delete(key);
         }
@@ -334,7 +334,7 @@ export class ViewerState {
     getUserAnnotations(manifestId: string, canvasId: string): any[] {
         return (
             this.userAnnotations.get(
-                this.userAnnotationKey(manifestId, canvasId),
+                this.#userAnnotationKey(manifestId, canvasId),
             ) ?? []
         );
     }
@@ -408,7 +408,7 @@ export class ViewerState {
     }
 
     /** Record that a manifest is ready, notifying manifest-readiness subscribers. */
-    private markManifestReady(manifestId: string): void {
+    #markManifestReady(manifestId: string): void {
         this.loadedManifestIds.add(manifestId);
     }
 
@@ -426,7 +426,7 @@ export class ViewerState {
      * says "hidden" for something the reader never hid.
      */
     showVisibleCanvasAnnotations() {
-        this.clearAnnotationVisibility();
+        this.#clearAnnotationVisibility();
 
         if (!this.manifestId) return;
 
@@ -448,14 +448,14 @@ export class ViewerState {
         }
     }
 
-    private clearAnnotationVisibility() {
+    #clearAnnotationVisibility() {
         this.annotationVisibilityTouched = false;
         this.visibleAnnotationIds.clear();
     }
 
-    private setAnnotationsPanelOpen(isOpen: boolean) {
+    #setAnnotationsPanelOpen(isOpen: boolean) {
         this.showAnnotations = isOpen;
-        this.clearAnnotationVisibility();
+        this.#clearAnnotationVisibility();
 
         if (isOpen) {
             this.showVisibleCanvasAnnotations();
@@ -651,7 +651,7 @@ export class ViewerState {
     }
 
     /** Deliver a structured viewer failure to the host, if a reporter is wired. */
-    private reportError(error: ViewerError): void {
+    #reportError(error: ViewerError): void {
         this.errorReporter?.(error);
     }
 
@@ -662,7 +662,7 @@ export class ViewerState {
      * layer, claim or publication was refused rendering nothing, silently, in
      * every default viewer.
      */
-    private refuse(
+    #refuse(
         scope: ViewerErrorScope,
         code: string,
         message: string,
@@ -670,7 +670,7 @@ export class ViewerState {
     ): void {
         if (extra?.error !== undefined) logger.warn(message, extra.error);
         else logger.warn(message);
-        this.reportError({
+        this.#reportError({
             severity: 'warning',
             scope,
             code,
@@ -818,7 +818,7 @@ export class ViewerState {
     /** One canvas in `individuals`/`continuous`, one spread in `paged`. */
     #step(delta: 1 | -1) {
         if (this.viewingMode === 'paged') {
-            this.#gotoGroup(this.getCurrentPagedCanvasGroupIndex() + delta);
+            this.#gotoGroup(this.#getCurrentPagedCanvasGroupIndex() + delta);
             return;
         }
 
@@ -828,7 +828,7 @@ export class ViewerState {
         if (canvasId) this.setCanvas(canvasId);
     }
 
-    private getCurrentPagedCanvasGroupIndex(): number {
+    #getCurrentPagedCanvasGroupIndex(): number {
         const currentCanvasIndex = this.#currentCanvasIndex;
         if (this.viewingMode !== 'paged' || currentCanvasIndex < 0) {
             return -1;
@@ -844,7 +844,7 @@ export class ViewerState {
     #hasNext = $derived.by(() => {
         if (this.#currentCanvasIndex < 0) return false;
         if (this.viewingMode === 'paged') {
-            const groupIndex = this.getCurrentPagedCanvasGroupIndex();
+            const groupIndex = this.#getCurrentPagedCanvasGroupIndex();
             return groupIndex >= 0 && groupIndex < this.#pagedGroups.length - 1;
         }
         return this.#currentCanvasIndex < this.#canvases.length - 1;
@@ -856,7 +856,7 @@ export class ViewerState {
     #hasPrevious = $derived.by(() => {
         if (this.#currentCanvasIndex < 0) return false;
         if (this.viewingMode === 'paged') {
-            return this.getCurrentPagedCanvasGroupIndex() > 0;
+            return this.#getCurrentPagedCanvasGroupIndex() > 0;
         }
         return this.#currentCanvasIndex > 0;
     });
@@ -1076,7 +1076,7 @@ export class ViewerState {
         this.rendererPort = port;
         port.applyImageAdjustments(this.imageAdjustments);
         port.applyRotation(this.viewportRotation);
-        this.syncFrameSource();
+        this.#syncFrameSource();
         this.unsubscribeSurfaceTap?.();
         this.unsubscribeSurfaceTap = port.onTap((point) => {
             for (const listener of [...this.surfaceTapListeners]) {
@@ -1096,7 +1096,7 @@ export class ViewerState {
         return once(() => {
             if (this.rendererPort !== port) return;
             this.rendererPort = null;
-            this.syncFrameSource();
+            this.#syncFrameSource();
             this.unsubscribeSurfaceTap?.();
             this.unsubscribeSurfaceTap = null;
             this.unsubscribeSurfaceKey?.();
@@ -1147,10 +1147,10 @@ export class ViewerState {
      */
     subscribeFrame(listener: () => void): () => void {
         this.frameListeners.add(listener);
-        this.syncFrameSource();
+        this.#syncFrameSource();
         return once(() => {
             this.frameListeners.delete(listener);
-            this.syncFrameSource();
+            this.#syncFrameSource();
         });
     }
 
@@ -1253,7 +1253,7 @@ export class ViewerState {
      * Attach to (or detach from) the port's animation events so that we are
      * subscribed exactly when a port exists AND somebody is listening.
      */
-    private syncFrameSource(): void {
+    #syncFrameSource(): void {
         // Keyed on the PORT, not on a boolean: a renderer swap (the flag
         // switching hosts, a remount) leaves the count non-zero on both sides,
         // and a boolean check would leave the ticker on the renderer that just
@@ -1266,7 +1266,7 @@ export class ViewerState {
         this.unsubscribeFrame = null;
         this.tickingPort = wanted;
         if (wanted) {
-            this.unsubscribeFrame = wanted.onFrame(() => this.emitFrame());
+            this.unsubscribeFrame = wanted.onFrame(() => this.#emitFrame());
         }
     }
 
@@ -1275,7 +1275,7 @@ export class ViewerState {
      * renderer's event path, so one consumer's throw must not abort the rest
      * (or land inside the renderer's own dispatch).
      */
-    private emitFrame(): void {
+    #emitFrame(): void {
         for (const listener of [...this.frameListeners]) {
             try {
                 listener();
@@ -1380,7 +1380,7 @@ export class ViewerState {
             this.overlayLayerRevision += 1;
         },
         onRefused: (message) =>
-            this.refuse('plugin', 'overlay-layer-refused', message),
+            this.#refuse('plugin', 'overlay-layer-refused', message),
         // Answered from plugin UI state, NOT from the chrome records. Core mounts
         // a plugin's view before {@link registerSdkChrome} deliberately (a failed
         // mount renders no button), and a plugin registers its layer from inside
@@ -1469,7 +1469,7 @@ export class ViewerState {
             this.transportChromeRevision += 1;
         },
         onRefused: (message) =>
-            this.refuse('plugin', 'transport-chrome-refused', message),
+            this.#refuse('plugin', 'transport-chrome-refused', message),
         // Answered from plugin UI state, not from the chrome records, for the
         // reason `overlayLayerRegistry` gives above.
         isKnownPlugin: (pluginId) => this.pluginUiState.has(pluginId),
@@ -1590,7 +1590,7 @@ export class ViewerState {
 
         const { canvas, owner, held } = claim;
         if (held !== undefined) {
-            this.refuseCanvasClaim(
+            this.#refuseCanvasClaim(
                 `claimCanvas "${canvas}" from "${owner}": already claimed by "${held}".`,
             );
             return () => {};
@@ -1630,12 +1630,12 @@ export class ViewerState {
         const canvas = typeof canvasId === 'string' ? canvasId.trim() : '';
         const owner = typeof pluginId === 'string' ? pluginId.trim() : '';
         if (!canvas || !owner) {
-            this.refuseCanvasClaim(`${op}: empty canvas or plugin id.`);
+            this.#refuseCanvasClaim(`${op}: empty canvas or plugin id.`);
             return null;
         }
 
         if (!this.pluginUiState.has(owner)) {
-            this.refuseCanvasClaim(
+            this.#refuseCanvasClaim(
                 `${op} "${canvas}" from "${owner}": not a plugin of this viewer.`,
             );
             return null;
@@ -1714,14 +1714,14 @@ export class ViewerState {
 
         const { canvas, owner, held } = claim;
         if (held !== owner) {
-            this.refuseCanvasClaim(
+            this.#refuseCanvasClaim(
                 `setCompanionPhase "${canvas}" from "${owner}": not the claimant (${held ?? 'unclaimed'}).`,
             );
             return;
         }
 
         if (!COMPANION_PHASES.includes(phase)) {
-            this.refuseCanvasClaim(
+            this.#refuseCanvasClaim(
                 `setCompanionPhase "${canvas}": unknown phase "${String(phase)}", expected ${COMPANION_PHASES.join('|')}.`,
             );
             return;
@@ -1761,8 +1761,8 @@ export class ViewerState {
      * it goes out on the structured channel as well as the debug log — the same
      * shape, and for the same reason, as a refused overlay layer.
      */
-    private refuseCanvasClaim(message: string): void {
-        this.refuse('plugin', 'canvas-claim-refused', message);
+    #refuseCanvasClaim(message: string): void {
+        this.#refuse('plugin', 'canvas-claim-refused', message);
     }
 
     /** Zoom in one step, about the viewport centre. The toolbar's `+`. */
@@ -2041,7 +2041,7 @@ export class ViewerState {
         manifestJson: any,
         options?: { canvasId?: string },
     ): Promise<void> {
-        await this._loadManifest(manifestId, options?.canvasId, {
+        await this.#_loadManifest(manifestId, options?.canvasId, {
             json: manifestJson,
         });
     }
@@ -2075,7 +2075,7 @@ export class ViewerState {
                     this.manifestRequestConfig,
                 ));
         } catch (_error: any) {
-            await this._loadManifest(manifestId, options?.canvasId);
+            await this.#_loadManifest(manifestId, options?.canvasId);
             this.dispatchStateChange('manifestchange');
             return;
         }
@@ -2090,9 +2090,9 @@ export class ViewerState {
                 (item) => item.type === 'Manifest',
             );
             if (firstManifest) {
-                await this._loadManifest(firstManifest.id, options?.canvasId);
+                await this.#_loadManifest(firstManifest.id, options?.canvasId);
             }
-            void this.hydrateCollectionItemThumbnails(manifestId);
+            void this.#hydrateCollectionItemThumbnails(manifestId);
             this.dispatchStateChange('manifestchange');
             return;
         }
@@ -2107,7 +2107,7 @@ export class ViewerState {
         // have requested a canvas before the manifest finished loading, and
         // `ensureInitialCanvasSelection` keeps it when the manifest contains it
         // and falls back otherwise.
-        await this._loadManifest(manifestId, options?.canvasId, { json });
+        await this.#_loadManifest(manifestId, options?.canvasId, { json });
         this.dispatchStateChange('manifestchange');
     }
 
@@ -2116,7 +2116,7 @@ export class ViewerState {
      * or directly if no collection is active.
      */
     async loadCollectionManifest(manifestId: string) {
-        await this._loadManifest(manifestId);
+        await this.#_loadManifest(manifestId);
         this.dispatchStateChange('manifestchange');
     }
 
@@ -2130,7 +2130,7 @@ export class ViewerState {
      * `undefined` document and must stay a pure store — a fixture with no JSON
      * has to register nothing, never issue a request.
      */
-    private async _loadManifest(
+    async #_loadManifest(
         manifestId: string,
         canvasId?: string,
         register?: { json: any },
@@ -2154,11 +2154,11 @@ export class ViewerState {
             );
         }
         this.manifestId = manifestId;
-        this.markManifestReady(manifestId);
+        this.#markManifestReady(manifestId);
         if (canvasId) {
             this.setCanvas(canvasId);
         }
-        this._applyManifestSettings(manifestId);
+        this.#_applyManifestSettings(manifestId);
         this.ensureInitialCanvasSelection();
     }
 
@@ -2186,7 +2186,7 @@ export class ViewerState {
         }
     }
 
-    private async hydrateCollectionItemThumbnails(collectionId: string) {
+    async #hydrateCollectionItemThumbnails(collectionId: string) {
         const hydrationId = ++this.collectionThumbnailHydrationId;
         const manifestItems = this.collectionItems.filter(
             (item) => item.type === 'Manifest' && !item.thumbnail,
@@ -2236,7 +2236,7 @@ export class ViewerState {
     /**
      * Apply manifest-level settings (start canvas, viewing direction, behavior).
      */
-    private _applyManifestSettings(manifestId: string) {
+    #_applyManifestSettings(manifestId: string) {
         // Raw IIIF Manifest JSON, v2 or v3 as authored. Each of the three
         // scalars below reads BOTH versions' spellings first-party; the
         // `manifesto.js` fallback ladders that used to sit under them are gone.
@@ -2382,7 +2382,7 @@ export class ViewerState {
         this.tileSourceError = null;
 
         if (this.showAnnotations) {
-            this.clearAnnotationVisibility();
+            this.#clearAnnotationVisibility();
         }
 
         this.dispatchStateChange('canvaschange');
@@ -2495,7 +2495,7 @@ export class ViewerState {
         if (newConfig.annotations) {
             if (newConfig.annotations.open !== undefined) {
                 if (newConfig.annotations.open !== this.showAnnotations) {
-                    this.setAnnotationsPanelOpen(newConfig.annotations.open);
+                    this.#setAnnotationsPanelOpen(newConfig.annotations.open);
                 } else {
                     this.showAnnotations = newConfig.annotations.open;
                 }
@@ -2507,14 +2507,14 @@ export class ViewerState {
             if (open !== undefined) this[field] = open;
         }
 
-        this.applyPluginUiConfigToAll();
+        this.#applyPluginUiConfigToAll();
         // NOTE: We intentionally do NOT dispatch events here.
         // Config updates are external configuration, not user-initiated state changes.
         // Dispatching here would cause infinite loops when the consumer re-renders.
     }
 
     toggleAnnotations() {
-        this.setAnnotationsPanelOpen(!this.showAnnotations);
+        this.#setAnnotationsPanelOpen(!this.showAnnotations);
         this.dispatchStateChange();
     }
 
@@ -2582,7 +2582,7 @@ export class ViewerState {
 
         const el = this.viewerElement;
         if (!el) {
-            this.refuse(
+            this.#refuse(
                 'viewport',
                 'fullscreen-element-missing',
                 'toggleFullScreen: no viewer element.',
@@ -2591,7 +2591,7 @@ export class ViewerState {
         }
 
         el.requestFullscreen().catch((e) => {
-            this.refuse(
+            this.#refuse(
                 'viewport',
                 'fullscreen-failed',
                 'Fullscreen request failed.',
@@ -2713,7 +2713,7 @@ export class ViewerState {
     setViewingMode(mode: 'individuals' | 'paged' | 'continuous') {
         this.viewingMode = mode;
         if (mode === 'paged') {
-            this.#gotoGroup(this.getCurrentPagedCanvasGroupIndex());
+            this.#gotoGroup(this.#getCurrentPagedCanvasGroupIndex());
         }
         this.dispatchStateChange();
     }
@@ -2721,7 +2721,7 @@ export class ViewerState {
     togglePagedOffset() {
         this.pagedOffset = this.pagedOffset === 0 ? 1 : 0;
         this.config.pagedViewOffset = this.pagedOffset === 1;
-        this.#gotoGroup(this.getCurrentPagedCanvasGroupIndex());
+        this.#gotoGroup(this.#getCurrentPagedCanvasGroupIndex());
         this.dispatchStateChange();
     }
 
@@ -2740,11 +2740,11 @@ export class ViewerState {
 
     async search(query: string) {
         this.dispatchStateChange();
-        await this._performSearch(query);
+        await this.#_performSearch(query);
         this.dispatchStateChange();
     }
 
-    private async _performSearch(query: string) {
+    async #_performSearch(query: string) {
         if (!query.trim()) return;
         this.isSearching = true;
         this.searchQuery = query;
@@ -2775,7 +2775,7 @@ export class ViewerState {
                 const service = discoverSearchService(manifestJson);
                 if (!service) {
                     forceSettled = true;
-                    this.refuse(
+                    this.#refuse(
                         'search',
                         'search-service-missing',
                         'No IIIF search service found in manifest.',
@@ -2804,7 +2804,7 @@ export class ViewerState {
         } catch (e) {
             forceSettled = true;
             logger.error('search failed', e);
-            this.reportError({
+            this.#reportError({
                 severity: 'error',
                 scope: 'search',
                 code: 'search-failed',
@@ -2945,7 +2945,7 @@ export class ViewerState {
      * once (see {@link closePluginFlyouts}) dispatches one event rather than
      * one per plugin.
      */
-    private patchPluginUi(
+    #patchPluginUi(
         pluginId: string,
         patch: (current: PluginUiEntry) => Partial<PluginUiEntry>,
     ): boolean {
@@ -2965,7 +2965,7 @@ export class ViewerState {
     // Unlike the value-returning config getters, this one is not memoized
     // against `config`: it takes an argument and returns a sub-object whose
     // identity legitimately changes when the config does.
-    private getPluginUiConfig(pluginId: string): PluginUiConfig | undefined {
+    #getPluginUiConfig(pluginId: string): PluginUiConfig | undefined {
         return this.config.plugins?.[pluginId];
     }
 
@@ -2987,11 +2987,11 @@ export class ViewerState {
         defaultPosition: 'left' | 'right' | 'bottom' | 'overlay' = 'left',
     ): void {
         if (this.pluginUiState.has(pluginId)) {
-            this.applyPluginUiConfig(pluginId);
+            this.#applyPluginUiConfig(pluginId);
             return;
         }
 
-        const config = this.getPluginUiConfig(pluginId);
+        const config = this.#getPluginUiConfig(pluginId);
         this.pluginUiState.set(pluginId, {
             open: config?.open ?? false,
             visible: config?.visible ?? true,
@@ -3001,11 +3001,11 @@ export class ViewerState {
         });
     }
 
-    private applyPluginUiConfig(pluginId: string): void {
-        const config = this.getPluginUiConfig(pluginId);
+    #applyPluginUiConfig(pluginId: string): void {
+        const config = this.#getPluginUiConfig(pluginId);
         if (!config) return;
         // `available` is plugin-owned: no config re-apply touches it.
-        this.patchPluginUi(pluginId, (current) => ({
+        this.#patchPluginUi(pluginId, (current) => ({
             open: config.open ?? current.open,
             visible: config.visible ?? current.visible,
             target: config.target ?? current.target,
@@ -3031,7 +3031,7 @@ export class ViewerState {
      * {@link PluginUiConfig.target}).
      */
     setPluginTarget(pluginId: string, target: PluginUiTarget): void {
-        if (this.patchPluginUi(pluginId, () => ({ target }))) {
+        if (this.#patchPluginUi(pluginId, () => ({ target }))) {
             this.dispatchStateChange();
         }
     }
@@ -3061,18 +3061,18 @@ export class ViewerState {
         pluginId: string,
         position: 'left' | 'right' | 'bottom' | 'overlay',
     ): void {
-        if (this.patchPluginUi(pluginId, () => ({ position }))) {
+        if (this.#patchPluginUi(pluginId, () => ({ position }))) {
             this.dispatchStateChange();
         }
     }
 
-    private applyPluginUiConfigToAll(): void {
+    #applyPluginUiConfigToAll(): void {
         for (const pluginId of this.pluginUiState.keys()) {
-            this.applyPluginUiConfig(pluginId);
+            this.#applyPluginUiConfig(pluginId);
         }
     }
 
-    private isPluginAvailable(pluginId: string): boolean {
+    #isPluginAvailable(pluginId: string): boolean {
         return this.pluginUiState.get(pluginId)?.available ?? true;
     }
 
@@ -3105,14 +3105,14 @@ export class ViewerState {
      * the plugin is unknown or already in that state.
      */
     setPluginAvailable(pluginId: string, available: boolean): void {
-        const changed = this.patchPluginUi(pluginId, (current) =>
+        const changed = this.#patchPluginUi(pluginId, (current) =>
             current.available === available
                 ? {}
                 : {
                       available,
                       open: available
                           ? current.open ||
-                            (this.getPluginUiConfig(pluginId)?.open ?? false)
+                            (this.#getPluginUiConfig(pluginId)?.open ?? false)
                           : false,
                   },
         );
@@ -3138,7 +3138,7 @@ export class ViewerState {
      * not wake every plugin's subscription for a change that did not happen.
      */
     setPluginOpen(pluginId: string, open: boolean): void {
-        if (this.patchPluginUi(pluginId, () => ({ open }))) {
+        if (this.#patchPluginUi(pluginId, () => ({ open }))) {
             this.dispatchStateChange();
         }
     }
@@ -3150,7 +3150,7 @@ export class ViewerState {
      * programmatic open identically.
      */
     togglePluginOpen(pluginId: string): void {
-        const changed = this.patchPluginUi(pluginId, (current) => ({
+        const changed = this.#patchPluginUi(pluginId, (current) => ({
             open: !current.open,
         }));
         if (changed) this.dispatchStateChange();
@@ -3175,7 +3175,7 @@ export class ViewerState {
             if (this.getPluginTarget(flyout.pluginId) !== 'flyout') continue;
             if (flyout.dismiss === 'explicit') continue;
             changed =
-                this.patchPluginUi(flyout.pluginId, () => ({ open: false })) ||
+                this.#patchPluginUi(flyout.pluginId, () => ({ open: false })) ||
                 changed;
         }
         if (changed) this.dispatchStateChange();
@@ -3232,7 +3232,7 @@ export class ViewerState {
             isActive: () => this.isPluginOpen(id),
             isVisible: () =>
                 (this.pluginUiState.get(id)?.visible ?? true) &&
-                this.isPluginAvailable(id),
+                this.#isPluginAvailable(id),
             order: 200,
         };
 
@@ -3368,7 +3368,7 @@ export class ViewerState {
             this.publishedPluginStates.has(pluginId) &&
             this.publishedPluginStates.get(pluginId) !== published
         ) {
-            this.refuse(
+            this.#refuse(
                 'plugin',
                 'plugin-state-refused',
                 `publishPluginState "${pluginId}": already published; retire the first.`,
@@ -3457,7 +3457,7 @@ export class ViewerState {
     ): () => void {
         const entry = { listener, onError };
         this.#subscriptionListeners.push(entry);
-        this.startSubscriptionWatcher();
+        this.#startSubscriptionWatcher();
 
         return () => {
             const index = this.#subscriptionListeners.indexOf(entry);
@@ -3472,14 +3472,14 @@ export class ViewerState {
      * of the constructor so server-side construction never creates an effect and
      * viewers with no subscribers pay nothing.
      */
-    private startSubscriptionWatcher(): void {
+    #startSubscriptionWatcher(): void {
         // SSR-safe: never create effects on the server.
         if (this.#disposeSubscriptionWatcher || typeof window === 'undefined') {
             return;
         }
 
         this.#watcherStartSnapshot = untrack(() =>
-            this.snapshotWatchedMembers(),
+            this.#snapshotWatchedMembers(),
         );
         this.#disposeSubscriptionWatcher = $effect.root(() => {
             $effect(() => {
@@ -3497,13 +3497,13 @@ export class ViewerState {
                     // `experimental.async` batches), so it notifies only if
                     // watched state moved since the watcher started.
                     if (start) {
-                        const now = this.snapshotWatchedMembers();
+                        const now = this.#snapshotWatchedMembers();
                         const unchanged =
                             start.length === now.length &&
                             start.every((value, i) => Object.is(value, now[i]));
                         if (unchanged) return;
                     }
-                    this.notifySubscribers();
+                    this.#notifySubscribers();
                 });
             });
         });
@@ -3513,7 +3513,7 @@ export class ViewerState {
      * Flatten what {@link trackWatchedMembers} observes: each member's identity,
      * plus a reactive collection's size and contents.
      */
-    private snapshotWatchedMembers(): unknown[] {
+    #snapshotWatchedMembers(): unknown[] {
         const self = this as unknown as Record<string, unknown>;
         return ViewerState.WATCHED_MEMBERS.flatMap((member) => {
             const value = self[member];
@@ -3544,11 +3544,11 @@ export class ViewerState {
         }
     }
 
-    private notifySubscribers(): void {
+    #notifySubscribers(): void {
         // Snapshot so a listener that (un)subscribes during delivery does not
         // disturb this pass; a newly added listener sees the next notification.
         for (const entry of [...this.#subscriptionListeners]) {
-            this.invokeSubscriptionListener(entry);
+            this.#invokeSubscriptionListener(entry);
         }
     }
 
@@ -3561,7 +3561,7 @@ export class ViewerState {
      * and otherwise falls back to a console error. `onError` itself is guarded
      * so a faulty reporter cannot break delivery either.
      */
-    private invokeSubscriptionListener(entry: {
+    #invokeSubscriptionListener(entry: {
         listener: () => void;
         onError?: (error: unknown) => void;
     }): void {

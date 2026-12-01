@@ -35,16 +35,6 @@ const PACKAGES_DIR = resolve(import.meta.dirname, '../../..');
  */
 const SOURCE_SUBDIR = 'src';
 
-/*
- * The one `<style>` this file cannot check, named explicitly so it is skipped
- * loudly rather than silently: the Web Component wrapper builds a light-DOM
- * stylesheet at RUNTIME with `{@html `<style>${styles}</style>`}`. That text is
- * a Svelte template literal, not a stylesheet — its content is a `${…}`
- * interpolation of an imported CSS file, so no CSS parser can read it and the
- * minifier never sees it (a preprocessor only visits real `<style>` elements).
- */
-const INTERPOLATION = '${';
-
 interface StyleBlock {
     file: string;
     css: string;
@@ -76,9 +66,8 @@ function packageSourceDirs(): string[] {
 
 const STYLE_BLOCK = /<style(?![\w-])[^>]*>([\s\S]*?)<\/style>/g;
 
-function collectStyleBlocks(): { blocks: StyleBlock[]; skipped: StyleBlock[] } {
+function collectStyleBlocks(): StyleBlock[] {
     const blocks: StyleBlock[] = [];
-    const skipped: StyleBlock[] = [];
     for (const dir of packageSourceDirs()) {
         for (const file of stylesheetSourcesUnder(dir)) {
             const source = readFileSync(file, 'utf8');
@@ -88,13 +77,11 @@ function collectStyleBlocks(): { blocks: StyleBlock[]; skipped: StyleBlock[] } {
                 continue;
             }
             for (const match of source.matchAll(STYLE_BLOCK)) {
-                const block = { file: name, css: match[1] };
-                if (block.css.includes(INTERPOLATION)) skipped.push(block);
-                else blocks.push(block);
+                blocks.push({ file: name, css: match[1] });
             }
         }
     }
-    return { blocks, skipped };
+    return blocks;
 }
 
 /*
@@ -219,7 +206,7 @@ function parseStylesheet(css: string): unknown {
     return normalize(parse(`<style>${css}</style>`, { modern: true }).css);
 }
 
-const { blocks, skipped } = collectStyleBlocks();
+const blocks = collectStyleBlocks();
 
 /*
  * An exact count, not a floor: a floor cannot tell "a package's stylesheets were
@@ -232,15 +219,6 @@ const EXPECTED_BLOCK_COUNT = 46;
 describe('minifyCss preserves every stylesheet in the repository', () => {
     it('found the stylesheets to check', () => {
         expect(blocks).toHaveLength(EXPECTED_BLOCK_COUNT);
-    });
-
-    it('skips only the wrapper runtime stylesheet, which is not parseable CSS', () => {
-        // Length first, so a SECOND interpolated block in the same file — which
-        // would repeat the same path — is reported as the count it is.
-        expect(skipped).toHaveLength(1);
-        expect(skipped.map((block) => block.file)).toEqual([
-            '/core/src/lib/components/TriiiceratopsViewerElement.svelte',
-        ]);
     });
 
     /*

@@ -34,7 +34,7 @@
         "coverage:check": "node scripts/coverage-check.mjs",
         "coverage:baseline": "node scripts/coverage-check.mjs --update",
         "size:check": "node scripts/size-check.mjs",
-        "size:check:pair": "node scripts/size-check.mjs --require-pair",
+        "size:check:pair": "node scripts/size-check.mjs --require-pair --consumer",
         "size:baseline": "node scripts/size-check.mjs --update",
         "coverage:changed": "node scripts/coverage-changed-lines.mjs",
         "audit:prod": "node scripts/audit-prod.mjs",

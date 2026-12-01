@@ -34,13 +34,29 @@
         lg: 'calc(var(--tri-size-field,0.25rem)*12)',
     };
     let computedStyle = $derived(`--size:${SIZE[size]};${style}`);
+
+    // Browsers fire `reset` before restoring the fields, so read after it.
+    let input: HTMLInputElement;
+    $effect(() => {
+        const doc = input.ownerDocument;
+        const onReset = (event: Event) => {
+            if (event.target === input.form) {
+                queueMicrotask(() => (value = input.value));
+            }
+        };
+        doc.addEventListener('reset', onReset, true);
+        return () => doc.removeEventListener('reset', onReset, true);
+    });
 </script>
 
+<!-- Not `bind:value`, which pulls in Svelte's input-binding runtime. -->
 <input
+    bind:this={input}
     {type}
     class="input {className}"
     class:ghost
-    bind:value
+    {value}
+    oninput={(event) => (value = event.currentTarget.value)}
     style={computedStyle}
     {placeholder}
     {disabled}

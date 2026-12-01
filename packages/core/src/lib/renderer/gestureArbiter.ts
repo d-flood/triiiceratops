@@ -8,7 +8,7 @@
  *
  * ## One arbitration point
  *
- * {@link GestureRecogniser.arbitrate} is the **only** place that decides which
+ * `GestureRecogniser.#arbitrate` is the **only** place that decides which
  * consumer owns a gesture. Nothing else in the renderer branches on "am I
  * panning or pinching?", which is the whole reason this module exists as
  * something more than a pair of handlers on the canvas.
@@ -120,40 +120,40 @@ interface TrackedPointer {
 const NONE: GestureUpdate = { kind: 'none' };
 
 export class GestureRecogniser {
-    private readonly config: GestureConfig;
+    readonly #config: GestureConfig;
     /** Active pointers in arrival order; the first two drive a pinch. */
-    private readonly pointers: TrackedPointer[] = [];
-    private currentOwner: GestureOwner = 'none';
+    readonly #pointers: TrackedPointer[] = [];
+    #currentOwner: GestureOwner = 'none';
     /**
      * True once a gesture has had two pointers down. A pinch is never a tap,
      * however briefly its last finger lingers.
      */
-    private multiTouch = false;
+    #multiTouch = false;
     /** The previous tap, waiting to be paired into a double tap. */
-    private pendingTap: { x: number; y: number; time: number } | null = null;
+    #pendingTap: { x: number; y: number; time: number } | null = null;
 
     constructor(config: GestureConfig) {
-        this.config = config;
+        this.#config = config;
     }
 
     get owner(): GestureOwner {
-        return this.currentOwner;
+        return this.#currentOwner;
     }
 
     /**
      * **The single arbitration point.** Every ownership decision in the
      * renderer is this function's return value.
      */
-    private arbitrate(): GestureOwner {
-        if (this.pointers.length >= 2) return 'pinch';
-        if (this.pointers.length === 1) return 'pan';
+    #arbitrate(): GestureOwner {
+        if (this.#pointers.length >= 2) return 'pinch';
+        if (this.#pointers.length === 1) return 'pan';
         return 'none';
     }
 
     down(sample: PointerSample): GestureUpdate {
-        if (this.find(sample.id)) return NONE;
+        if (this.#find(sample.id)) return NONE;
 
-        this.pointers.push({
+        this.#pointers.push({
             id: sample.id,
             x: sample.x,
             y: sample.y,
@@ -161,19 +161,19 @@ export class GestureRecogniser {
             trail: [{ ...sample }],
         });
 
-        this.currentOwner = this.arbitrate();
-        if (this.currentOwner === 'pinch') this.multiTouch = true;
+        this.#currentOwner = this.#arbitrate();
+        if (this.#currentOwner === 'pinch') this.#multiTouch = true;
 
         return NONE;
     }
 
     move(sample: PointerSample): GestureUpdate {
-        const pointer = this.find(sample.id);
+        const pointer = this.#find(sample.id);
         if (!pointer) return NONE;
 
         // Captured BEFORE the pointer moves: a pinch is the change between the
         // two-pointer configurations either side of this sample.
-        const before = this.pinchFrame();
+        const before = this.#pinchFrame();
 
         pointer.travelled += Math.hypot(
             sample.x - pointer.x,
@@ -184,10 +184,10 @@ export class GestureRecogniser {
         pointer.x = sample.x;
         pointer.y = sample.y;
         pointer.trail.push({ ...sample });
-        prune(pointer.trail, sample.time - this.config.velocityWindowMs);
+        prune(pointer.trail, sample.time - this.#config.velocityWindowMs);
 
-        if (this.currentOwner === 'pinch' && before) {
-            const after = this.pinchFrame()!;
+        if (this.#currentOwner === 'pinch' && before) {
+            const after = this.#pinchFrame()!;
             return {
                 kind: 'pinch',
                 anchor: before.centre,
@@ -202,13 +202,13 @@ export class GestureRecogniser {
             };
         }
 
-        if (this.currentOwner === 'pan') return { kind: 'pan', dx, dy };
+        if (this.#currentOwner === 'pan') return { kind: 'pan', dx, dy };
 
         return NONE;
     }
 
     up(sample: PointerSample): GestureUpdate {
-        return this.release(sample, true);
+        return this.#release(sample, true);
     }
 
     /**
@@ -217,61 +217,61 @@ export class GestureRecogniser {
      * nor a tap can be inferred from an interruption.
      */
     cancel(sample: PointerSample): GestureUpdate {
-        return this.release(sample, false);
+        return this.#release(sample, false);
     }
 
-    private release(sample: PointerSample, deliberate: boolean): GestureUpdate {
-        const pointer = this.find(sample.id);
+    #release(sample: PointerSample, deliberate: boolean): GestureUpdate {
+        const pointer = this.#find(sample.id);
         if (!pointer) return NONE;
 
         pointer.trail.push({ ...sample });
-        prune(pointer.trail, sample.time - this.config.velocityWindowMs);
+        prune(pointer.trail, sample.time - this.#config.velocityWindowMs);
 
-        const wasLast = this.pointers.length === 1;
-        const wasMultiTouch = this.multiTouch;
-        this.pointers.splice(this.pointers.indexOf(pointer), 1);
-        this.currentOwner = this.arbitrate();
-        if (this.pointers.length === 0) this.multiTouch = false;
+        const wasLast = this.#pointers.length === 1;
+        const wasMultiTouch = this.#multiTouch;
+        this.#pointers.splice(this.#pointers.indexOf(pointer), 1);
+        this.#currentOwner = this.#arbitrate();
+        if (this.#pointers.length === 0) this.#multiTouch = false;
 
         // Lifting one finger of a pinch leaves a pan in progress: no momentum
         // yet, and the surviving pointer's own position is already the
         // reference the next pan delta is measured from.
         if (!wasLast || !deliberate) return NONE;
 
-        if (!wasMultiTouch && pointer.travelled <= this.config.tapSlop) {
-            return this.tap(sample);
+        if (!wasMultiTouch && pointer.travelled <= this.#config.tapSlop) {
+            return this.#tap(sample);
         }
 
         // Any non-tap release clears the pending tap: a drag between two taps
         // means they were not a double tap.
-        this.pendingTap = null;
+        this.#pendingTap = null;
 
         const velocity = trailVelocity(
             pointer.trail,
-            this.config.minVelocitySpanMs,
+            this.#config.minVelocitySpanMs,
         );
-        if (Math.hypot(velocity.x, velocity.y) < this.config.minFlickSpeed) {
+        if (Math.hypot(velocity.x, velocity.y) < this.#config.minFlickSpeed) {
             return NONE;
         }
         return { kind: 'flick', velocity };
     }
 
-    private tap(sample: PointerSample): GestureUpdate {
-        const previous = this.pendingTap;
+    #tap(sample: PointerSample): GestureUpdate {
+        const previous = this.#pendingTap;
         // Cleared either way: a paired tap is consumed, and an unpaired one is
         // replaced. This is what stops a third tap chaining off the second.
-        this.pendingTap = null;
+        this.#pendingTap = null;
 
         if (
             previous &&
-            sample.time - previous.time <= this.config.doubleTapMs &&
+            sample.time - previous.time <= this.#config.doubleTapMs &&
             Math.hypot(sample.x - previous.x, sample.y - previous.y) <=
-                this.config.doubleTapSlop
+                this.#config.doubleTapSlop
         ) {
             return { kind: 'doubleTap', point: { x: sample.x, y: sample.y } };
         }
 
-        this.pendingTap = { x: sample.x, y: sample.y, time: sample.time };
+        this.#pendingTap = { x: sample.x, y: sample.y, time: sample.time };
         // A single tap moves nothing: it is reserved for annotation selection,
         // and binding zoom to it would break the annotation editor's drawing
         // layer. It is REPORTED so that selection reads the arbiter's decision
@@ -282,8 +282,8 @@ export class GestureRecogniser {
     }
 
     /** Midpoint and separation of the two pinch-driving pointers. */
-    private pinchFrame(): { centre: Point; separation: number } | null {
-        const [a, b] = this.pointers;
+    #pinchFrame(): { centre: Point; separation: number } | null {
+        const [a, b] = this.#pointers;
         if (!a || !b) return null;
         return {
             centre: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
@@ -291,8 +291,8 @@ export class GestureRecogniser {
         };
     }
 
-    private find(id: number): TrackedPointer | undefined {
-        return this.pointers.find((pointer) => pointer.id === id);
+    #find(id: number): TrackedPointer | undefined {
+        return this.#pointers.find((pointer) => pointer.id === id);
     }
 }
 

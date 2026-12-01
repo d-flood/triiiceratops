@@ -66,8 +66,8 @@ interface AstNode {
 function literalsContaining(
     node: unknown,
     text: string,
-    found: AstNode[],
-): AstNode[] {
+    found: { node: AstNode; value: string }[],
+): { node: AstNode; value: string }[] {
     if (Array.isArray(node)) {
         for (const child of node) literalsContaining(child, text, found);
     } else if (node !== null && typeof node === 'object') {
@@ -80,7 +80,7 @@ function literalsContaining(
                 n.type === 'Literal'
                     ? (n.value as string)
                     : (n.value as { cooked: string }).cooked;
-            if (value.includes(text)) found.push(n);
+            if (value.includes(text)) found.push({ node: n, value });
         }
         for (const child of Object.values(n)) {
             if (child !== null && typeof child === 'object') {
@@ -91,10 +91,10 @@ function literalsContaining(
     return found;
 }
 
-// The terser pass has already folded the element's `<style>${styles}</style>`
+// The terser pass has already folded the element's `${styles}.te-root{…}`
 // template into one literal by generateBundle, so the placeholder sits inside
 // a string whose quote only the parsed chunk can tell.
-export function elementStylesheet(): Plugin {
+export function elementStylesheet(onJoin?: (literal: string) => void): Plugin {
     let appended = false;
     return {
         name: 'triiiceratops:element-stylesheet',
@@ -152,7 +152,7 @@ export function elementStylesheet(): Plugin {
             );
             const hits = chunks.flatMap((chunk) =>
                 literalsContaining(this.parse(chunk.code), PLACEHOLDER, []).map(
-                    (node) => ({ chunk, node }),
+                    (hit) => ({ chunk, ...hit }),
                 ),
             );
             if (hits.length !== 1) {
@@ -160,7 +160,7 @@ export function elementStylesheet(): Plugin {
                     `Expected the element stylesheet placeholder in exactly one string literal, found ${hits.length}.`,
                 );
             }
-            const [{ chunk, node }] = hits;
+            const [{ chunk, node, value }] = hits;
             const quote =
                 node.type === 'TemplateElement' ? '`' : chunk.code[node.start];
             const raw = chunk.code.slice(node.start, node.end);
@@ -173,6 +173,7 @@ export function elementStylesheet(): Plugin {
                 chunk.code.slice(0, node.start) +
                 raw.replace(PLACEHOLDER, () => escapeForLiteral(css, quote)) +
                 chunk.code.slice(node.end);
+            onJoin?.(value.replace(PLACEHOLDER, () => css));
         },
     };
 }

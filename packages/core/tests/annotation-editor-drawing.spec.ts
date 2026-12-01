@@ -635,9 +635,9 @@ test.describe('annotation editor drawing', () => {
         // class plus one more, injected last — which is the shape the tooltip
         // sheet takes wherever the pipeline scopes it, and the reason the
         // read-only tooltip came out neutral on a real consumer. Recreated
-        // here because this fixture's own injection order happens to favour
-        // the component, so without it the assertion below passes whether or
-        // not the rule can actually win.
+        // here because this fixture's own tooltip sheet is unscoped, so
+        // without it the assertion below passes whether or not the rule can
+        // actually win.
         await page.locator('.readonly-tooltip').evaluate((element) => {
             // Into the tooltip's OWN root, which in this fixture is the custom
             // element's shadow tree: a document-level stylesheet never reaches

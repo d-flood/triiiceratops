@@ -115,10 +115,14 @@ function parsePath(d: string): { cmd: string; segments: number[][] }[] {
     return commands;
 }
 
+/** Units per side of the grid the icons are redrawn on; `Icon.svelte`'s viewBox. */
+const GRID = 128;
+const SCALE = GRID / 256;
+
 /**
- * Rounds every point to an integer on Phosphor's 256-unit grid. A relative
- * delta is taken between consecutive ROUNDED absolute points rather than
- * rounded itself, so rounding error never accumulates along a path.
+ * Rounds every point to an integer on the `GRID`-unit grid, from Phosphor's
+ * 256. A relative delta is taken between consecutive ROUNDED absolute points
+ * rather than rounded itself, so rounding error never accumulates along a path.
  */
 function roundPathData(d: string): string {
     let x = 0;
@@ -139,26 +143,26 @@ function roundPathData(d: string): string {
             const point = (px: number, py: number) => {
                 const ax = relative ? x + px : px;
                 const ay = relative ? y + py : py;
-                const qx = Math.round(ax);
-                const qy = Math.round(ay);
+                const qx = Math.round(ax * SCALE);
+                const qy = Math.round(ay * SCALE);
                 nums.push(relative ? qx - rx : qx, relative ? qy - ry : qy);
                 return [ax, ay, qx, qy];
             };
             let end: number[];
             if (lower === 'h') {
                 const ax = relative ? x + segment[0] : segment[0];
-                const qx = Math.round(ax);
+                const qx = Math.round(ax * SCALE);
                 nums.push(relative ? qx - rx : qx);
                 end = [ax, y, qx, ry];
             } else if (lower === 'v') {
                 const ay = relative ? y + segment[0] : segment[0];
-                const qy = Math.round(ay);
+                const qy = Math.round(ay * SCALE);
                 nums.push(relative ? qy - ry : qy);
                 end = [x, ay, rx, qy];
             } else if (lower === 'a') {
                 nums.push(
-                    Math.round(segment[0]),
-                    Math.round(segment[1]),
+                    Math.round(segment[0] * SCALE),
+                    Math.round(segment[1] * SCALE),
                     Math.round(segment[2]),
                     segment[3],
                     segment[4],
@@ -191,6 +195,11 @@ function roundPathData(d: string): string {
 
 /** Shrink the markup by rounding coordinates, scoped to `d` attribute values. */
 function roundCoordinates(inner: string): string {
+    if (inner.replace(/<path d="[^"]*"\s*\/>/g, '').trim() !== '') {
+        throw new Error(
+            `Only <path d> markup can be redrawn on the ${GRID}-unit grid: ${inner}`,
+        );
+    }
     return inner.replace(
         /\bd="([^"]*)"/g,
         (_, d: string) => `d="${roundPathData(d)}"`,
