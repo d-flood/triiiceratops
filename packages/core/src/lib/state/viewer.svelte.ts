@@ -247,7 +247,8 @@ export class ViewerState {
     /** See {@link isGalleryDockedBottom}. */
     readonly isGalleryDockedRight = $derived(this.dockSide === 'right');
     /** Reactive collection declared as a plain `Set` — see the note on the `svelte/reactivity` import. */
-    visibleAnnotationIds: Set<string> = new SvelteSet<string>();
+    // Bulk changes assign a fresh set: per-id `clear()`/`add()` writes invalidate every all-ids reader once per id.
+    visibleAnnotationIds: Set<string> = $state.raw(new SvelteSet<string>());
     annotationVisibilityTouched = $state(false);
     hoveredAnnotationId = $state<string | null>(null);
 
@@ -310,10 +311,16 @@ export class ViewerState {
             const shown = this.getUserAnnotations(manifestId, canvasId).map(
                 getAnnotationId,
             );
+            const added: string[] = [];
             for (const annotation of annotations) {
                 const id = getAnnotationId(annotation);
-                if (id && !shown.includes(id))
-                    this.visibleAnnotationIds.add(id);
+                if (id && !shown.includes(id)) added.push(id);
+            }
+            if (added.length > 0) {
+                this.visibleAnnotationIds = new SvelteSet([
+                    ...this.visibleAnnotationIds,
+                    ...added,
+                ]);
             }
         }
         this.userAnnotations.set(
@@ -426,10 +433,12 @@ export class ViewerState {
      * says "hidden" for something the reader never hid.
      */
     showVisibleCanvasAnnotations() {
-        this.#clearAnnotationVisibility();
+        if (!this.manifestId) {
+            this.#resetAnnotationVisibility();
+            return;
+        }
 
-        if (!this.manifestId) return;
-
+        const ids: string[] = [];
         for (const entry of collectCanvasAnnotations({
             manifestId: this.manifestId,
             canvasIds: this.annotatableCanvasIds,
@@ -442,23 +451,25 @@ export class ViewerState {
                 // A search hit is always drawn and never toggled, so it is not
                 // part of the visibility set.
                 if (id && !entry.searchHitIds.has(id)) {
-                    this.visibleAnnotationIds.add(id);
+                    ids.push(id);
                 }
             }
         }
+        this.#resetAnnotationVisibility(ids);
     }
 
-    #clearAnnotationVisibility() {
+    #resetAnnotationVisibility(ids: string[] = []) {
         this.annotationVisibilityTouched = false;
-        this.visibleAnnotationIds.clear();
+        this.visibleAnnotationIds = new SvelteSet(ids);
     }
 
     #setAnnotationsPanelOpen(isOpen: boolean) {
         this.showAnnotations = isOpen;
-        this.#clearAnnotationVisibility();
 
         if (isOpen) {
             this.showVisibleCanvasAnnotations();
+        } else {
+            this.#resetAnnotationVisibility();
         }
     }
 
@@ -2382,7 +2393,7 @@ export class ViewerState {
         this.tileSourceError = null;
 
         if (this.showAnnotations) {
-            this.#clearAnnotationVisibility();
+            this.#resetAnnotationVisibility();
         }
 
         this.dispatchStateChange('canvaschange');
@@ -2866,7 +2877,7 @@ export class ViewerState {
         if (visible) {
             this.showVisibleCanvasAnnotations();
         } else {
-            this.visibleAnnotationIds.clear();
+            this.visibleAnnotationIds = new SvelteSet();
         }
         // After, not before: `showVisibleCanvasAnnotations` clears the flag.
         this.annotationVisibilityTouched = true;

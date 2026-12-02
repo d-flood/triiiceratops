@@ -669,6 +669,16 @@
     const openMenu = $derived(viewerState.openMenu);
     let toolbarRootEl: HTMLElement | undefined = $state();
 
+    // A menu's rows mount on its first open and stay, so closing can fade
+    // them out with the panel.
+    let openedMenus: BarMenu[] = [];
+    const menusWithRows = $derived.by(() => {
+        if (openMenu && !openedMenus.includes(openMenu)) {
+            openedMenus = [...openedMenus, openMenu];
+        }
+        return openedMenus;
+    });
+
     function toggleMenu(name: BarMenu) {
         viewerState.toggleMenu(name);
     }
@@ -815,12 +825,13 @@
      `dismissible` action is attached to, so a press on either is "inside" and
      only a press elsewhere light-dismisses.
 
-     A menu panel stays mounted while closed, which is what the other two
-     options are about: outside-pointer dismissal is armed only while the menu
-     is open (otherwise every press anywhere on the page would dismiss, and
-     return focus with it), and nothing here may take focus on mount. Escape is
-     handled at the window instead of here, because a host can open a menu from
-     config with focus nowhere near it. -->
+     A menu panel stays mounted while closed (its rows only once first
+     opened), which is what the other two options are about: outside-pointer
+     dismissal is armed only while the menu is open (otherwise every press
+     anywhere on the page would dismiss, and return focus with it), and nothing
+     here may take focus on mount. Escape is handled at the window instead of
+     here, because a host can open a menu from config with focus nowhere near
+     it. -->
 {#snippet flyoutMenu(entry: FlyoutEntry, edgeClass: string = '')}
     {@const name = entry.flyout}
     {@const open = openMenu === name}
@@ -856,7 +867,7 @@
             style="position-anchor: --anchor-{name};"
             onkeydown={onFlyoutMenuKeydown}
         >
-            {#each entry.rows as row (row.key)}
+            {#each menusWithRows.includes(name) ? entry.rows : [] as row (row.key)}
                 <!-- The glyph name goes through a local binding because
                      `check-icon-coverage` only resolves a dynamic
                      `<Icon name={…}>` from a bare identifier; given a member

@@ -140,6 +140,10 @@ export class GestureRecogniser {
         return this.#currentOwner;
     }
 
+    tracks(id: number): boolean {
+        return this.#find(id) !== undefined;
+    }
+
     /**
      * **The single arbitration point.** Every ownership decision in the
      * renderer is this function's return value.

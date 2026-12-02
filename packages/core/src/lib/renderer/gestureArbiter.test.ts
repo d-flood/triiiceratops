@@ -64,6 +64,21 @@ describe('gesture ownership', () => {
         });
     });
 
+    it('tracks a pointer from its down until its up or cancel, and no other', () => {
+        const gestures = recogniser();
+        expect(gestures.tracks(1)).toBe(false);
+
+        gestures.down({ id: 1, x: 0, y: 0, time: 0 });
+        gestures.down({ id: 2, x: 9, y: 0, time: 1 });
+        expect(gestures.tracks(1)).toBe(true);
+        expect(gestures.tracks(3)).toBe(false);
+
+        gestures.up({ id: 1, x: 0, y: 0, time: 2 });
+        gestures.cancel({ id: 2, x: 9, y: 0, time: 3 });
+        expect(gestures.tracks(1)).toBe(false);
+        expect(gestures.tracks(2)).toBe(false);
+    });
+
     it('ignores a move for an untracked pointer', () => {
         const gestures = recogniser();
         gestures.down({ id: 1, x: 0, y: 0, time: 0 });

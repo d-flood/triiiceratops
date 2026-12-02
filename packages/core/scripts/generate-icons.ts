@@ -3,10 +3,10 @@
  *
  * Reads the checked-in manifest (`scripts/icons.config.ts`), pulls the raw SVG
  * for each listed icon + weight from the dependency-free `@phosphor-icons/core`
- * devDependency, extracts the inner markup, and writes
- * `src/lib/generated/icons.ts` — a generated, gitignored module of SVG-inner
- * strings. `src/lib/components/Icon.svelte` owns the `<svg>` wrapper (sizing,
- * color, accessibility), so only the inner `<path>`/shape markup is stored here.
+ * devDependency, extracts the glyph's single `<path>`, and writes
+ * `src/lib/generated/icons.ts` — a generated, gitignored module of path data
+ * (`d`) strings. `src/lib/components/Icon.svelte` owns the `<svg>` and `<path>`
+ * elements (sizing, color, accessibility), so only the `d` value is stored here.
  *
  * The emitted table is SPARSE: every `CORE_ICONS` glyph is written under
  * `regular`, but only the glyphs that declare `bold`/`fill` are written under
@@ -193,17 +193,15 @@ function roundPathData(d: string): string {
     return out;
 }
 
-/** Shrink the markup by rounding coordinates, scoped to `d` attribute values. */
-function roundCoordinates(inner: string): string {
-    if (inner.replace(/<path d="[^"]*"\s*\/>/g, '').trim() !== '') {
+/** The `d` of a glyph that is exactly one attribute-free `<path d>`. */
+function pathData(inner: string, source: string): string {
+    const match = inner.match(/^<path d="([^"]*)"\s*\/>$/);
+    if (!match) {
         throw new Error(
-            `Only <path d> markup can be redrawn on the ${GRID}-unit grid: ${inner}`,
+            `Icon.svelte renders exactly one <path d>, but ${source} contains: ${inner}`,
         );
     }
-    return inner.replace(
-        /\bd="([^"]*)"/g,
-        (_, d: string) => `d="${roundPathData(d)}"`,
-    );
+    return match[1];
 }
 
 const coreNames = Object.keys(CORE_ICONS) as (keyof typeof CORE_ICONS)[];
@@ -254,12 +252,10 @@ for (const weight of ICON_WEIGHTS) {
                 `Missing Phosphor asset for ${name} (${weight}): expected @phosphor-icons/core/assets/${weight}/${assetFile(name, weight)}`,
             );
         }
-        const inner = roundCoordinates(
-            extractInner(readFileSync(file, 'utf8'), file),
+        const d = roundPathData(
+            pathData(extractInner(readFileSync(file, 'utf8'), file), file),
         );
-        lines.push(
-            `        ${JSON.stringify(name)}: ${JSON.stringify(inner)},`,
-        );
+        lines.push(`        ${JSON.stringify(name)}: ${JSON.stringify(d)},`);
         generated += 1;
     }
     lines.push('    },');
@@ -277,5 +273,5 @@ const perWeight = ICON_WEIGHTS.map(
 ).join(', ');
 
 console.log(
-    `generate-icons: wrote ${generated} SVG string(s) for ${coreNames.length} core icon(s) (${perWeight}) to src/lib/generated/icons.ts`,
+    `generate-icons: wrote ${generated} path(s) for ${coreNames.length} core icon(s) (${perWeight}) to src/lib/generated/icons.ts`,
 );

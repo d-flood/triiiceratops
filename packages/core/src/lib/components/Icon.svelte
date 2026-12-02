@@ -1,8 +1,8 @@
 <script lang="ts">
     /*
-     * Internal icon renderer. Renders raw SVG glyph markup generated at build
-     * time from `@phosphor-icons/core` (see scripts/generate-icons.ts). Core
-     * owns the `<svg>` wrapper here — sizing, `currentColor` fill, and
+     * Internal icon renderer. Renders glyph path data generated at build time
+     * from `@phosphor-icons/core` (see scripts/generate-icons.ts). Core owns
+     * the `<svg>` and `<path>` here — sizing, `currentColor` fill, and
      * accessibility — so callers pass only a glyph `name` (plus optional
      * size/weight/color).
      */
@@ -35,8 +35,6 @@
         class: className,
         label,
     }: Props = $props();
-
-    const inner = $derived(icons[weight]?.[name] ?? icons.regular[name]);
 </script>
 
 <svg
@@ -51,6 +49,5 @@
     aria-hidden={label ? undefined : 'true'}
     focusable="false"
 >
-    <!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted build-time SVG from @phosphor-icons/core -->
-    {@html inner}
+    <path d={icons[weight]?.[name] ?? icons.regular[name]} />
 </svg>
