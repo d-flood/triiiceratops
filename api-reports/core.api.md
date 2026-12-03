@@ -1266,8 +1266,8 @@ export {};
  * `triiiceratops/image-export` — the shared, framework-neutral canvas
  * image-resolution and export toolkit consumed by first-party image plugins.
  */
-export { buildIiifImageRequestUrl, getCanvasId, getCanvasLabel, getDeclaredCanvasDimensions, resolveAllCanvasImages, resolveCanvasImage, type ResolvedCanvasImage, } from './utils/resolveCanvasImage';
-export { buildRelativeSizeOptions, clampCompositeSize, composeImages, downloadBlob, fetchExportImageBlob, fetchImageBlob, getCompositeImagePlacement, getResolvedImageExportUrl, isCrossOriginImageFailure, isLevel0ImageService, loadImageElement, resolveExportSizeOptions, sanitizeFilenamePart, type ComposeImageEntry, type ExportSizeOption, } from './utils/imageExport';
+export { buildIiifImageRequestUrl, getCanvasId, getCanvasLabel, getDeclaredCanvasDimensions, resolveAllCanvasImages, resolveCanvasImage, type ImageApiRotation, type ResolvedCanvasImage, } from './utils/resolveCanvasImage';
+export { buildRelativeSizeOptions, clampCompositeSize, composeImages, downloadBlob, fetchExportImageBlob, fetchImageBlob, getCompositeImageAdjustments, getCompositeImagePlacement, getResolvedImageExportUrl, isCrossOriginImageFailure, isLevel0ImageService, loadImageElement, needsClientSideAdjustment, resolveExportSizeOptions, sanitizeFilenamePart, type ComposeImageEntry, type ExportSizeOption, } from './utils/imageExport';
 export { canvasPointToImagePoint, imagePointToCanvasPoint, transformAnnotationToCanvasSpace, transformAnnotationToImageSpace, type CanvasImageSpaceDimensions, } from './utils/canvasImageSpace';
 export { DEFAULT_POINT_DIAMETER, POINT_SIZE_TOKEN, observePointDiameter, } from './utils/pointMarker';
 export { getCanvasDisplayLayouts } from './components/canvasLayout';
@@ -7816,12 +7816,48 @@ export type ComposeImageEntry = {
     y: number;
     width: number;
     height: number;
+    /**
+     * Region to draw, in `sourceWidth` × `sourceHeight` coordinates, scaled
+     * onto the decoded pixels. Unknown source size means the decoded image is
+     * full size.
+     */
+    crop?: {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+        sourceWidth: number | null;
+        sourceHeight: number | null;
+    };
+    /** Degrees clockwise, applied after `crop` and `mirror`. */
+    rotation?: number;
+    /** Mirror horizontally before rotating (Image API `!` rotation). */
+    mirror?: boolean;
 };
+/**
+ * The pixel box an image's annotation target occupies on a raster `scale`
+ * times the canvas size. The image is stretched to fill it.
+ */
 export declare function getCompositeImagePlacement(image: ResolvedCanvasImage, canvasWidth: number, canvasHeight: number, scale: number): {
     x: number;
     y: number;
     width: number;
     height: number;
+};
+/** Whether the image needs a client-side crop, rotation or mirror. */
+export declare function needsClientSideAdjustment(resolved: ResolvedCanvasImage): boolean;
+/**
+ * The width to fetch an image at to fill `placement`, plus the crop, rotation
+ * and mirror `composeImages` must apply to it.
+ */
+export declare function getCompositeImageAdjustments(resolved: ResolvedCanvasImage, placement: {
+    width: number;
+    height: number;
+}): {
+    requestWidth: number;
+    crop?: ComposeImageEntry['crop'];
+    rotation?: number;
+    mirror?: boolean;
 };
 export declare function downloadBlob(blob: Blob, filename: string): void;
 export declare function fetchImageBlob(url: string, requestInit?: RequestInit): Promise<Blob>;
@@ -8247,6 +8283,11 @@ export type ResolvedCanvasImage = {
     serviceId: string | null;
     serviceProfile: string | null;
     imageApiRegion: RegionRect | null;
+    /** Declared resource size before any `ImageApiSelector` region. */
+    sourceWidth?: number | null;
+    sourceHeight?: number | null;
+    /** Clockwise `ImageApiSelector` rotation; `mirror` applies first. */
+    imageApiRotation?: ImageApiRotation | null;
     /**
      * The box this image paints on its canvas, in manifest Canvas coordinates
      * normalized by the canvas's *width* on both axes — the vertical axis
@@ -8260,6 +8301,10 @@ export type ResolvedCanvasImage = {
     y: number;
     width: number;
     height: number;
+};
+export type ImageApiRotation = {
+    degrees: number;
+    mirror: boolean;
 };
 type CanvasDimensions = {
     width: number;
