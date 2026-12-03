@@ -4,6 +4,7 @@
 // free) into the self-contained IIFE.
 import {
     buildIiifImageRequestUrl,
+    clampCompositeSize,
     composeImages,
     downloadBlob,
     fetchExportImageBlob,
@@ -24,8 +25,12 @@ import {
     resolveAllCanvasImages,
     resolveCanvasImage,
     sanitizeFilenamePart,
+    type ComposeImageEntry,
     type ResolvedCanvasImage,
 } from 'triiiceratops/image-export';
+
+// Acrobat's page size limit, in points.
+const MAX_PDF_PAGE_SIZE = 14_400;
 
 /**
  * Progress + error strings `exportCanvasRangeAsPdf` emits. In core this logic
@@ -484,9 +489,8 @@ function getCanvasExportResource(
 type CompositeCanvasImage = {
     resolvedImage: ResolvedCanvasImage;
     imageUrl: string;
-    /** Width to request from the source (see `getCompositeImageAdjustments`). */
     requestWidth: number;
-    crop?: ReturnType<typeof getCompositeImageAdjustments>['crop'];
+    crop?: ComposeImageEntry['crop'];
     rotation?: number;
     mirror?: boolean;
     x: number;
@@ -501,31 +505,20 @@ type CompositeCanvasExport = {
     pageHeight: number;
 };
 
-/**
- * Whether a canvas with exactly one painting image can skip compositing and
- * embed the fetched image as the page directly: the image fills the whole
- * canvas and needs no client-side crop or rotation. That keeps the common case
- * on the single-image path, with its wide-canvas/level0 request-size handling
- * and without a decode/re-encode round trip.
- */
+/** Whether a lone image can be embedded as the page without compositing. */
 function isFullCanvasImage(image: ResolvedCanvasImage): boolean {
-    const tolerance = 0.002;
-    const canvasAspect = image.canvasHeight / image.canvasWidth;
     return (
-        Math.abs(image.x) < tolerance &&
-        Math.abs(image.y) < tolerance &&
-        Math.abs(image.width - 1) < tolerance &&
-        Math.abs(image.height - canvasAspect) < tolerance &&
+        image.x === 0 &&
+        image.y === 0 &&
+        image.width === 1 &&
+        image.height === image.canvasHeight / image.canvasWidth &&
         !needsClientSideAdjustment(image)
     );
 }
 
 /**
- * Positions every painting image of a canvas onto a single page-sized raster
- * the size of the canvas, each stretched into its annotation's target box and
- * cropped/rotated per its `ImageApiSelector`. Used for every canvas with more
- * than one image, and for a single image that does not simply fill its canvas
- * (a region target, a crop the server will not apply, or a rotation).
+ * Lays every painting image of a canvas onto one page raster: each stretched
+ * into its target box and cropped, mirrored and rotated per its selector.
  */
 function getCompositeCanvasImages(
     canvas: any,
@@ -547,9 +540,11 @@ function getCompositeCanvasImages(
         return null;
     }
 
-    const scale = targetWidth / canvasWidth;
-    const pageWidth = Math.max(1, Math.round(canvasWidth * scale));
-    const pageHeight = Math.max(1, Math.round(canvasHeight * scale));
+    const { width: pageWidth, height: pageHeight } = clampCompositeSize(
+        targetWidth,
+        (targetWidth * canvasHeight) / canvasWidth,
+    );
+    const scale = pageWidth / canvasWidth;
 
     const images: CompositeCanvasImage[] = [];
     for (const resolvedImage of resolvedImages) {
@@ -784,6 +779,25 @@ function normalizeOverlayToCanvasSpace({
     };
 }
 
+/**
+ * The embedded image's width, at the canvas's aspect ratio. Canvas units are
+ * unitless, so they never become points directly.
+ */
+function getPageSize(
+    image: { width: number; height: number },
+    canvas: { width: number; height: number } | null,
+): { width: number; height: number } {
+    const height = canvas
+        ? (image.width * canvas.height) / canvas.width
+        : image.height;
+    const fit = Math.min(
+        1,
+        MAX_PDF_PAGE_SIZE / image.width,
+        MAX_PDF_PAGE_SIZE / height,
+    );
+    return { width: image.width * fit, height: height * fit };
+}
+
 async function convertBlobToPng(blob: Blob): Promise<Uint8Array> {
     const image = await loadImageElement(blob);
     const canvas = document.createElement('canvas');
@@ -997,7 +1011,6 @@ async function addSelectableTextLayer(
     }
 
     const font = await pdfDoc.embedFont(pdfLib.StandardFonts.Helvetica);
-
     const { width: pageWidth, height: pageHeight } = page.getSize();
     const scaleX = pageWidth / canvasDimensions.width;
     const scaleY = pageHeight / canvasDimensions.height;
@@ -1309,9 +1322,6 @@ export async function exportCanvasRangeAsPdf({
             let resolvedImage: ResolvedCanvasImage | null;
 
             if (composite) {
-                // Composite canvas (more than one painting image): fetch
-                // every image and rasterize them together onto one page
-                // image at their annotated positions.
                 const composeEntries = await Promise.all(
                     composite.images.map(async (image) => ({
                         blob: await loadCanvasImageBlob({
@@ -1323,10 +1333,7 @@ export async function exportCanvasRangeAsPdf({
                             imageRequest: requestInit,
                             resolvedImage: image.resolvedImage,
                             loadImageBlob,
-                            // The box this member image occupies on the page,
-                            // not the page width: a level0 source is served
-                            // from the nearest resolution it actually holds.
-                            imageWidth: image.width,
+                            imageWidth: image.requestWidth,
                         }),
                         x: image.x,
                         y: image.y,
@@ -1373,20 +1380,11 @@ export async function exportCanvasRangeAsPdf({
             }
 
             const embeddedImage = await embedImage(pdfDoc, blob);
-
             const canvasDimensions = getDeclaredCanvasDimensions(canvas);
-            const pageDimensions =
-                canvasDimensions &&
-                canvasDimensions.width > 0 &&
-                canvasDimensions.height > 0 &&
-                Number.isFinite(canvasDimensions.width) &&
-                Number.isFinite(canvasDimensions.height)
-                    ? canvasDimensions
-                    : {
-                          width: embeddedImage.width,
-                          height: embeddedImage.height,
-                      };
-            const { width: pageWidth, height: pageHeight } = pageDimensions;
+            const { width: pageWidth, height: pageHeight } = getPageSize(
+                embeddedImage,
+                canvasDimensions,
+            );
             const page = pdfDoc.addPage([pageWidth, pageHeight]);
             page.drawImage(embeddedImage, {
                 x: 0,

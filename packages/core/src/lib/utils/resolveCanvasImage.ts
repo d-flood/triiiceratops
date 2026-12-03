@@ -76,21 +76,10 @@ export type ResolvedCanvasImage = {
     serviceId: string | null;
     serviceProfile: string | null;
     imageApiRegion: RegionRect | null;
-    /**
-     * The painting resource's own declared dimensions, before any
-     * `ImageApiSelector` region is applied (`resourceWidth`/`resourceHeight`
-     * describe the region, when there is one). An exporter that has to crop
-     * a fetched image itself needs these to scale the region onto the pixels
-     * it actually received. `null` where the resource declares none.
-     */
+    /** Declared resource size before any `ImageApiSelector` region. */
     sourceWidth?: number | null;
     sourceHeight?: number | null;
-    /**
-     * The `rotation` of the body's `ImageApiSelector`, if it declares one other
-     * than `0`: degrees clockwise, and whether the image is mirrored first
-     * (Image API `!` prefix). Applied after the region, as the Image API orders
-     * them.
-     */
+    /** Clockwise `ImageApiSelector` rotation; `mirror` applies first. */
     imageApiRotation?: ImageApiRotation | null;
     /**
      * The box this image paints on its canvas, in manifest Canvas coordinates
@@ -141,11 +130,15 @@ function getResourceDimensions(resource: any): {
  * composite canvas — an image painting a sub-rectangle of its canvas would
  * land at the origin at full size, on top of its siblings.
  */
-function parseTargetRegion(annotation: any): RegionRect | null {
+function parseTargetRegion(
+    annotation: any,
+    canvasDimensions: CanvasDimensions,
+): RegionRect | null {
     return toCanvasRegion(
-        normalizeIiifTargets(annotation?.target ?? annotation?.on).find(
-            (target) => target.xywh,
-        )?.xywh,
+        normalizeIiifTargets(
+            annotation?.target ?? annotation?.on,
+            canvasDimensions,
+        ).find((target) => target.xywh)?.xywh,
     );
 }
 
@@ -158,13 +151,29 @@ function parseImageApiRegionValue(
     }
 
     const trimmed = value.trim();
+    const { width: sourceWidth, height: sourceHeight } = resourceDimensions;
+    if (trimmed === 'square') {
+        if (sourceWidth === null || sourceHeight === null) {
+            return null;
+        }
+        const side = Math.min(sourceWidth, sourceHeight);
+        return {
+            x: (sourceWidth - side) / 2,
+            y: (sourceHeight - side) / 2,
+            width: side,
+            height: side,
+        };
+    }
+
     const isPercent = trimmed.startsWith('pct:');
     const raw = isPercent ? trimmed.slice(4) : trimmed;
     const parts = raw.split(',').map((part) => Number(part.trim()));
 
     if (
         parts.length !== 4 ||
-        parts.some((part) => !Number.isFinite(part) || part < 0)
+        parts.some((part) => !Number.isFinite(part) || part < 0) ||
+        parts[2] === 0 ||
+        parts[3] === 0
     ) {
         return null;
     }
@@ -178,18 +187,15 @@ function parseImageApiRegionValue(
         };
     }
 
-    if (
-        typeof resourceDimensions.width !== 'number' ||
-        typeof resourceDimensions.height !== 'number'
-    ) {
+    if (sourceWidth === null || sourceHeight === null) {
         return null;
     }
 
     return {
-        x: (parts[0] / 100) * resourceDimensions.width,
-        y: (parts[1] / 100) * resourceDimensions.height,
-        width: (parts[2] / 100) * resourceDimensions.width,
-        height: (parts[3] / 100) * resourceDimensions.height,
+        x: (parts[0] / 100) * sourceWidth,
+        y: (parts[1] / 100) * sourceHeight,
+        width: (parts[2] / 100) * sourceWidth,
+        height: (parts[3] / 100) * sourceHeight,
     };
 }
 
@@ -215,8 +221,9 @@ function parseImageApiSelectorRotation(resource: any): ImageApiRotation | null {
 
     const text = String(raw).trim();
     const mirror = text.startsWith('!');
-    const degrees = Number(mirror ? text.slice(1) : text);
-    if (!Number.isFinite(degrees)) {
+    const angle = mirror ? text.slice(1) : text;
+    const degrees = Number(angle);
+    if (!angle || !Number.isFinite(degrees)) {
         return null;
     }
 
@@ -388,7 +395,7 @@ export function resolveAllCanvasImages(
             const serviceDetails = getImageServiceDetails(resource);
             const serviceId =
                 serviceDetails.serviceId || getHeuristicServiceId(resourceId);
-            const region = parseTargetRegion(annotation);
+            const region = parseTargetRegion(annotation, canvasDimensions);
             const imageApiRegion = parseImageApiSelectorRegion(
                 rawResource,
                 resourceDimensions,

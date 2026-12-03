@@ -6,16 +6,31 @@ import { vi } from 'vitest';
  * it depends on can't run for real in tests. This stubs just enough of both
  * to exercise the compositing call sites without pixel-level rendering.
  */
-export function installCanvasCompositingMocks(): {
-    drawImage: ReturnType<typeof vi.fn>;
+type MockFn = ReturnType<typeof vi.fn>;
+
+export function installCanvasCompositingMocks(
+    imageSize = { width: 100, height: 100 },
+): {
+    context: Record<
+        'drawImage' | 'save' | 'restore' | 'translate' | 'rotate' | 'scale',
+        MockFn
+    >;
+    drawImage: MockFn;
     restore: () => void;
 } {
-    const drawImage = vi.fn();
+    const context = {
+        drawImage: vi.fn(),
+        save: vi.fn(),
+        restore: vi.fn(),
+        translate: vi.fn(),
+        rotate: vi.fn(),
+        scale: vi.fn(),
+    };
 
     const getContextSpy = vi
         .spyOn(HTMLCanvasElement.prototype, 'getContext')
         .mockImplementation(
-            () => ({ drawImage }) as unknown as CanvasRenderingContext2D,
+            () => context as unknown as CanvasRenderingContext2D,
         );
 
     const toBlobSpy = vi
@@ -37,8 +52,8 @@ export function installCanvasCompositingMocks(): {
     class MockImage {
         onload: (() => void) | null = null;
         onerror: ((event?: unknown) => void) | null = null;
-        naturalWidth = 100;
-        naturalHeight = 100;
+        naturalWidth = imageSize.width;
+        naturalHeight = imageSize.height;
         #src = '';
 
         set src(value: string) {
@@ -55,7 +70,8 @@ export function installCanvasCompositingMocks(): {
     globalThis.Image = MockImage;
 
     return {
-        drawImage,
+        context,
+        drawImage: context.drawImage,
         restore() {
             getContextSpy.mockRestore();
             toBlobSpy.mockRestore();

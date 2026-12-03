@@ -561,7 +561,79 @@ describe('resolveCanvasImage', () => {
     });
 });
 
+describe('ImageApiSelector edge cases', () => {
+    function selectorCanvas(selector: Record<string, string>) {
+        return {
+            id: 'canvas-edge',
+            width: 1200,
+            height: 800,
+            items: annotationPages({
+                body: {
+                    type: 'SpecificResource',
+                    source: {
+                        id: 'https://example.org/static/edge.jpg',
+                        width: 1200,
+                        height: 800,
+                    },
+                    selector: { type: 'ImageApiSelector', ...selector },
+                },
+            }),
+        };
+    }
+
+    it('centers a square region on the shorter side', () => {
+        expect(
+            resolveCanvasImage(selectorCanvas({ region: 'square' }))
+                ?.imageApiRegion,
+        ).toEqual({ x: 200, y: 0, width: 800, height: 800 });
+    });
+
+    it('ignores a zero-size region', () => {
+        expect(
+            resolveCanvasImage(selectorCanvas({ region: '10,20,0,50' }))
+                ?.imageApiRegion,
+        ).toBeNull();
+    });
+
+    it('reads rotation spellings and rejects a bare mirror prefix', () => {
+        const rotationOf = (rotation: string) =>
+            resolveCanvasImage(selectorCanvas({ rotation }))
+                ?.imageApiRotation ?? null;
+
+        expect(rotationOf('-90')).toEqual({ degrees: 270, mirror: false });
+        expect(rotationOf('450')).toEqual({ degrees: 90, mirror: false });
+        expect(rotationOf('!0')).toEqual({ degrees: 0, mirror: true });
+        expect(rotationOf('0')).toBeNull();
+        expect(rotationOf('!')).toBeNull();
+    });
+});
+
 describe('resolveAllCanvasImages', () => {
+    it('places a percent: target against each canvas axis', () => {
+        const [image] = resolveAllCanvasImages({
+            id: 'canvas-percent',
+            width: 1000,
+            height: 700,
+            items: annotationPages({
+                target: 'canvas-percent#xywh=percent:50,50,50,50',
+                body: {
+                    id: 'https://example.org/static/quarter.jpg',
+                    width: 500,
+                    height: 350,
+                },
+            }),
+        });
+
+        expect(image).toEqual(
+            expect.objectContaining({
+                x: 0.5,
+                y: 0.35,
+                width: 0.5,
+                height: 0.35,
+            }),
+        );
+    });
+
     it('picks up a body label when present, and leaves it null otherwise (IIIF Cookbook 0036)', () => {
         const canvas = {
             id: 'https://iiif.io/api/cookbook/recipe/0036-composition-from-multiple-images/canvas/p1',

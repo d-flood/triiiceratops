@@ -222,6 +222,21 @@ describe('getResolvedImageExportUrl', () => {
         );
     });
 
+    it('requests max rather than upscaling past the region', () => {
+        const [image] = resolveAllCanvasImages(
+            createCompositeCanvas([
+                { body: cropped(SERVICE_IMAGE, '500,0,500,500') },
+            ]),
+        );
+
+        expect(getResolvedImageExportUrl(image, { width: 800 })).toBe(
+            'https://example.org/iiif/a/500,0,500,500/max/0/default.jpg',
+        );
+        expect(getResolvedImageExportUrl(image, { width: 400 })).toBe(
+            'https://example.org/iiif/a/500,0,500,500/400,/0/default.jpg',
+        );
+    });
+
     it('ignores requested dimensions for level0 services and returns the static resource', () => {
         const resolved = resolveCanvasImage(createLevel0Canvas())!;
         expect(getResolvedImageExportUrl(resolved, { width: 400 })).toBe(
@@ -869,30 +884,71 @@ describe('composeImages crop and rotation', () => {
         );
     });
 
-    it('draws a rotated entry through a scratch canvas stretched into its box', async () => {
+    it('fits a quarter-turned entry to its box on the page context', async () => {
+        mocks.restore();
+        mocks = installCanvasCompositingMocks({ width: 200, height: 100 });
+
+        await composeImages(
+            [
+                {
+                    blob: new Blob(['a']),
+                    x: 10,
+                    y: 20,
+                    width: 50,
+                    height: 100,
+                    rotation: 90,
+                },
+            ],
+            100,
+            200,
+        );
+
+        const { context } = mocks;
+        expect(context.translate).toHaveBeenCalledWith(35, 70);
+        // Rotated bounds are 100×200, so both axes scale by half.
+        const [scaleX, scaleY] = context.scale.mock.calls[0];
+        expect(scaleX).toBeCloseTo(0.5);
+        expect(scaleY).toBeCloseTo(0.5);
+        expect(context.rotate).toHaveBeenCalledWith(Math.PI / 2);
+        expect(context.drawImage).toHaveBeenCalledWith(
+            expect.anything(),
+            0,
+            0,
+            200,
+            100,
+            -100,
+            -50,
+            200,
+            100,
+        );
+        expect(context.restore).toHaveBeenCalledTimes(1);
+    });
+
+    it('mirrors before rotating', async () => {
         await composeImages(
             [
                 {
                     blob: new Blob(['a']),
                     x: 0,
                     y: 0,
-                    width: 80,
-                    height: 40,
+                    width: 100,
+                    height: 100,
                     rotation: 90,
+                    mirror: true,
                 },
             ],
             100,
             100,
         );
 
-        // Once onto the scratch canvas at source size, once scratch -> box.
-        expect(mocks.drawImage).toHaveBeenCalledTimes(2);
-        expect(mocks.drawImage).toHaveBeenLastCalledWith(
-            expect.any(HTMLCanvasElement),
-            0,
-            0,
-            80,
-            40,
+        const { context } = mocks;
+        const [, mirror] = context.scale.mock.invocationCallOrder;
+        expect(context.scale).toHaveBeenLastCalledWith(-1, 1);
+        expect(mirror).toBeGreaterThan(
+            context.rotate.mock.invocationCallOrder[0],
+        );
+        expect(mirror).toBeLessThan(
+            context.drawImage.mock.invocationCallOrder[0],
         );
     });
 });

@@ -26,7 +26,6 @@ export {
     getResolvedImageExportUrl,
     isCrossOriginImageFailure,
     isLevel0ImageService,
-    isServerSideRegion,
     loadImageElement,
     needsClientSideAdjustment,
     resolveExportSizeOptions,
