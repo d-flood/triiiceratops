@@ -1267,7 +1267,7 @@ export {};
  * image-resolution and export toolkit consumed by first-party image plugins.
  */
 export { buildIiifImageRequestUrl, getCanvasId, getCanvasLabel, getDeclaredCanvasDimensions, resolveAllCanvasImages, resolveCanvasImage, type ImageApiRotation, type ResolvedCanvasImage, } from './utils/resolveCanvasImage';
-export { buildRelativeSizeOptions, clampCompositeSize, composeImages, downloadBlob, fetchExportImageBlob, fetchImageBlob, getCompositeImageAdjustments, getCompositeImagePlacement, getResolvedImageExportUrl, isCrossOriginImageFailure, isLevel0ImageService, loadImageElement, needsClientSideAdjustment, resolveExportSizeOptions, sanitizeFilenamePart, type ComposeImageEntry, type ExportSizeOption, } from './utils/imageExport';
+export { applyImageAdjustments, buildRelativeSizeOptions, clampCompositeSize, composeImages, downloadBlob, fetchExportImageBlob, fetchImageBlob, getCompositeImageAdjustments, getCompositeImagePlacement, getResolvedImageExportUrl, isCrossOriginImageFailure, isLevel0ImageService, loadImageElement, needsClientSideAdjustment, resolveExportSizeOptions, sanitizeFilenamePart, type ComposeImageEntry, type ExportSizeOption, } from './utils/imageExport';
 export { canvasPointToImagePoint, imagePointToCanvasPoint, transformAnnotationToCanvasSpace, transformAnnotationToImageSpace, type CanvasImageSpaceDimensions, } from './utils/canvasImageSpace';
 export { DEFAULT_POINT_DIAMETER, POINT_SIZE_TOKEN, observePointDiameter, } from './utils/pointMarker';
 export { getCanvasDisplayLayouts } from './components/canvasLayout';
@@ -7729,13 +7729,14 @@ export declare function getCompositeImagePlacement(image: ResolvedCanvasImage, c
 export declare function needsClientSideAdjustment(resolved: ResolvedCanvasImage): boolean;
 /**
  * The width to fetch an image at to fill `placement`, plus the crop, rotation
- * and mirror `composeImages` must apply to it.
+ * and mirror `composeImages` must apply to it. `requestWidth` is `undefined`
+ * when only the full-size image can be cropped.
  */
 export declare function getCompositeImageAdjustments(resolved: ResolvedCanvasImage, placement: {
     width: number;
     height: number;
 }): {
-    requestWidth: number;
+    requestWidth: number | undefined;
     crop?: ComposeImageEntry['crop'];
     rotation?: number;
     mirror?: boolean;
@@ -7778,6 +7779,11 @@ export declare function loadImageElement(blob: Blob): Promise<HTMLImageElement>;
  * composite-canvas/current-world modes.
  */
 export declare function composeImages(entries: ComposeImageEntry[], canvasWidth: number, canvasHeight: number, format?: 'image/png' | 'image/jpeg'): Promise<Blob>;
+/**
+ * `blob` cropped, mirrored and rotated per `adjustments`, at the resolution it
+ * decodes at.
+ */
+export declare function applyImageAdjustments(blob: Blob, adjustments: Pick<ComposeImageEntry, 'crop' | 'rotation' | 'mirror'>, format?: 'image/png' | 'image/jpeg'): Promise<Blob>;
 /**
  * Scales width/height down (preserving aspect ratio) so neither dimension
  * nor total area exceeds what browsers reliably allow for a 2D canvas.
@@ -8212,7 +8218,8 @@ export declare function resolveAllCanvasImages(canvas: any, options?: ResolveCan
  * decision, made in one place for every consumer:
  *
  * 1. a service **plus** an Image API region is a prebuilt image request — a
- *    single static image of the cropped region;
+ *    single static image of the cropped region — unless the service is level0,
+ *    which cannot crop and so paints uncropped;
  * 2. a service alone is a service to resolve against a tile pyramid or size
  *    ladder;
  * 3. otherwise the painting resource's own id is a plain static image.

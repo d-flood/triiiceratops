@@ -125,6 +125,37 @@ describe('resolveCanvasImage', () => {
         });
     });
 
+    it('paints a level0 image uncropped rather than requesting a region it cannot serve', () => {
+        const canvas = {
+            id: 'canvas-l0',
+            width: 1000,
+            height: 1000,
+            items: annotationPages({
+                body: {
+                    type: 'SpecificResource',
+                    source: {
+                        id: 'https://example.org/static/l0.jpg',
+                        type: 'Image',
+                        width: 2000,
+                        height: 1000,
+                        service: {
+                            id: 'https://example.org/iiif/l0',
+                            type: 'ImageService3',
+                            profile: 'level0',
+                        },
+                    },
+                    selector: { type: 'ImageApiSelector', region: 'square' },
+                },
+            }),
+        };
+
+        expect(toImageSource(resolveCanvasImage(canvas)!)).toEqual({
+            kind: 'service',
+            serviceId: 'https://example.org/iiif/l0',
+            profile: 'level0',
+        });
+    });
+
     it('uses the selected Choice item when provided, on a raw IIIF v2 canvas', () => {
         // The v2 Choice spelling: `oa:Choice` with `default` plus `item`,
         // under the annotation's `resource`.

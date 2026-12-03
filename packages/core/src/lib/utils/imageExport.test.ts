@@ -4,6 +4,7 @@ import {
     resolveCanvasImage,
 } from './resolveCanvasImage';
 import {
+    applyImageAdjustments,
     buildRelativeSizeOptions,
     clampCompositeSize,
     composeImages,
@@ -222,7 +223,7 @@ describe('getResolvedImageExportUrl', () => {
         );
     });
 
-    it('requests max rather than upscaling past the region', () => {
+    it('caps the size at the region rather than upscaling past it', () => {
         const [image] = resolveAllCanvasImages(
             createCompositeCanvas([
                 { body: cropped(SERVICE_IMAGE, '500,0,500,500') },
@@ -230,7 +231,7 @@ describe('getResolvedImageExportUrl', () => {
         );
 
         expect(getResolvedImageExportUrl(image, { width: 800 })).toBe(
-            'https://example.org/iiif/a/500,0,500,500/max/0/default.jpg',
+            'https://example.org/iiif/a/500,0,500,500/500,/0/default.jpg',
         );
         expect(getResolvedImageExportUrl(image, { width: 400 })).toBe(
             'https://example.org/iiif/a/500,0,500,500/400,/0/default.jpg',
@@ -834,6 +835,33 @@ describe('ImageApiSelector handling for composites', () => {
             mirror: true,
         });
     });
+    it('fetches a level0 crop at full size when the source size is unknown', () => {
+        const [image] = resolveAllCanvasImages(
+            createCompositeCanvas([
+                {
+                    body: cropped(
+                        {
+                            id: 'https://example.org/static/l0.jpg',
+                            type: 'Image',
+                            service: {
+                                id: 'https://example.org/iiif/l0',
+                                type: 'ImageService3',
+                                profile: 'level0',
+                            },
+                        },
+                        '2000,0,2000,3000',
+                    ),
+                },
+            ]),
+        );
+
+        expect(
+            getCompositeImageAdjustments(image, { width: 400, height: 400 }),
+        ).toMatchObject({
+            requestWidth: undefined,
+            crop: { x: 2000, sourceWidth: null, sourceHeight: null },
+        });
+    });
 });
 
 describe('composeImages crop and rotation', () => {
@@ -950,5 +978,56 @@ describe('composeImages crop and rotation', () => {
         expect(mirror).toBeLessThan(
             context.drawImage.mock.invocationCallOrder[0],
         );
+    });
+});
+
+describe('composeImages output', () => {
+    let mocks: ReturnType<typeof installCanvasCompositingMocks>;
+
+    beforeEach(() => {
+        mocks = installCanvasCompositingMocks({ width: 200, height: 100 });
+    });
+
+    afterEach(() => {
+        mocks.restore();
+    });
+
+    it('fills a JPEG composite white before drawing', async () => {
+        await composeImages(
+            [{ blob: new Blob(['a']), x: 0, y: 0, width: 10, height: 10 }],
+            100,
+            50,
+            'image/jpeg',
+        );
+
+        const { context } = mocks;
+        expect(context.fillRect).toHaveBeenCalledWith(0, 0, 100, 50);
+        expect(context.fillRect.mock.invocationCallOrder[0]).toBeLessThan(
+            context.drawImage.mock.invocationCallOrder[0],
+        );
+    });
+
+    it('leaves a PNG composite transparent', async () => {
+        await composeImages(
+            [{ blob: new Blob(['a']), x: 0, y: 0, width: 10, height: 10 }],
+            100,
+            50,
+        );
+
+        expect(mocks.context.fillRect).not.toHaveBeenCalled();
+    });
+
+    it('sizes an adjusted image to its rotated bounds', async () => {
+        const blob = await applyImageAdjustments(
+            new Blob(['a']),
+            { rotation: 90 },
+            'image/jpeg',
+        );
+
+        const { context } = mocks;
+        expect(blob.type).toBe('image/jpeg');
+        expect(context.fillRect).toHaveBeenCalledWith(0, 0, 100, 200);
+        expect(context.translate).toHaveBeenCalledWith(50, 100);
+        expect(context.rotate).toHaveBeenCalledWith(Math.PI / 2);
     });
 });

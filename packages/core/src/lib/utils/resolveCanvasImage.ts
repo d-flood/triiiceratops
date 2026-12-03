@@ -1,4 +1,5 @@
 import { getVisibleCanvasEntries } from '../components/viewerControls';
+import { isLevel0Profile } from '../renderer/sizeLadder';
 import { getCanvasLabel } from './canvasLabels';
 import { getCanvasId, getResourceId } from './iiifIds';
 import { iiifImageRequestUrl, normalizeServiceId } from './iiifImageRequest';
@@ -442,7 +443,8 @@ export function resolveAllCanvasImages(
  * decision, made in one place for every consumer:
  *
  * 1. a service **plus** an Image API region is a prebuilt image request — a
- *    single static image of the cropped region;
+ *    single static image of the cropped region — unless the service is level0,
+ *    which cannot crop and so paints uncropped;
  * 2. a service alone is a service to resolve against a tile pyramid or size
  *    ladder;
  * 3. otherwise the painting resource's own id is a plain static image.
@@ -456,7 +458,11 @@ export function resolveAllCanvasImages(
 export function toImageSource(
     resolved: ResolvedCanvasImage,
 ): ImageSource | null {
-    if (resolved.serviceId && resolved.imageApiRegion) {
+    if (
+        resolved.serviceId &&
+        resolved.imageApiRegion &&
+        !isLevel0Profile(resolved.serviceProfile)
+    ) {
         return {
             kind: 'static',
             url: buildIiifImageRequestUrl(resolved.serviceId, {

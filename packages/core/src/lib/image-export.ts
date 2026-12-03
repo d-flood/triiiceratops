@@ -15,6 +15,7 @@ export {
 } from './utils/resolveCanvasImage';
 
 export {
+    applyImageAdjustments,
     buildRelativeSizeOptions,
     clampCompositeSize,
     composeImages,

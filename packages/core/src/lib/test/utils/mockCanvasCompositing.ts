@@ -12,7 +12,13 @@ export function installCanvasCompositingMocks(
     imageSize = { width: 100, height: 100 },
 ): {
     context: Record<
-        'drawImage' | 'save' | 'restore' | 'translate' | 'rotate' | 'scale',
+        | 'drawImage'
+        | 'fillRect'
+        | 'save'
+        | 'restore'
+        | 'translate'
+        | 'rotate'
+        | 'scale',
         MockFn
     >;
     drawImage: MockFn;
@@ -20,6 +26,7 @@ export function installCanvasCompositingMocks(
 } {
     const context = {
         drawImage: vi.fn(),
+        fillRect: vi.fn(),
         save: vi.fn(),
         restore: vi.fn(),
         translate: vi.fn(),

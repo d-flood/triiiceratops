@@ -1,5 +1,6 @@
 import type { ViewerState } from 'triiiceratops';
 import {
+    applyImageAdjustments,
     buildRelativeSizeOptions,
     clampCompositeSize,
     composeImages,
@@ -10,6 +11,7 @@ import {
     getCompositeImagePlacement,
     getVisibleCanvasEntries,
     isUnsupportedCanvasFor,
+    needsClientSideAdjustment,
     resolveAllCanvasImages,
     resolveExportSizeOptions,
     sanitizeFilenamePart,
@@ -87,7 +89,23 @@ export async function exportSingleImage(
     // The option is passed whole: it carries `url` when the resolution is a
     // single canonical request, and only its dimensions when it is not (a
     // level0 tile tree's intermediate levels, which arrive as tiles).
-    return fetchExportImageBlob(resolvedImage, sizeOption);
+    if (!needsClientSideAdjustment(resolvedImage)) {
+        return fetchExportImageBlob(resolvedImage, sizeOption);
+    }
+
+    const { requestWidth, ...adjustments } = getCompositeImageAdjustments(
+        resolvedImage,
+        sizeOption,
+    );
+    const blob = await fetchExportImageBlob(
+        resolvedImage,
+        requestWidth === undefined ? {} : sizeOption,
+    );
+    return applyImageAdjustments(
+        blob,
+        adjustments,
+        blob.type === 'image/jpeg' ? 'image/jpeg' : 'image/png',
+    );
 }
 
 export async function exportCompositeCanvas(

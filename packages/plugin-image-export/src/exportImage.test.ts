@@ -16,6 +16,9 @@ vi.mock('triiiceratops/image-export', async (importOriginal) => {
         await importOriginal<typeof import('triiiceratops/image-export')>();
     return {
         ...actual,
+        applyImageAdjustments: vi.fn(
+            async () => new Blob(['adjusted'], { type: 'image/jpeg' }),
+        ),
         composeImages: vi.fn(
             async () => new Blob(['composed'], { type: 'image/png' }),
         ),
@@ -26,6 +29,7 @@ vi.mock('triiiceratops/image-export', async (importOriginal) => {
 });
 
 import {
+    applyImageAdjustments,
     composeImages,
     fetchExportImageBlob,
 } from 'triiiceratops/image-export';
@@ -303,6 +307,24 @@ describe('exportSingleImage', () => {
         expect(requestedImages()).toEqual([
             { source: 'https://example.org/iiif/a', width: 500 },
         ]);
+    });
+
+    it('crops, mirrors and rotates a selector-adjusted image', async () => {
+        const resolved = resolveCanvasImage(createCroppedRotatedCanvas())!;
+        const option = {
+            width: 1000,
+            height: 1000,
+            label: 'Original',
+            url: 'https://example.org/static/cropped.jpg',
+        };
+        await exportSingleImage(resolved, option);
+
+        expect(fetchExportImageBlob).toHaveBeenCalledWith(resolved, option);
+        expect(applyImageAdjustments).toHaveBeenCalledWith(
+            expect.any(Blob),
+            expect.objectContaining(CROPPED_ROTATED_ENTRY),
+            'image/jpeg',
+        );
     });
 });
 

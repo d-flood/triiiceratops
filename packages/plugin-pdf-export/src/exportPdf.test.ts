@@ -241,6 +241,7 @@ describe('exportCanvasRangeAsPdf', () => {
     beforeEach(() => {
         const page = createMockPage();
         mockPdfDoc = createMockPdfDoc(page);
+        vi.mocked(composeImages).mockClear();
         createObjectUrlSpy = vi
             .spyOn(URL, 'createObjectURL')
             .mockReturnValue('blob:mock-pdf');
@@ -315,6 +316,88 @@ describe('exportCanvasRangeAsPdf', () => {
         expect(mockPdfDoc.page.drawImage).toHaveBeenCalledWith(
             expect.anything(),
             { x: 0, y: 0, width: 1000, height: 1000 },
+        );
+    });
+
+    it('never asks a single image service to upscale past the image', async () => {
+        const loadImageBlob = vi.fn(async () => createImageBlob());
+        await exportCanvasRangeAsPdf({
+            canvases: [
+                {
+                    id: 'small',
+                    width: 2000,
+                    height: 2000,
+                    items: annotationPages({
+                        body: {
+                            id: 'https://example.org/static/small.jpg',
+                            type: 'Image',
+                            width: 500,
+                            height: 500,
+                            service: {
+                                id: 'https://example.org/iiif/small',
+                                type: 'ImageService3',
+                            },
+                        },
+                    }),
+                },
+            ],
+            startIndex: 0,
+            endIndex: 0,
+            targetWidth: 1000,
+            manifestId: 'https://example.org/manifest',
+            loadImageBlob,
+        });
+
+        expect(loadImageBlob).toHaveBeenCalledWith(
+            expect.objectContaining({
+                imageUrl:
+                    'https://example.org/iiif/small/full/500,/0/default.jpg',
+            }),
+        );
+    });
+
+    it('places image-space overlays inside a lone image target box', async () => {
+        await exportCanvasRangeAsPdf({
+            canvases: [
+                {
+                    id: 'boxed',
+                    width: 1000,
+                    height: 500,
+                    items: annotationPages({
+                        target: 'boxed#xywh=500,0,500,250',
+                        body: {
+                            id: 'https://example.org/static/boxed.png',
+                            type: 'Image',
+                            format: 'image/png',
+                            width: 1000,
+                            height: 500,
+                        },
+                    }),
+                },
+            ],
+            startIndex: 0,
+            endIndex: 0,
+            targetWidth: 1000,
+            manifestId: 'https://example.org/manifest',
+            ocrPlacementMode: 'word-anchor',
+            ocrSizingMode: 'height-only',
+            getCanvasOcrOverlays: () => [
+                {
+                    text: 'boxed text',
+                    x: 100,
+                    y: 40,
+                    width: 200,
+                    height: 40,
+                    coordinateSpace: 'image',
+                },
+            ],
+            loadImageBlob: () => createImageBlob(),
+        });
+
+        // Half-scale into the box at canvas x=500: (550, 20, 100, 20).
+        expect(composeImages).toHaveBeenCalled();
+        expect(getLastDrawTextOptions(mockPdfDoc.page)).toEqual(
+            expect.objectContaining({ x: 550, y: 460, size: 25 }),
         );
     });
 
@@ -882,10 +965,11 @@ describe('exportCanvasRangeAsPdf', () => {
 
         // Composited side by side onto a single page-sized raster.
         expect(composeImages).toHaveBeenCalledTimes(1);
-        const [entries, pageWidth, pageHeight] =
+        const [entries, pageWidth, pageHeight, format] =
             vi.mocked(composeImages).mock.calls[0];
         expect(pageWidth).toBe(800);
         expect(pageHeight).toBe(1000);
+        expect(format).toBe('image/jpeg');
         expect(entries).toEqual([
             expect.objectContaining({ x: 0, y: 0, width: 400, height: 1000 }),
             expect.objectContaining({
