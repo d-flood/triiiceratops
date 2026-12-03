@@ -1,23 +1,22 @@
 <script lang="ts">
-    import type { Snippet } from 'svelte';
     import type { HTMLSelectAttributes } from 'svelte/elements';
 
     type Size = 'xs' | 'sm' | 'md' | 'lg';
 
     interface Props extends Pick<HTMLSelectAttributes, 'onchange'> {
-        value?: unknown;
+        value: string;
+        options: { value: string; label: string }[];
         size?: Size;
         class?: string;
         style?: string;
-        children?: Snippet;
     }
 
     let {
         value,
+        options,
         size = 'md',
         class: className = '',
         style = '',
-        children,
         onchange,
     }: Props = $props();
 
@@ -28,15 +27,26 @@
         lg: '--size:calc(var(--tri-size-field,0.25rem)*12);--fontsize:1.125rem;',
     };
     let computedStyle = $derived(`${SIZE[size]}${style}`);
+
+    // A `value` attribute on <select> pulls in Svelte's select-binding runtime.
+    // Reading `options` re-selects after the list changes under an unchanged value.
+    let select: HTMLSelectElement;
+    $effect(() => {
+        select.selectedIndex = options.findIndex(
+            (option) => option.value === value,
+        );
+    });
 </script>
 
 <select
+    bind:this={select}
     class="native-select {className}"
     style={computedStyle}
-    {value}
     {onchange}
 >
-    {@render children?.()}
+    {#each options as option, i (option.value || i)}
+        <option value={option.value}>{option.label}</option>
+    {/each}
 </select>
 
 <style>

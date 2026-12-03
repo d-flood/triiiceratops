@@ -3,8 +3,8 @@
  * glyphs and weights the core chrome ships. `scripts/generate-icons.ts` reads
  * this file, pulls the matching raw SVGs from the dependency-free
  * `@phosphor-icons/core` devDependency, and emits
- * `src/lib/generated/icons.ts` (gitignored) — a module of raw SVG-inner-content
- * strings rendered by `src/lib/components/Icon.svelte`.
+ * `src/lib/generated/icons.ts` (gitignored) — a module of `<path>` data strings
+ * rendered by `src/lib/components/Icon.svelte`.
  *
  * Only `CORE_ICONS` is generated, and only at the weights each glyph declares.
  * `Icon.svelte` indexes the table dynamically (`icons[weight]?.[name]`), so a

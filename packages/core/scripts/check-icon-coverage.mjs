@@ -5,7 +5,7 @@
  * The dynamic index is what lets the table drop the 100+ entries nothing renders
  * — no bundler can tree-shake a table indexed by a runtime string — and it is
  * also what makes a missing entry silent: an absent weight degrades to the
- * regular glyph, and an absent NAME renders `undefined` into `{@html}`, i.e. an
+ * regular glyph, and an absent NAME renders a `<path>` with no `d`, i.e. an
  * empty square. Neither is a build error, a type error, or a byte-count change
  * anyone would notice.
  *

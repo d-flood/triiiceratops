@@ -39,7 +39,7 @@ type CspNonceMeta = HTMLElement & { nonce?: string };
  * constructable path remains the default (it is not governed by `style-src` at
  * all). Its content is the nonce itself; see {@link discoverNonce}.
  */
-function cspNonceMeta(doc: Document): CspNonceMeta | null {
+export function cspNonceMeta(doc: Document): CspNonceMeta | null {
     return doc.querySelector<CspNonceMeta>('meta[property="csp-nonce"]');
 }
 
@@ -51,7 +51,7 @@ function cspNonceMeta(doc: Document): CspNonceMeta | null {
  * hide the attribute from `getAttribute` for injected markup but keep the IDL
  * property readable. Returns `undefined` when the host supplies no nonce.
  */
-function discoverNonce(
+export function discoverNonce(
     doc: Document,
     meta: CspNonceMeta | null,
 ): string | undefined {
@@ -79,7 +79,7 @@ function ownerDocumentOf(root: Document | ShadowRoot): Document {
 }
 
 /** Feature-detect constructable stylesheet support for a given root. */
-function supportsConstructable(root: Document | ShadowRoot): boolean {
+export function supportsConstructable(root: Document | ShadowRoot): boolean {
     return (
         typeof CSSStyleSheet === 'function' &&
         'replaceSync' in CSSStyleSheet.prototype &&

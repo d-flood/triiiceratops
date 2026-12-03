@@ -590,11 +590,16 @@
 
         {#if crowded}
             {@const selectedValue =
-                group.selectedChoiceId ?? getResourceId(group.choices[0])}
+                group.selectedChoiceId ?? getResourceId(group.choices[0]) ?? ''}
+            {@const options = group.choices.map((choice, i) => ({
+                value: getResourceId(choice) ?? '',
+                label: getChoiceDisplayLabel(choice, i, abbreviated),
+            }))}
             <div class="choice-select-wrap">
                 <NativeSelect
                     size="xs"
                     value={selectedValue}
+                    {options}
                     style="border-radius:var(--tri-radius-controls-buttons);max-width:20rem"
                     onchange={(e: Event) => {
                         const idx = (e.currentTarget as HTMLSelectElement)
@@ -602,19 +607,7 @@
                         if (idx >= 0)
                             selectChoice(group.canvasId, group.choices[idx]);
                     }}
-                >
-                    {#each group.choices as choice, i (getResourceId(choice) || i)}
-                        {@const id = getResourceId(choice)}
-                        {@const displayLabel = getChoiceDisplayLabel(
-                            choice,
-                            i,
-                            abbreviated,
-                        )}
-                        <option value={id}>
-                            {displayLabel}
-                        </option>
-                    {/each}
-                </NativeSelect>
+                />
             </div>
         {/if}
 

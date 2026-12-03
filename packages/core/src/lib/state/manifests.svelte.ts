@@ -27,7 +27,7 @@ export class ManifestsState {
     // A plain `Map`: these promises are only ever awaited, never read
     // reactively, so nothing gains from tracking them.
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
-    private pendingFetches = new Map<string, Promise<void>>();
+    #pendingFetches = new Map<string, Promise<void>>();
     #rawJson = new WeakMap<object, any>();
     #structureSequences = new WeakMap<object, any[][]>();
 
@@ -79,7 +79,7 @@ export class ManifestsState {
     async fetchManifest(manifestId: string, requestConfig?: RequestConfig) {
         const existing = this.manifests[manifestId];
         if (existing?.isFetching) {
-            await this.pendingFetches.get(manifestId);
+            await this.#pendingFetches.get(manifestId);
             return;
         }
         if (existing?.json) {
@@ -92,7 +92,7 @@ export class ManifestsState {
             const json = await fetchJson(manifestId, requestConfig);
             this.registerManifest(manifestId, json);
         })();
-        this.pendingFetches.set(manifestId, pendingFetch);
+        this.#pendingFetches.set(manifestId, pendingFetch);
 
         try {
             await pendingFetch;
@@ -102,7 +102,7 @@ export class ManifestsState {
                 isFetching: false,
             };
         } finally {
-            this.pendingFetches.delete(manifestId);
+            this.#pendingFetches.delete(manifestId);
         }
     }
 
@@ -128,14 +128,14 @@ export class ManifestsState {
      * A plain `Set`, deliberately not reactive: nothing renders from it.
      */
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
-    private inFlightAnnotationLists = new Set<string>();
+    #inFlightAnnotationLists = new Set<string>();
 
     async fetchAnnotationList(url: string) {
         // Already fetched, or fetching.
-        if (this.manifests[url] || this.inFlightAnnotationLists.has(url))
+        if (this.manifests[url] || this.#inFlightAnnotationLists.has(url))
             return;
 
-        this.inFlightAnnotationLists.add(url);
+        this.#inFlightAnnotationLists.add(url);
         try {
             const response = await fetch(url);
             if (response.ok) {
@@ -149,11 +149,11 @@ export class ManifestsState {
         } finally {
             // Released either way: a failed list must be retryable, and leaving
             // the url marked would make one network blip permanent.
-            this.inFlightAnnotationLists.delete(url);
+            this.#inFlightAnnotationLists.delete(url);
         }
     }
 
-    private getStructureSequences(manifestId: string): any[][] {
+    #getStructureSequences(manifestId: string): any[][] {
         const manifestJson = this.#rawJsonOf(manifestId);
         if (!manifestJson || typeof manifestJson !== 'object') return [];
 
@@ -177,7 +177,7 @@ export class ManifestsState {
      * Such a canvas is one this viewer never renders, so it has no annotations
      * to read.
      */
-    private getCanvasJson(manifestId: string, canvasId: string): any | null {
+    #getCanvasJson(manifestId: string, canvasId: string): any | null {
         const manifestJson = this.#rawJsonOf(manifestId);
 
         const sequenceCount = countSequences(manifestJson);
@@ -193,7 +193,7 @@ export class ManifestsState {
         return null;
     }
 
-    private getCanvasAnnotationListRefs(canvasJson: any): string[] {
+    #getCanvasAnnotationListRefs(canvasJson: any): string[] {
         // Plain `Set`: deduplicates the refs of one canvas and is spread into
         // the returned array before this call ends, so its mutation is never
         // observed.
@@ -217,7 +217,7 @@ export class ManifestsState {
         return [...ids];
     }
 
-    private matchesAnnotationSource(content: any, sourceId?: string): boolean {
+    #matchesAnnotationSource(content: any, sourceId?: string): boolean {
         if (!sourceId) {
             return true;
         }
@@ -230,12 +230,12 @@ export class ManifestsState {
         canvasId: string,
         sourceId?: string,
     ) {
-        const canvasJson = this.getCanvasJson(manifestId, canvasId);
+        const canvasJson = this.#getCanvasJson(manifestId, canvasId);
         if (!canvasJson) {
             return [];
         }
 
-        const annotationListRefs = this.getCanvasAnnotationListRefs(
+        const annotationListRefs = this.#getCanvasAnnotationListRefs(
             canvasJson,
         ).filter((id) => !sourceId || id === sourceId);
         await Promise.all(
@@ -260,7 +260,7 @@ export class ManifestsState {
      * the manifest has any; the manifest's own sequences are the fallback.
      */
     getSequenceCount(manifestId: string): number {
-        const structureSequences = this.getStructureSequences(manifestId);
+        const structureSequences = this.#getStructureSequences(manifestId);
         if (structureSequences.length) {
             return structureSequences.length;
         }
@@ -277,7 +277,7 @@ export class ManifestsState {
      * clamped into range in either case.
      */
     getCanvases(manifestId: string, sequenceIndex: number = 0): any[] {
-        const structureSequences = this.getStructureSequences(manifestId);
+        const structureSequences = this.#getStructureSequences(manifestId);
         if (structureSequences.length) {
             return structureSequences[
                 Math.max(
@@ -301,7 +301,7 @@ export class ManifestsState {
      * annotations on top of this result.
      */
     getAnnotations(manifestId: string, canvasId: string, sourceId?: string) {
-        const canvasJson = this.getCanvasJson(manifestId, canvasId);
+        const canvasJson = this.#getCanvasJson(manifestId, canvasId);
         if (!canvasJson) return [];
 
         const annotations: any[] = [];
@@ -333,7 +333,7 @@ export class ManifestsState {
             inlineField: 'resources' | 'items',
         ) => {
             pages?.forEach((content: any) => {
-                if (!this.matchesAnnotationSource(content, sourceId)) {
+                if (!this.#matchesAnnotationSource(content, sourceId)) {
                     return;
                 }
 

@@ -478,6 +478,9 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         return m.canvas_unsupported();
     }
 
+    // A boolean, so navigation does not rebuild continuous mode's descriptors.
+    const hasCanvas = $derived(!!viewerState.canvasId);
+
     /**
      * The canvases this renderer is showing, in **canvas space**.
      *
@@ -497,7 +500,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
      * the current canvas alone.
      */
     const plannerCanvases: PlannerCanvas[] = $derived.by(() => {
-        if (!viewerState.manifestId || !viewerState.canvasId) return [];
+        if (!viewerState.manifestId || !hasCanvas) return [];
 
         if (viewerState.viewingMode === 'continuous') {
             const canvases = viewerState.canvases;
@@ -1089,9 +1092,9 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
      *   tells canvas navigation (a move within one laid-out world, which eases)
      *   apart from a change of world (which does not); see the scene effect.
      *   Deliberately not the layout's identity, which would look like the
-     *   obvious key and is useless here: `plannerCanvases` re-derives on every
-     *   canvas change, so a new layout object is exactly what navigation
-     *   produces.
+     *   obvious key and is useless here: outside continuous mode
+     *   `plannerCanvases` re-derives on every canvas change, so a new layout
+     *   object is exactly what navigation produces.
      * - `refit` — the viewer's world signal by VALUE. This is how navigation
      *   and a Choice reach the refit; by value rather than by identity, so a
      *   host replacing its configuration with an equal one re-derives the same
@@ -2281,8 +2284,17 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         frame: PaintFrame,
     ): void {
         context.fillStyle = PAGE_PLACEHOLDER_INK;
+        const view = viewportBox(viewport);
         for (const placement of frame.canvases) {
             if (lastTiers[placement.canvasId] !== 'box') continue;
+            if (
+                placement.x >= view.x + view.width ||
+                placement.x + placement.width <= view.x ||
+                placement.y >= view.y + view.height ||
+                placement.y + placement.height <= view.y
+            ) {
+                continue;
+            }
             context.fillRect(
                 placement.x,
                 placement.y,
@@ -2934,7 +2946,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         // meaningless for touch and pen contacts, which report 1 while down and
         // are ended by `pointerup`/`pointercancel`.
         if (event.pointerType === 'mouse' && event.buttons === 0) {
-            handlePointerCancel(event);
+            if (gestures.tracks(event.pointerId)) handlePointerCancel(event);
             return;
         }
 

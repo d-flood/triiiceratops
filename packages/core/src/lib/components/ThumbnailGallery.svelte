@@ -1,6 +1,6 @@
 <script lang="ts">
     import Icon from './Icon.svelte';
-    import { getContext } from 'svelte';
+    import { getContext, untrack } from 'svelte';
     import type { IconName } from '../generated/icons';
     import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.svelte';
     import { getMessages } from '../state/i18n.svelte';
@@ -8,13 +8,19 @@
     import { getCanvasChoices } from '../utils/iiifParsing';
     import { isUnsupportedCanvasFor } from '../utils/paintingBodies';
     import { getCanvasLabel } from '../utils/canvasLabels';
-    import { scrollWithin } from '../utils/scrollWithin';
     import { getCanvasId, getPagedCanvasGroups } from './viewerControls';
     import {
+        GALLERY_EXPANDED_MOUNT_ALL,
         GALLERY_THUMB_VARS,
+        getGalleryLayout,
+        getGalleryScrollTarget,
+        getGalleryThumbAspect,
         getGalleryThumbFrameHeight,
         getGalleryThumbItemHeight,
         getGalleryThumbItemWidth,
+        getGalleryThumbSize,
+        getGalleryWindow,
+        type GalleryLayout,
     } from './galleryGeometry';
 
     // Canvases crossing the viewer boundary are raw IIIF Canvas JSON, v2 or v3
@@ -26,7 +32,6 @@
     const m = getMessages();
     let viewerLocale = $derived(viewerState.activeLocale);
 
-    let galleryElement: HTMLElement | null = $state(null);
     let contentElement: HTMLElement | null = $state(null);
 
     let canvases = $derived(viewerState.canvases as ManifestCanvas[]);
@@ -144,35 +149,6 @@
      * edges reaches this component as-is and falls through every branch below.
      */
     let dockSide = $derived(viewerState.dockSide as DockEdge);
-
-    // Auto-scroll active thumbnail into view
-    $effect(() => {
-        if (!galleryElement || !contentElement || !viewerState.canvasId) return;
-        // Tracks the canvas list so it re-runs once a manifest's canvases
-        // arrive, but never the thumbnail entries: a recompute must not scroll.
-        if (canvases.length === 0) return;
-
-        let targetId = viewerState.canvasId;
-
-        if (viewerState.viewingMode === 'paged') {
-            targetId = groupOf(targetId)?.entries[0]?.canvasId || targetId;
-        }
-
-        const activeEl = galleryElement.querySelector(
-            `[data-id="${CSS.escape(targetId)}"]`,
-        );
-        if (activeEl) {
-            // Nearest is right for a strip (minimal shuffling) but leaves the
-            // active canvas pinned to an edge of a tall grid, so the expanded
-            // view centers it instead.
-            scrollWithin(
-                contentElement,
-                activeEl,
-                viewerState.galleryExpanded ? 'center' : 'nearest',
-                { inline: true, behavior: 'smooth' },
-            );
-        }
-    });
 
     let expanded = $derived(viewerState.galleryExpanded);
 
@@ -316,32 +292,170 @@
         return group;
     }
 
-    const groupedThumbnails = $derived.by(() => {
-        const thumbs = thumbnails;
+    /**
+     * The first and last canvas index of each thumbnail button. Outside paged
+     * mode every canvas stands alone, and pairing is not merely unwanted but
+     * wrong: `getPagedCanvasGroups` does not know the viewing mode and would
+     * pair regardless.
+     */
+    let spans = $derived(
+        viewerState.viewingMode === 'paged'
+            ? pagedGroups.map((group) => [group.startIndex, group.endIndex])
+            : canvases.map((_, index) => [index, index]),
+    );
 
-        // Outside paged mode every canvas stands alone, and pairing is not
-        // merely unwanted but wrong: `getPagedCanvasGroups` does not know the
-        // viewing mode and would pair regardless.
-        if (viewerState.viewingMode !== 'paged') {
-            return thumbs.map((thumb) => groupFor(thumb, null));
+    const groupedThumbnails = $derived(
+        spans.map(([first, last]) =>
+            groupFor(thumbnails[first], last > first ? thumbnails[last] : null),
+        ),
+    );
+
+    /** Canvas index → the index of the button showing it. */
+    let buttonOfCanvas = $derived(
+        spans.flatMap(([first, last], button) =>
+            last > first ? [button, button] : [button],
+        ),
+    );
+
+    // Taken from the canvases rather than the thumbnail entries, so a Choice or
+    // locale change neither re-lays the track out nor scrolls it.
+    let sizes = $derived(
+        spans.map(([first, last]) =>
+            getGalleryThumbSize(
+                galleryExtent,
+                canvases.slice(first, last + 1).map(getGalleryThumbAspect),
+                constrainWidth,
+            ),
+        ),
+    );
+
+    let viewWidth = $state(0);
+    let viewHeight = $state(0);
+    let trackWidth = $state(0);
+    let scrollLeft = $state(0);
+    let scrollTop = $state(0);
+    let focusIndex = $state(-1);
+
+    let scrollPos = $derived(Math.abs(isHorizontal ? scrollLeft : scrollTop));
+
+    let layout = $derived(
+        getGalleryLayout(sizes, isHorizontal, isHorizontal ? 0 : trackWidth),
+    );
+
+    const OVERSCAN_PX = 200;
+
+    let windowRange = $derived(
+        expanded && sizes.length <= GALLERY_EXPANDED_MOUNT_ALL
+            ? [0, sizes.length]
+            : getGalleryWindow(
+                  layout,
+                  scrollPos - OVERSCAN_PX,
+                  scrollPos +
+                      (isHorizontal ? viewWidth : viewHeight) +
+                      OVERSCAN_PX,
+              ),
+    );
+    let windowStart = $derived(windowRange[0]);
+    let windowEnd = $derived(windowRange[1]);
+
+    /**
+     * The buttons in the DOM, in order: those near the viewport, plus the
+     * focused one and its neighbours wherever they are, so focus is never
+     * dropped with its button and Tab always has somewhere to go.
+     */
+    let mounted = $derived.by(() => {
+        const indexes: number[] = [];
+        const add = (from: number, to: number) => {
+            let i = Math.max(from, (indexes.at(-1) ?? -1) + 1);
+            for (; i < Math.min(to, sizes.length); i++) indexes.push(i);
+        };
+        if (focusIndex >= 0 && focusIndex - 1 < windowStart) {
+            add(focusIndex - 1, focusIndex + 2);
         }
+        add(windowStart, windowEnd);
+        if (focusIndex >= 0) add(focusIndex - 1, focusIndex + 2);
+        return indexes;
+    });
 
-        const groups: ThumbnailGroup[] = [];
-        for (const pagedGroup of pagedGroups) {
-            const i = pagedGroup.startIndex;
-            const first = thumbs[i];
+    // Kept while focus moves between thumbnails: clearing it in between would
+    // unmount the thumbnail being focused.
+    function onFocusOut(event: FocusEvent) {
+        if (!contentElement?.contains(event.relatedTarget as Node)) {
+            focusIndex = -1;
+        }
+    }
 
-            if (!first) {
-                continue;
+    // Reads no derived: a closing gallery still scrolls while it animates out.
+    function onScroll() {
+        if (!contentElement) return;
+        scrollLeft = contentElement.scrollLeft;
+        scrollTop = contentElement.scrollTop;
+    }
+
+    let laidOut: { spans: number[][]; layout: GalleryLayout } | null = null;
+
+    // Holds an expanded gallery's first visible row in place when its rows
+    // reflow to a new width or thumbnail size.
+    $effect(() => {
+        const next = { spans, layout };
+        untrack(() => {
+            const prev = laidOut;
+            laidOut = next;
+            if (!expanded || !contentElement || prev?.spans !== next.spans) {
+                return;
             }
+            const index = getGalleryWindow(
+                prev.layout,
+                scrollTop,
+                scrollTop,
+            )[0];
+            if (index < next.layout.y.length) {
+                contentElement.scrollTop =
+                    next.layout.y[index] + scrollTop - prev.layout.y[index];
+            }
+        });
+    });
 
-            const second =
-                pagedGroup.endIndex > pagedGroup.startIndex
-                    ? thumbs[i + 1]
-                    : null;
-            groups.push(groupFor(first, second ?? null));
-        }
-        return groups;
+    let hasTrackWidth = $derived(trackWidth > 0);
+
+    // Auto-scroll active thumbnail into view
+    $effect(() => {
+        if (!contentElement || !viewerState.canvasId) return;
+        // Tracks the canvas list so it re-runs once a manifest's canvases
+        // arrive, but never the thumbnail entries: a recompute must not scroll.
+        if (canvases.length === 0) return;
+        // Rows wrap to the track's width, which a fresh mount has yet to measure.
+        if (!isHorizontal && !hasTrackWidth) return;
+
+        const index = buttonOfCanvas[viewerState.currentCanvasIndex];
+        if (index === undefined) return;
+        const scroller = contentElement;
+        const horizontal = isHorizontal;
+        // Nearest is right for a rail (minimal shuffling) but leaves the
+        // active canvas pinned to an edge of a tall grid, so the expanded
+        // view centers it instead; a strip always centers.
+        const center = horizontal || expanded;
+
+        untrack(() => {
+            const target = getGalleryScrollTarget(
+                horizontal ? layout.x[index] : layout.y[index],
+                horizontal ? sizes[index].w : sizes[index].h,
+                horizontal ? scroller.clientWidth : scroller.clientHeight,
+                Math.abs(horizontal ? scroller.scrollLeft : scroller.scrollTop),
+                center,
+            );
+            scroller.scrollTo(
+                horizontal
+                    ? {
+                          left:
+                              getComputedStyle(scroller).direction === 'rtl'
+                                  ? -target
+                                  : target,
+                          behavior: 'smooth',
+                      }
+                    : { top: target, behavior: 'smooth' },
+            );
+        });
     });
 </script>
 
@@ -381,7 +495,6 @@
 
 {#if viewerState.showThumbnailGallery}
     <div
-        bind:this={galleryElement}
         class={[
             'gallery-root',
             expanded && 'expanded',
@@ -422,6 +535,9 @@
 
         <div
             bind:this={contentElement}
+            bind:clientWidth={viewWidth}
+            bind:clientHeight={viewHeight}
+            onscroll={onScroll}
             class={[
                 'gallery-content',
                 isHorizontal && 'content-horizontal',
@@ -429,23 +545,30 @@
             ]}
         >
             <div
+                bind:clientWidth={trackWidth}
+                onfocusout={onFocusOut}
                 class={[
                     'gallery-track',
                     isHorizontal && 'track-horizontal',
                     !isHorizontal && 'track-vertical',
                 ]}
+                style="{isHorizontal ? 'width' : 'height'}: {layout.extent}px"
             >
-                {#each groupedThumbnails as thumbGroup (thumbGroup.id)}
+                {#each mounted as i (groupedThumbnails[i].id)}
+                    {@const thumbGroup = groupedThumbnails[i]}
                     {@const thumbs = thumbGroup.thumbs}
                     {@const isGroupSelected = thumbs.some(
                         (thumb) => thumb.id === viewerState.canvasId,
                     )}
                     <button
                         class={['thumb-item', isGroupSelected && 'selected']}
-                        style={isHorizontal
-                            ? `height: ${thumbItemHeight}px`
-                            : undefined}
+                        style:inset-inline-start="{layout.x[i]}px"
+                        style:top={isHorizontal ? null : `${layout.y[i]}px`}
+                        style:height={isHorizontal
+                            ? `${thumbItemHeight}px`
+                            : null}
                         onclick={() => selectCanvas(thumbGroup.id)}
+                        onfocus={() => (focusIndex = i)}
                         data-id={thumbGroup.id}
                         aria-label="Select canvas {thumbs
                             .map((thumb) => thumb.label)
@@ -459,7 +582,12 @@
                             ]}
                         >
                             {#each thumbs as thumb (thumb.id)}
-                                <div class="thumb-pane">
+                                <div
+                                    class="thumb-pane"
+                                    style:--ui-thumb-aspect={getGalleryThumbAspect(
+                                        canvases[thumb.index],
+                                    )}
+                                >
                                     {#if thumb.src}
                                         <img
                                             src={thumb.src}
@@ -742,6 +870,8 @@
         overflow-x: auto;
         overflow-y: hidden;
         height: 100%;
+        /* Ends the scroll range at the last thumbnail rather than past it. */
+        padding-inline-end: 0;
     }
     .gallery-content.content-vertical {
         overflow-y: auto;
@@ -754,31 +884,16 @@
         scrollbar-width: thin;
     }
 
+    /* Thumbnails sit at `getGalleryLayout`'s offsets, so only nearby ones exist. */
+    .gallery-track {
+        position: relative;
+    }
+    /* Centers the strip's buttons vertically: an absolutely placed child with no
+       `top` sits where a lone flex item would. */
     .gallery-track.track-horizontal {
         display: flex;
-        flex-direction: row;
-        gap: var(--ui-gallery-gap, 0.5rem);
         height: 100%;
         align-items: center;
-    }
-    /* Every other view is that same row, wrapped. Deliberately NOT a fixed-width
-       grid: a grid has to reserve its cell for the widest thumbnail it might hold,
-       which leaves a portrait page — most pages — sitting in a wide box of empty
-       space, and a paged pair in twice that. Wrapping means an item is exactly as
-       wide as the thumbnail in it, so a thumbnail looks the same here as it does in
-       the strip. The cost is a ragged last row instead of aligned columns. */
-    .gallery-track.track-vertical {
-        display: flex;
-        flex-direction: row;
-        flex-wrap: wrap;
-        gap: var(--ui-gallery-gap, 0.5rem);
-        justify-content: center;
-        align-content: flex-start;
-        /* Each item keeps its own height rather than being stretched to the
-           tallest in its row. Width-constrained, a row mixes a portrait page with
-           a landscape one, and stretching leaves the short one's label stranded at
-           the bottom of a box of empty space instead of under its image. */
-        align-items: flex-start;
     }
 
     /* ===== Thumbnail item (button) =====
@@ -793,8 +908,7 @@
         padding: var(--ui-thumb-pad);
         border-radius: 0.25rem;
         text-align: left;
-        position: relative;
-        flex-shrink: 0;
+        position: absolute;
         transition-property: color, background-color, border-color;
         transition-timing-function: var(--ui-ease);
         transition-duration: 0.15s;
@@ -874,22 +988,19 @@
     }
 
     /* ===== Thumbnail image =====
-       Fills the frame on the constrained axis and takes its natural size on the
-       other. `object-fit: contain` never has anything to do once loaded — the box it
-       is given already has the image's own ratio — but it keeps a mid-load or
-       mis-sized image whole instead of stretched.
+       Fills the frame on the constrained axis and takes its canvas's shape on the
+       other. `object-fit: contain` rarely has anything to do once loaded — an image
+       almost always shares its canvas's ratio — but it keeps a mid-load or
+       mis-shaped image whole instead of stretched.
 
-       `aspect-ratio: auto <floor>` is the fallback shape for an image with nothing
-       to measure yet, and it is load-bearing rather than cosmetic: with one axis
-       `auto` and no natural ratio, that axis computes to ZERO, a zero-area box never
-       intersects the viewport, and so Chrome never loads a lazy image — leaving it
-       permanently sizeless. The fallback breaks that deadlock on whichever axis is
-       the free one, and incidentally keeps a track of loading thumbnails at roughly
-       its final shape instead of popping open row by row. `auto` first means a loaded
-       image's own ratio wins, so this shapes nothing that has a shape of its own. */
+       `aspect-ratio` is the canvas's declared shape (`getGalleryThumbAspect`), with
+       no `auto`: the track places every thumbnail from those numbers, so a loaded
+       image's own ratio must not resize its box. It is load-bearing for lazy
+       loading too: with one axis `auto` and no ratio, that axis computes to ZERO, a
+       zero-area box never intersects the viewport, and Chrome never loads it. */
     .thumb-img,
     .thumb-placeholder {
-        aspect-ratio: auto var(--ui-thumb-floor-aspect);
+        aspect-ratio: var(--ui-thumb-aspect);
     }
     .thumb-img {
         object-fit: contain;
@@ -901,6 +1012,8 @@
         height: auto;
     }
 
+    /* `overflow: hidden` drops the glyph's minimum size, which would otherwise
+       outgrow a small frame the layout already placed. */
     .thumb-placeholder {
         opacity: 0.2;
         text-align: center;
@@ -908,6 +1021,7 @@
         line-height: 2.5rem;
         height: 100%;
         width: auto;
+        overflow: hidden;
     }
     .constrain-width .thumb-placeholder {
         width: 100%;

@@ -356,4 +356,29 @@ describe('AnnotationShapeOverlay — frame cadence', () => {
 
         requestFrame.mockRestore();
     });
+
+    it('reads no layer rect and requests no frame on a pointer move when nothing is shown', () => {
+        render({ annotations: [], canvases: [CANVAS] });
+
+        const layer = document.querySelector<HTMLElement>(
+            '[data-testid="annotation-shapes"]',
+        )!;
+        const rectReads = vi.spyOn(layer, 'getBoundingClientRect');
+        const requestFrame = vi.spyOn(window, 'requestAnimationFrame');
+
+        document.querySelector('[data-testid="stub-renderer"]')!.dispatchEvent(
+            new MouseEvent('pointermove', {
+                bubbles: true,
+                clientX: 20,
+                clientY: 30,
+            }),
+        );
+        flushSync();
+
+        expect(rectReads).not.toHaveBeenCalled();
+        expect(requestFrame).not.toHaveBeenCalled();
+        expect(document.querySelector('.readonly-tooltip')).toBeNull();
+
+        requestFrame.mockRestore();
+    });
 });

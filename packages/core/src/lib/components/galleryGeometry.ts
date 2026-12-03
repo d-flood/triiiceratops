@@ -70,30 +70,23 @@ const ITEM_GAP = 4;
 const LABEL_LINE = 16;
 
 /**
- * The aspect ratio a frame stands in at when there is nothing to measure: a portrait
- * 3:4 page, which is what the overwhelming majority of IIIF canvases are.
- *
- * Published to the CSS as `--ui-thumb-floor-aspect` and applied as
- * `aspect-ratio: auto <this>` — a fallback ratio that a replaced element uses only
- * until it has a natural one of its own. It is load-bearing rather than cosmetic: an
- * image sized on one axis with `auto` on the other has NO size on the free axis
- * before it loads, a zero-area box never intersects the viewport, and so a lazy
- * image is never loaded — leaving it permanently sizeless. The fallback ratio breaks
- * that deadlock on whichever axis is the free one, and incidentally keeps a track of
- * loading thumbnails at roughly its final shape instead of popping open row by row.
- *
- * `auto` first is what keeps this a fallback: once the image has loaded, its own
- * ratio wins and the thumbnail renders at its true shape. A bare ratio would override
- * the natural one and letterbox every non-portrait canvas forever.
+ * The aspect ratio a frame stands in at when its canvas declares no dimensions: a
+ * portrait 3:4 page, which is what the overwhelming majority of IIIF canvases are.
  */
-const FRAME_FLOOR_ASPECT = '3 / 4';
+const FRAME_FLOOR_ASPECT = 3 / 4;
 
 /**
  * `--ui-gallery-pad` from `styles/layout.css`, per side — the padding
  * `.gallery-content` puts around the track. Pinned against that stylesheet by
- * `galleryGeometry.test.ts`, since this is the one number here that CSS owns.
+ * `galleryGeometry.test.ts`, since CSS owns it.
  */
 const TRACK_PAD = 4;
+
+/**
+ * `--ui-gallery-gap` from `styles/layout.css` — the space between neighbouring
+ * thumbnails on either axis. Pinned against that stylesheet like `TRACK_PAD`.
+ */
+const TRACK_GAP = 6;
 
 /**
  * The expand tab's short axis.
@@ -143,7 +136,6 @@ export const GALLERY_THUMB_VARS = [
     `--ui-thumb-gap: ${ITEM_GAP}px`,
     `--ui-thumb-pane-gap: ${PANE_GAP}px`,
     `--ui-thumb-label-line: ${LABEL_LINE}px`,
-    `--ui-thumb-floor-aspect: ${FRAME_FLOOR_ASPECT}`,
     `--ui-caret-tab: ${CARET_TAB}px`,
 ].join('; ');
 
@@ -201,4 +193,151 @@ export function getGalleryThumbItemWidth(size: number) {
  */
 export function getGalleryThumbFrameWidth(size: number) {
     return getGalleryThumbItemWidth(size) - ITEM_PAD * 2;
+}
+
+/**
+ * The aspect ratio (width / height) a canvas's thumbnail is drawn at: the canvas's
+ * declared one, never the loaded image's, so every thumbnail's size is known before
+ * any image arrives.
+ */
+export function getGalleryThumbAspect(canvas: any): number {
+    const width = canvas?.width;
+    const height = canvas?.height;
+    return width > 0 && height > 0 ? width / height : FRAME_FLOOR_ASPECT;
+}
+
+export type GalleryThumbSize = { w: number; h: number };
+
+/** A thumbnail button's size, showing canvases of these aspect ratios side by side. */
+export function getGalleryThumbSize(
+    size: number,
+    aspects: number[],
+    constrainWidth: boolean,
+): GalleryThumbSize {
+    const gaps = (aspects.length - 1) * PANE_GAP;
+    if (constrainWidth) {
+        const pane = (getGalleryThumbFrameWidth(size) - gaps) / aspects.length;
+        return {
+            w: getGalleryThumbItemWidth(size),
+            h: pane / Math.min(...aspects) + ITEM_CHROME_H,
+        };
+    }
+    const frame = getGalleryThumbFrameHeight(size);
+    return {
+        w:
+            aspects.reduce((sum, aspect) => sum + frame * aspect, gaps) +
+            ITEM_PAD * 2,
+        h: getGalleryThumbItemHeight(size),
+    };
+}
+
+/**
+ * Every thumbnail button's offset from the track's inline-start and top edges, and
+ * the lines the scroll axis divides into: one button each in a strip, one row
+ * otherwise. `lines` holds each line's first button, `starts`/`ends` its span.
+ */
+export type GalleryLayout = {
+    x: number[];
+    y: number[];
+    lines: number[];
+    starts: number[];
+    ends: number[];
+    extent: number;
+};
+
+/**
+ * A strip is one row. Every other view wraps rows to `rowWidth` the way a centred
+ * `flex-wrap` track would — not a grid, so an item is exactly as wide as its
+ * thumbnail — and each row is as tall as its tallest button.
+ */
+export function getGalleryLayout(
+    sizes: GalleryThumbSize[],
+    horizontal: boolean,
+    rowWidth: number,
+): GalleryLayout {
+    const layout: GalleryLayout = {
+        x: [],
+        y: [],
+        lines: [],
+        starts: [],
+        ends: [],
+        extent: 0,
+    };
+    let pos = 0;
+    for (let i = 0; i < sizes.length; ) {
+        let end = i + 1;
+        let width = sizes[i].w;
+        let depth = horizontal ? width : sizes[i].h;
+        while (
+            !horizontal &&
+            end < sizes.length &&
+            width + TRACK_GAP + sizes[end].w <= rowWidth
+        ) {
+            width += TRACK_GAP + sizes[end].w;
+            depth = Math.max(depth, sizes[end].h);
+            end++;
+        }
+        let x = horizontal ? pos : (rowWidth - width) / 2;
+        for (let k = i; k < end; k++) {
+            layout.x.push(x);
+            layout.y.push(horizontal ? 0 : pos);
+            x += sizes[k].w + TRACK_GAP;
+        }
+        layout.lines.push(i);
+        layout.starts.push(pos);
+        layout.ends.push(pos + depth);
+        layout.extent = pos + depth;
+        pos += depth + TRACK_GAP;
+        i = end;
+    }
+    return layout;
+}
+
+/** The first of `count` lines `reached` holds for, or `count` if none. */
+function firstLine(count: number, reached: (line: number) => boolean) {
+    let lo = 0;
+    let hi = count;
+    while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (reached(mid)) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}
+
+/**
+ * An expanded gallery with at most this many buttons mounts them all, so it scrolls
+ * on the compositor instead of mounting rows as they arrive.
+ */
+export const GALLERY_EXPANDED_MOUNT_ALL = 1000;
+
+/** The buttons on lines reaching into `[from, to]` of the track, as `[start, end)`. */
+export function getGalleryWindow(
+    { lines, starts, ends, x }: GalleryLayout,
+    from: number,
+    to: number,
+): [number, number] {
+    const first = firstLine(lines.length, (line) => ends[line] >= from);
+    const stop = firstLine(lines.length, (line) => starts[line] > to);
+    const start = lines[first] ?? x.length;
+    return [start, Math.max(start, lines[stop] ?? x.length)];
+}
+
+/**
+ * The scroll offset that brings a button spanning `[start, start + length]` of the
+ * track into a `view`-long viewport now scrolled to `current`: centred, or moved the
+ * least distance that shows it whole.
+ */
+export function getGalleryScrollTarget(
+    start: number,
+    length: number,
+    view: number,
+    current: number,
+    center: boolean,
+) {
+    const from = start + TRACK_PAD;
+    if (center) return from - (view - length) / 2;
+    if (from < current) return from;
+    if (from + length > current + view) return from + length - view;
+    return current;
 }

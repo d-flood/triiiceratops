@@ -4,6 +4,8 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
 import {
+    BOUNDARY_TRIM,
+    COMMIT_TRIM,
     FLATTEN_TRIM,
     SSR_HYDRATION_TRIMS,
     applyTrim,
@@ -42,6 +44,43 @@ function patchedFlatten(): Flatten {
         (f: () => unknown) => ({ derived: f }),
         (f: () => unknown) => ({ safe: f }),
     ) as Flatten;
+}
+
+type FakeEffect = {
+    b?: { is_pending: boolean; defer_effect: (effect: object) => void };
+};
+type Boundary = (
+    node: object,
+    props: Record<string, unknown>,
+    children: (anchor: object) => void,
+) => void;
+
+function patchedBoundary(
+    active: FakeEffect,
+    batch: { transfer_effects: (d: Set<object>, m: Set<object>) => void },
+    block: (fn: () => void, flags: number) => void,
+): Boundary {
+    const code = applyTrim(BOUNDARY_TRIM, source(BOUNDARY_TRIM.file));
+    const start = code.indexOf('export function boundary(');
+    const body = code
+        .slice(start, code.indexOf('\n}', start) + 2)
+        .replace('export ', '');
+    return new Function(
+        'block',
+        'branch',
+        'active_effect',
+        'current_batch',
+        'defer_effect',
+        'flags',
+        `${body}\nreturn boundary;`,
+    )(
+        block,
+        (fn: () => void) => fn(),
+        active,
+        batch,
+        (effect: object, dirty: Set<object>) => dirty.add(effect),
+        42,
+    ) as Boundary;
 }
 
 describe('SSR hydration trims', () => {
@@ -97,9 +136,120 @@ describe('flatten trim', () => {
     });
 });
 
+describe('boundary trim', () => {
+    it('stops constructing Boundary in the installed Svelte', () => {
+        const code = applyTrim(BOUNDARY_TRIM, source(BOUNDARY_TRIM.file));
+        expect(code).not.toContain('new Boundary(');
+        expect(code).toContain('export function pending()');
+    });
+
+    it('reproduces what Boundary and Batch do without async or error handlers', () => {
+        const boundary = source(BOUNDARY_TRIM.file);
+        for (const text of [
+            'effect.b = this;',
+            '}, flags);',
+            'this.is_pending = this.has_pending_snippet();',
+            'batch.transfer_effects(this.#dirty_effects, this.#maybe_dirty_effects);',
+            'defer_effect(effect, this.#dirty_effects, this.#maybe_dirty_effects);',
+            'if (!this.#props.onerror && !this.#props.failed) {\n\t\t\tthrow error;',
+        ]) {
+            expect(boundary).toContain(text);
+        }
+        expect(source(COMMIT_TRIM.file)).toContain('effect.b?.is_pending &&');
+        expect(source(COMMIT_TRIM.file)).toContain(
+            'effect.b.defer_effect(effect);',
+        );
+    });
+
+    it('renders in a transparent block and hands deferred effects to the batch after', () => {
+        const active: FakeEffect = {};
+        const transfer = vi.fn();
+        const block = vi.fn((fn: () => void) => fn());
+        const effect = {};
+        const anchor = {};
+        let pendingWhileRendering: boolean | undefined;
+        patchedBoundary(active, { transfer_effects: transfer }, block)(
+            anchor,
+            { pending: () => {} },
+            (node) => {
+                expect(node).toBe(anchor);
+                pendingWhileRendering = active.b?.is_pending;
+                active.b?.defer_effect(effect);
+                expect(transfer).not.toHaveBeenCalled();
+            },
+        );
+        expect(block).toHaveBeenCalledWith(expect.any(Function), 42);
+        expect(pendingWhileRendering).toBe(true);
+        expect(active.b?.is_pending).toBe(false);
+        expect(transfer).toHaveBeenCalledWith(new Set([effect]), new Set());
+    });
+
+    it('does not defer without a pending snippet', () => {
+        const active: FakeEffect = {};
+        let pendingWhileRendering: boolean | undefined;
+        patchedBoundary(active, { transfer_effects: vi.fn() }, (fn) => fn())(
+            {},
+            {},
+            () => {
+                pendingWhileRendering = active.b?.is_pending;
+            },
+        );
+        expect(pendingWhileRendering).toBe(false);
+    });
+
+    it('rethrows a render error without handing effects to the batch', () => {
+        const transfer = vi.fn();
+        const boundary = patchedBoundary(
+            {},
+            { transfer_effects: transfer },
+            (fn) => fn(),
+        );
+        const error = new Error('render');
+        expect(() =>
+            boundary({}, { pending: () => {} }, () => {
+                throw error;
+            }),
+        ).toThrow(error);
+        expect(transfer).not.toHaveBeenCalled();
+    });
+
+    it('throws on error handlers', () => {
+        for (const props of [{ onerror: undefined }, { failed: () => {} }]) {
+            const block = vi.fn();
+            expect(() =>
+                patchedBoundary({}, { transfer_effects: vi.fn() }, block)(
+                    {},
+                    props,
+                    vi.fn(),
+                ),
+            ).toThrow(
+                'triiiceratops: <svelte:boundary> error handling is not supported in the element build',
+            );
+            expect(block).not.toHaveBeenCalled();
+        }
+    });
+});
+
+describe('commit trim', () => {
+    it('replaces only the body of #commit in the installed Svelte', () => {
+        const code = applyTrim(COMMIT_TRIM, source(COMMIT_TRIM.file));
+        expect(code).toContain(
+            COMMIT_TRIM.replacement +
+                '\n\n\t/**\n\t * @param {boolean} blocking',
+        );
+        expect(code).toContain('this.#commit();');
+        expect(code).not.toContain('mark_effects(source, others');
+    });
+});
+
 describe('applyTrim', () => {
     it('throws naming the file, Svelte version and expected text', () => {
-        for (const trim of [...SSR_HYDRATION_TRIMS, FLATTEN_TRIM]) {
+        for (const trim of [
+            ...SSR_HYDRATION_TRIMS,
+            FLATTEN_TRIM,
+            BOUNDARY_TRIM,
+            COMMIT_TRIM,
+        ]) {
             const error = (() => {
                 try {
                     applyTrim(trim, 'export const unrelated = 1;\n');

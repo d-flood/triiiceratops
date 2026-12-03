@@ -6,10 +6,16 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative, resolve } from 'node:path';
 import zlib from 'node:zlib';
 
+import { svelteConsumerSizes } from './perf/lib.mjs';
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '..');
 const baselinePath = join(repoRoot, 'size-baseline.json');
 const distDir = join(repoRoot, 'packages', 'core', 'dist');
+const attributionPath = join(
+    repoRoot,
+    'packages/core/node_modules/.cache/triiiceratops/size-attribution.json',
+);
 
 /** Absolute byte slack allowed above the baseline, per artifact per metric. */
 const SLACK = 512;
@@ -113,6 +119,9 @@ for (const name of ARTIFACTS) {
     }
 }
 
+printAttribution(current[ARTIFACTS[0]]);
+if (process.argv.includes('--consumer')) await printConsumerSizes();
+
 if (failures.length > 0) {
     console.error(`\nElement artifact grew beyond its budget:`);
     for (const f of failures) console.error(`  ${f}`);
@@ -172,4 +181,74 @@ if (builtParts.length < COMPETITIVE_BUDGET.parts.length) {
 
 function format({ raw, gzip, brotli }) {
     return `raw ${raw}  gzip ${gzip}  brotli ${brotli}`;
+}
+
+function printAttribution(artifact) {
+    try {
+        const { modules, stylesheet } = JSON.parse(
+            readFileSync(attributionPath, 'utf8'),
+        );
+        const slices = {
+            svelte: 0,
+            components: 0,
+            renderer: 0,
+            utils: 0,
+            state: 0,
+            other: 0,
+        };
+        for (const { slice, min } of modules) slices[slice] += min;
+        const jsMin = Object.values(slices).reduce((sum, min) => sum + min, 0);
+        const jsGzip = artifact.gzip - stylesheet.gzip;
+        const rows = [['Slice', 'Min bytes', 'JS share', 'Approx. gzip']];
+        for (const [slice, min] of Object.entries(slices)) {
+            const share = jsMin ? min / jsMin : 0;
+            rows.push([
+                slice,
+                String(min),
+                `${(share * 100).toFixed(1)}%`,
+                String(Math.round(jsGzip * share)),
+            ]);
+        }
+        rows.push([
+            'stylesheet',
+            String(stylesheet.raw),
+            '—',
+            String(stylesheet.gzip),
+        ]);
+
+        console.log('\nIIFE size attribution (bytes)');
+        for (const [slice, min, share, gzip] of rows) {
+            console.log(
+                `  ${slice.padEnd(12)} ${min.padStart(9)} ${share.padStart(9)} ${gzip.padStart(13)}`,
+            );
+        }
+        console.log('\n10 largest modules (min bytes)');
+        modules.sort((a, b) => b.min - a.min);
+        for (const { id, min } of modules.slice(0, 10)) {
+            console.log(`  ${String(min).padStart(7)}  ${id}`);
+        }
+    } catch (error) {
+        console.log(
+            error.code === 'ENOENT'
+                ? '\nIIFE size attribution report missing.'
+                : `\nIIFE size attribution unavailable (${error.message}).`,
+        );
+    }
+}
+
+async function printConsumerSizes() {
+    const name = 'core:svelte-consumer';
+    try {
+        const sizes = await svelteConsumerSizes(repoRoot);
+        const [raw, gzip, brotli] = METRICS.map(
+            (metric) => sizes[`${name}:${metric}`],
+        );
+        console.log(
+            raw === undefined
+                ? `\n${name}: NOT CHECKED — core library not built.`
+                : `\n${name}: ${format({ raw, gzip, brotli })}`,
+        );
+    } catch (error) {
+        console.log(`\n${name}: NOT CHECKED — ${error.message}`);
+    }
 }

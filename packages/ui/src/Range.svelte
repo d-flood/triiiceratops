@@ -52,17 +52,23 @@
     );
 </script>
 
+<!-- Not `bind:value`, which pulls in Svelte's input-binding runtime. `value`
+     follows min/max/step because the browser clamps it to the range in force
+     when it is set. -->
 <input
     type="range"
     class="range {className}"
-    bind:value
     style={computedStyle}
     {min}
     {max}
     {step}
+    {value}
     {title}
     aria-label={ariaLabel}
-    {oninput}
+    oninput={(event) => {
+        value = event.currentTarget.valueAsNumber;
+        oninput?.(event);
+    }}
     data-testid={dataTestid}
     data-tri-im-slider={dataTriImSlider}
 />
