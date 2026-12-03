@@ -6,6 +6,7 @@ import {
     fetchExportImageBlob,
     getCanvasDisplayLayouts,
     getCanvasId,
+    getCompositeImageAdjustments,
     getCompositeImagePlacement,
     getVisibleCanvasEntries,
     isUnsupportedCanvasFor,
@@ -140,13 +141,16 @@ async function buildComposeEntry(
         scale,
     );
 
-    const blob = await fetchExportImageBlob(resolved, {
-        width: placement.width,
-    });
+    const { requestWidth, ...adjustments } = getCompositeImageAdjustments(
+        resolved,
+        placement,
+    );
+    const blob = await fetchExportImageBlob(resolved, { width: requestWidth });
 
     return {
         blob,
         ...placement,
+        ...adjustments,
     };
 }
 
@@ -269,8 +273,13 @@ export async function exportCurrentWorld(
                     ? resolved.height / resolved.width
                     : 1;
             const pixelHeight = Math.max(1, Math.round(pixelWidth * aspect));
+            const { requestWidth, ...adjustments } =
+                getCompositeImageAdjustments(resolved, {
+                    width: pixelWidth,
+                    height: pixelHeight,
+                });
             const blob = await fetchExportImageBlob(resolved, {
-                width: pixelWidth,
+                width: requestWidth,
             });
 
             return {
@@ -279,6 +288,7 @@ export async function exportCurrentWorld(
                 y: Math.round(y * scale),
                 width: pixelWidth,
                 height: pixelHeight,
+                ...adjustments,
             } satisfies ComposeImageEntry;
         }),
     );

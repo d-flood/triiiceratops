@@ -191,6 +191,44 @@ function createMismatchedCanvas() {
     };
 }
 
+/** A static image whose right half is painted mirrored and quarter-turned. */
+function createCroppedRotatedCanvas() {
+    return {
+        id: 'cropped',
+        width: 1000,
+        height: 1000,
+        items: annotationPages({
+            body: {
+                type: 'SpecificResource',
+                source: {
+                    id: 'https://example.org/static/cropped.jpg',
+                    type: 'Image',
+                    width: 2000,
+                    height: 1000,
+                },
+                selector: {
+                    type: 'ImageApiSelector',
+                    region: '1000,0,1000,1000',
+                    rotation: '!90',
+                },
+            },
+        }),
+    };
+}
+
+const CROPPED_ROTATED_ENTRY = {
+    crop: {
+        x: 1000,
+        y: 0,
+        width: 1000,
+        height: 1000,
+        sourceWidth: 2000,
+        sourceHeight: 1000,
+    },
+    rotation: 90,
+    mirror: true,
+};
+
 function createViewerState(overrides: Record<string, unknown> = {}) {
     return {
         canvases: [],
@@ -299,6 +337,21 @@ describe('exportCompositeCanvas', () => {
         ]);
     });
 
+    it('crops, mirrors and rotates a selector-adjusted image', async () => {
+        await exportCompositeCanvas(createCroppedRotatedCanvas(), {
+            width: 500,
+            height: 500,
+            label: '50%',
+        });
+
+        // The crop keeps half the image, so the whole is fetched at twice the box.
+        expect(requestedImages()).toEqual([
+            { source: 'https://example.org/static/cropped.jpg', width: 1000 },
+        ]);
+        const [[entry]] = vi.mocked(composeImages).mock.calls[0]!;
+        expect(entry).toEqual(expect.objectContaining(CROPPED_ROTATED_ENTRY));
+    });
+
     it('throws when the canvas has no exportable images', async () => {
         await expect(
             exportCompositeCanvas(
@@ -362,6 +415,21 @@ describe('current world (paged mode)', () => {
         // Second canvas is offset to the right of the first, not overlapping.
         const [first, second] = entries as any[];
         expect(second.x).toBeGreaterThanOrEqual(first.x + first.width);
+    });
+
+    it('exportCurrentWorld applies selector crops and rotations', async () => {
+        const canvas = createCroppedRotatedCanvas();
+        await exportCurrentWorld(
+            createViewerState({
+                canvases: [canvas],
+                canvasId: canvas.id,
+                currentCanvasIndex: 0,
+            }),
+            { width: 500, height: 500, label: '50%' },
+        );
+
+        const [[entry]] = vi.mocked(composeImages).mock.calls[0]!;
+        expect(entry).toEqual(expect.objectContaining(CROPPED_ROTATED_ENTRY));
     });
 
     it('keeps a composite canvas at its full manifest height', () => {
