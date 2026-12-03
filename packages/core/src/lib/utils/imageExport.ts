@@ -39,24 +39,127 @@ export type ComposeImageEntry = {
     y: number;
     width: number;
     height: number;
+    /**
+     * A region of the fetched image to draw instead of all of it, in the
+     * coordinates of the resource as the manifest declares it
+     * (`sourceWidth` x `sourceHeight`). The region is scaled onto the pixels
+     * actually received, which may be a smaller rendition; where the source
+     * size is unknown, the received image is taken to be at full size.
+     */
+    crop?: {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+        sourceWidth: number | null;
+        sourceHeight: number | null;
+    };
+    /** Degrees clockwise, applied after `crop` and `mirror`. */
+    rotation?: number;
+    /** Mirror horizontally before rotating (Image API `!` rotation). */
+    mirror?: boolean;
 };
 
+/**
+ * The pixel box one painting image occupies on a composite raster that is
+ * `scale` times the canvas's size.
+ *
+ * `image.x/y/width/height` are normalized by the canvas's *width* on both axes
+ * (see `ResolvedCanvasImage`), so every component is turned back into canvas
+ * units with `canvasWidth`. The box is the annotation's target: the image is
+ * stretched to fill it, as the Presentation API paints a resource into its
+ * target region, rather than keeping the image's own aspect ratio.
+ *
+ * `canvasHeight` is kept for signature compatibility; the target box already
+ * carries the height.
+ */
 export function getCompositeImagePlacement(
     image: ResolvedCanvasImage,
     canvasWidth: number,
-    canvasHeight: number,
+    _canvasHeight: number,
     scale: number,
 ) {
-    const width = Math.max(1, Math.round(image.width * canvasWidth * scale));
-    const aspect =
-        image.resourceWidth && image.resourceHeight
-            ? image.resourceHeight / image.resourceWidth
-            : canvasHeight / canvasWidth;
+    const toPixels = canvasWidth * scale;
     return {
-        x: Math.round(image.x * canvasWidth * scale),
-        y: Math.round(image.y * canvasHeight * scale),
-        width,
-        height: Math.max(1, Math.round(width * aspect)),
+        x: Math.round(image.x * toPixels),
+        y: Math.round(image.y * toPixels),
+        width: Math.max(1, Math.round(image.width * toPixels)),
+        height: Math.max(1, Math.round(image.height * toPixels)),
+    };
+}
+
+/**
+ * Whether an image's `ImageApiSelector` region is applied by the server, as
+ * part of the Image API request `getResolvedImageExportUrl` builds. That is
+ * the case only for a non-level0 image service; a static resource and a level0
+ * service hand back uncropped pixels, which the exporter must crop itself.
+ */
+export function isServerSideRegion(resolved: ResolvedCanvasImage): boolean {
+    return (
+        !!resolved.imageApiRegion &&
+        !!resolved.serviceId &&
+        !isLevel0Profile(resolved.serviceProfile)
+    );
+}
+
+/**
+ * Whether drawing this image onto its target needs work beyond a plain scaled
+ * `drawImage`: a region the server will not apply, or a rotation/mirror.
+ */
+export function needsClientSideAdjustment(
+    resolved: ResolvedCanvasImage,
+): boolean {
+    return (
+        (!!resolved.imageApiRegion && !isServerSideRegion(resolved)) ||
+        !!resolved.imageApiRotation
+    );
+}
+
+/**
+ * How to fetch one painting image of a composite and what `composeImages` must
+ * do to it, for an image that is to fill `placement`.
+ *
+ * - `requestWidth` is the pixel width to ask the source for. A rotation by 90°
+ *   or 270° turns the box's height into the image's width; a region cropped on
+ *   the client needs the whole image at a width that leaves the region itself
+ *   at the box's resolution.
+ * - `crop`, `rotation` and `mirror` go onto the `ComposeImageEntry`.
+ */
+export function getCompositeImageAdjustments(
+    resolved: ResolvedCanvasImage,
+    placement: { width: number; height: number },
+): {
+    requestWidth: number;
+    crop?: ComposeImageEntry['crop'];
+    rotation?: number;
+    mirror?: boolean;
+} {
+    const rotation = resolved.imageApiRotation ?? null;
+    const quarterTurn =
+        !!rotation && (rotation.degrees === 90 || rotation.degrees === 270);
+    let requestWidth = quarterTurn ? placement.height : placement.width;
+    let crop: ComposeImageEntry['crop'];
+
+    if (resolved.imageApiRegion && !isServerSideRegion(resolved)) {
+        const region = resolved.imageApiRegion;
+        const sourceWidth = resolved.sourceWidth ?? null;
+        crop = {
+            ...region,
+            sourceWidth,
+            sourceHeight: resolved.sourceHeight ?? null,
+        };
+        if (sourceWidth && region.width > 0) {
+            requestWidth = Math.round(
+                (requestWidth * sourceWidth) / region.width,
+            );
+        }
+    }
+
+    return {
+        requestWidth: Math.max(1, requestWidth),
+        crop,
+        rotation: rotation?.degrees || undefined,
+        mirror: rotation?.mirror || undefined,
     };
 }
 
@@ -178,7 +281,7 @@ export async function composeImages(
 
     for (const entry of entries) {
         const image = await loadImageElement(entry.blob);
-        context.drawImage(image, entry.x, entry.y, entry.width, entry.height);
+        drawComposeEntry(context, image, entry);
     }
 
     return new Promise<Blob>((resolve, reject) => {
@@ -190,6 +293,86 @@ export async function composeImages(
             reject(new Error('Unable to export composed image.'));
         }, format);
     });
+}
+
+function getCropRect(
+    image: HTMLImageElement,
+    crop: ComposeImageEntry['crop'],
+): { sx: number; sy: number; sw: number; sh: number } {
+    const naturalWidth = image.naturalWidth || image.width;
+    const naturalHeight = image.naturalHeight || image.height;
+    if (!crop) {
+        return { sx: 0, sy: 0, sw: naturalWidth, sh: naturalHeight };
+    }
+
+    const scaleX = crop.sourceWidth ? naturalWidth / crop.sourceWidth : 1;
+    const scaleY = crop.sourceHeight ? naturalHeight / crop.sourceHeight : 1;
+    const sx = Math.min(naturalWidth, Math.max(0, crop.x * scaleX));
+    const sy = Math.min(naturalHeight, Math.max(0, crop.y * scaleY));
+    return {
+        sx,
+        sy,
+        sw: Math.max(1, Math.min(naturalWidth - sx, crop.width * scaleX)),
+        sh: Math.max(1, Math.min(naturalHeight - sy, crop.height * scaleY)),
+    };
+}
+
+/**
+ * Draws one entry into its box: crop (region), then mirror, then rotation —
+ * the Image API's order — with the result stretched to fill the box.
+ */
+function drawComposeEntry(
+    context: CanvasRenderingContext2D,
+    image: HTMLImageElement,
+    entry: ComposeImageEntry,
+): void {
+    const degrees = entry.rotation ?? 0;
+
+    if (!entry.crop && !degrees && !entry.mirror) {
+        context.drawImage(image, entry.x, entry.y, entry.width, entry.height);
+        return;
+    }
+
+    const { sx, sy, sw, sh } = getCropRect(image, entry.crop);
+
+    if (!degrees && !entry.mirror) {
+        context.drawImage(
+            image,
+            sx,
+            sy,
+            sw,
+            sh,
+            entry.x,
+            entry.y,
+            entry.width,
+            entry.height,
+        );
+        return;
+    }
+
+    // Rotate at the source resolution on a scratch canvas sized to the
+    // rotated bounding box, then stretch that onto the box — so the box is
+    // filled exactly as by an Image API server that rotated the region.
+    const radians = (degrees * Math.PI) / 180;
+    const cos = Math.abs(Math.cos(radians));
+    const sin = Math.abs(Math.sin(radians));
+    const rotatedWidth = Math.max(1, Math.round(sw * cos + sh * sin));
+    const rotatedHeight = Math.max(1, Math.round(sw * sin + sh * cos));
+    const scratch = document.createElement('canvas');
+    scratch.width = rotatedWidth;
+    scratch.height = rotatedHeight;
+    const scratchContext = scratch.getContext('2d');
+    if (!scratchContext) {
+        throw new Error('Unable to create a canvas for image export.');
+    }
+    scratchContext.translate(rotatedWidth / 2, rotatedHeight / 2);
+    scratchContext.rotate(radians);
+    if (entry.mirror) {
+        scratchContext.scale(-1, 1);
+    }
+    scratchContext.drawImage(image, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
+
+    context.drawImage(scratch, entry.x, entry.y, entry.width, entry.height);
 }
 
 /**

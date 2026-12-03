@@ -10,6 +10,7 @@ import {
     fetchImageBlob,
     getCanvasId,
     getCanvasLabel,
+    getCompositeImageAdjustments,
     getCompositeImagePlacement,
     getDeclaredCanvasDimensions,
     getResolvedImageExportUrl,
@@ -18,6 +19,7 @@ import {
     isLevel0ImageService,
     isUnsupportedCanvasFor,
     loadImageElement,
+    needsClientSideAdjustment,
     parseAnnotation,
     resolveAllCanvasImages,
     resolveCanvasImage,
@@ -482,6 +484,11 @@ function getCanvasExportResource(
 type CompositeCanvasImage = {
     resolvedImage: ResolvedCanvasImage;
     imageUrl: string;
+    /** Width to request from the source (see `getCompositeImageAdjustments`). */
+    requestWidth: number;
+    crop?: ReturnType<typeof getCompositeImageAdjustments>['crop'];
+    rotation?: number;
+    mirror?: boolean;
     x: number;
     y: number;
     width: number;
@@ -495,11 +502,30 @@ type CompositeCanvasExport = {
 };
 
 /**
- * Positions every painting image on a composite canvas (a canvas with more
- * than one image) onto a single page-sized raster. Canvases with a single
- * image keep using `getCanvasExportResource`'s existing single-image path,
- * which preserves that path's wide-canvas/level0 request-size handling and
- * avoids an unnecessary decode/re-encode round trip for the common case.
+ * Whether a canvas with exactly one painting image can skip compositing and
+ * embed the fetched image as the page directly: the image fills the whole
+ * canvas and needs no client-side crop or rotation. That keeps the common case
+ * on the single-image path, with its wide-canvas/level0 request-size handling
+ * and without a decode/re-encode round trip.
+ */
+function isFullCanvasImage(image: ResolvedCanvasImage): boolean {
+    const tolerance = 0.002;
+    const canvasAspect = image.canvasHeight / image.canvasWidth;
+    return (
+        Math.abs(image.x) < tolerance &&
+        Math.abs(image.y) < tolerance &&
+        Math.abs(image.width - 1) < tolerance &&
+        Math.abs(image.height - canvasAspect) < tolerance &&
+        !needsClientSideAdjustment(image)
+    );
+}
+
+/**
+ * Positions every painting image of a canvas onto a single page-sized raster
+ * the size of the canvas, each stretched into its annotation's target box and
+ * cropped/rotated per its `ImageApiSelector`. Used for every canvas with more
+ * than one image, and for a single image that does not simply fill its canvas
+ * (a region target, a crop the server will not apply, or a rotation).
  */
 function getCompositeCanvasImages(
     canvas: any,
@@ -509,7 +535,10 @@ function getCompositeCanvasImages(
     const resolvedImages = resolveAllCanvasImages(canvas, {
         getSelectedChoice,
     });
-    if (resolvedImages.length < 2) {
+    if (
+        resolvedImages.length === 0 ||
+        (resolvedImages.length === 1 && isFullCanvasImage(resolvedImages[0]))
+    ) {
         return null;
     }
 
@@ -530,8 +559,12 @@ function getCompositeCanvasImages(
             canvasHeight,
             scale,
         );
+        const adjustments = getCompositeImageAdjustments(
+            resolvedImage,
+            placement,
+        );
         const imageUrl = getResolvedImageExportUrl(resolvedImage, {
-            width: placement.width,
+            width: adjustments.requestWidth,
         });
 
         if (!imageUrl) {
@@ -541,6 +574,7 @@ function getCompositeCanvasImages(
         images.push({
             resolvedImage,
             imageUrl,
+            ...adjustments,
             ...placement,
         });
     }
@@ -704,7 +738,7 @@ export function extractOcrTextOverlays(annotations: any[]): PdfTextOverlay[] {
                 y: parsed.geometry.y,
                 width: parsed.geometry.w,
                 height: parsed.geometry.h,
-                coordinateSpace: 'image',
+                coordinateSpace: parsed.coordinateSpace,
             };
         })
         .filter((overlay): overlay is PdfTextOverlay => overlay !== null);
@@ -963,6 +997,7 @@ async function addSelectableTextLayer(
     }
 
     const font = await pdfDoc.embedFont(pdfLib.StandardFonts.Helvetica);
+
     const { width: pageWidth, height: pageHeight } = page.getSize();
     const scaleX = pageWidth / canvasDimensions.width;
     const scaleY = pageHeight / canvasDimensions.height;
@@ -1297,6 +1332,9 @@ export async function exportCanvasRangeAsPdf({
                         y: image.y,
                         width: image.width,
                         height: image.height,
+                        crop: image.crop,
+                        rotation: image.rotation,
+                        mirror: image.mirror,
                     })),
                 );
                 blob = await composeImages(
@@ -1335,18 +1373,28 @@ export async function exportCanvasRangeAsPdf({
             }
 
             const embeddedImage = await embedImage(pdfDoc, blob);
-            const page = pdfDoc.addPage([
-                embeddedImage.width,
-                embeddedImage.height,
-            ]);
+
+            const canvasDimensions = getDeclaredCanvasDimensions(canvas);
+            const pageDimensions =
+                canvasDimensions &&
+                canvasDimensions.width > 0 &&
+                canvasDimensions.height > 0 &&
+                Number.isFinite(canvasDimensions.width) &&
+                Number.isFinite(canvasDimensions.height)
+                    ? canvasDimensions
+                    : {
+                          width: embeddedImage.width,
+                          height: embeddedImage.height,
+                      };
+            const { width: pageWidth, height: pageHeight } = pageDimensions;
+            const page = pdfDoc.addPage([pageWidth, pageHeight]);
             page.drawImage(embeddedImage, {
                 x: 0,
                 y: 0,
-                width: embeddedImage.width,
-                height: embeddedImage.height,
+                width: pageWidth,
+                height: pageHeight,
             });
 
-            const canvasDimensions = getDeclaredCanvasDimensions(canvas);
             const overlays =
                 canvasId && (getCanvasOcrOverlays || getCanvasAnnotations)
                     ? await resolveCanvasOcrOverlays({

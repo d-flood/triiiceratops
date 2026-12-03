@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resolveCanvasImage } from './resolveCanvasImage';
+import {
+    resolveAllCanvasImages,
+    resolveCanvasImage,
+} from './resolveCanvasImage';
 import {
     buildRelativeSizeOptions,
     clampCompositeSize,
@@ -7,7 +10,10 @@ import {
     downloadBlob,
     fetchExportImageBlob,
     fetchImageBlob,
+    getCompositeImageAdjustments,
+    getCompositeImagePlacement,
     getResolvedImageExportUrl,
+    needsClientSideAdjustment,
     isCrossOriginImageFailure,
     resolveExportSizeOptions,
     sanitizeFilenamePart,
@@ -646,5 +652,247 @@ describe('downloadBlob', () => {
         createObjectUrlSpy.mockRestore();
         revokeObjectUrlSpy.mockRestore();
         clickSpy.mockRestore();
+    });
+});
+
+function createCompositeCanvas(
+    paints: Array<{ body: any; xywh?: string }>,
+    width = 1000,
+    height = 700,
+) {
+    return {
+        id: 'urn:composite',
+        type: 'Canvas',
+        width,
+        height,
+        items: [
+            {
+                id: 'urn:composite/page',
+                type: 'AnnotationPage',
+                items: paints.map(({ body, xywh }, index) => ({
+                    id: `urn:composite/a${index}`,
+                    type: 'Annotation',
+                    motivation: 'painting',
+                    body,
+                    target: xywh
+                        ? `urn:composite#xywh=${xywh}`
+                        : 'urn:composite',
+                })),
+            },
+        ],
+    };
+}
+
+const SERVICE_IMAGE = {
+    id: 'https://example.org/iiif/a/full/max/0/default.jpg',
+    type: 'Image',
+    format: 'image/jpeg',
+    width: 1000,
+    height: 1000,
+    service: [
+        {
+            id: 'https://example.org/iiif/a',
+            type: 'ImageService3',
+            profile: 'level2',
+        },
+    ],
+};
+
+const STATIC_IMAGE = {
+    id: 'https://example.org/static/a.png',
+    type: 'Image',
+    format: 'image/png',
+    width: 1000,
+    height: 1000,
+};
+
+function cropped(source: any, region: string, rotation?: string) {
+    return {
+        type: 'SpecificResource',
+        source,
+        selector: {
+            type: 'ImageApiSelector',
+            region,
+            ...(rotation ? { rotation } : {}),
+        },
+    };
+}
+
+describe('getCompositeImagePlacement', () => {
+    it('places a targeted image at its target box on a non-square canvas', () => {
+        const [image] = resolveAllCanvasImages(
+            createCompositeCanvas([
+                { body: STATIC_IMAGE, xywh: '500,350,500,350' },
+            ]),
+        );
+
+        // Raster at half the canvas size: the box is the target, halved.
+        expect(getCompositeImagePlacement(image, 1000, 700, 0.5)).toEqual({
+            x: 250,
+            y: 175,
+            width: 250,
+            height: 175,
+        });
+    });
+
+    it('stretches the image into a target whose aspect differs from its own', () => {
+        const [image] = resolveAllCanvasImages(
+            createCompositeCanvas([
+                { body: STATIC_IMAGE, xywh: '0,0,1000,350' },
+            ]),
+        );
+
+        expect(getCompositeImagePlacement(image, 1000, 700, 1)).toEqual({
+            x: 0,
+            y: 0,
+            width: 1000,
+            height: 350,
+        });
+    });
+});
+
+describe('ImageApiSelector handling for composites', () => {
+    it('lets the server crop a non-level0 service image', () => {
+        const [image] = resolveAllCanvasImages(
+            createCompositeCanvas([
+                { body: cropped(SERVICE_IMAGE, '500,0,500,500') },
+            ]),
+        );
+
+        expect(needsClientSideAdjustment(image)).toBe(false);
+        const adjustments = getCompositeImageAdjustments(image, {
+            width: 400,
+            height: 400,
+        });
+        expect(adjustments).toEqual({
+            requestWidth: 400,
+            crop: undefined,
+            rotation: undefined,
+            mirror: undefined,
+        });
+        expect(
+            getResolvedImageExportUrl(image, {
+                width: adjustments.requestWidth,
+            }),
+        ).toBe('https://example.org/iiif/a/500,0,500,500/400,/0/default.jpg');
+    });
+
+    it('crops a static image on the client, requesting enough pixels for the region', () => {
+        const [image] = resolveAllCanvasImages(
+            createCompositeCanvas([
+                { body: cropped(STATIC_IMAGE, '500,500,500,500') },
+            ]),
+        );
+
+        expect(needsClientSideAdjustment(image)).toBe(true);
+        expect(
+            getCompositeImageAdjustments(image, { width: 400, height: 400 }),
+        ).toEqual({
+            requestWidth: 800,
+            crop: {
+                x: 500,
+                y: 500,
+                width: 500,
+                height: 500,
+                sourceWidth: 1000,
+                sourceHeight: 1000,
+            },
+            rotation: undefined,
+            mirror: undefined,
+        });
+    });
+
+    it('reads rotation and mirroring, and requests the box height for a quarter turn', () => {
+        const [image] = resolveAllCanvasImages(
+            createCompositeCanvas([
+                { body: cropped(SERVICE_IMAGE, 'full', '!90') },
+            ]),
+        );
+
+        expect(image.imageApiRotation).toEqual({ degrees: 90, mirror: true });
+        expect(needsClientSideAdjustment(image)).toBe(true);
+        expect(
+            getCompositeImageAdjustments(image, { width: 300, height: 200 }),
+        ).toMatchObject({
+            requestWidth: 200,
+            rotation: 90,
+            mirror: true,
+        });
+    });
+});
+
+describe('composeImages crop and rotation', () => {
+    let mocks: ReturnType<typeof installCanvasCompositingMocks>;
+
+    beforeEach(() => {
+        mocks = installCanvasCompositingMocks();
+    });
+
+    afterEach(() => {
+        mocks.restore();
+    });
+
+    it('scales a declared-resolution crop onto the received pixels', async () => {
+        // The mock image decodes at 100x100; the resource declares 1000x1000.
+        await composeImages(
+            [
+                {
+                    blob: new Blob(['a']),
+                    x: 10,
+                    y: 20,
+                    width: 50,
+                    height: 50,
+                    crop: {
+                        x: 500,
+                        y: 0,
+                        width: 500,
+                        height: 500,
+                        sourceWidth: 1000,
+                        sourceHeight: 1000,
+                    },
+                },
+            ],
+            100,
+            100,
+        );
+
+        expect(mocks.drawImage).toHaveBeenCalledWith(
+            expect.anything(),
+            50,
+            0,
+            50,
+            50,
+            10,
+            20,
+            50,
+            50,
+        );
+    });
+
+    it('draws a rotated entry through a scratch canvas stretched into its box', async () => {
+        await composeImages(
+            [
+                {
+                    blob: new Blob(['a']),
+                    x: 0,
+                    y: 0,
+                    width: 80,
+                    height: 40,
+                    rotation: 90,
+                },
+            ],
+            100,
+            100,
+        );
+
+        // Once onto the scratch canvas at source size, once scratch -> box.
+        expect(mocks.drawImage).toHaveBeenCalledTimes(2);
+        expect(mocks.drawImage).toHaveBeenLastCalledWith(
+            expect.any(HTMLCanvasElement),
+            0,
+            0,
+            80,
+            40,
+        );
     });
 });

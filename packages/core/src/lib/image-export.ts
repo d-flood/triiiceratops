@@ -10,6 +10,7 @@ export {
     getDeclaredCanvasDimensions,
     resolveAllCanvasImages,
     resolveCanvasImage,
+    type ImageApiRotation,
     type ResolvedCanvasImage,
 } from './utils/resolveCanvasImage';
 
@@ -20,11 +21,14 @@ export {
     downloadBlob,
     fetchExportImageBlob,
     fetchImageBlob,
+    getCompositeImageAdjustments,
     getCompositeImagePlacement,
     getResolvedImageExportUrl,
     isCrossOriginImageFailure,
     isLevel0ImageService,
+    isServerSideRegion,
     loadImageElement,
+    needsClientSideAdjustment,
     resolveExportSizeOptions,
     sanitizeFilenamePart,
     type ComposeImageEntry,

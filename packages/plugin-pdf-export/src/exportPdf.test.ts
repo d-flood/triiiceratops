@@ -294,6 +294,29 @@ describe('exportCanvasRangeAsPdf', () => {
         expect(getDrawnTexts(mockPdfDoc.page)).toContain('provider text');
     });
 
+    it('sizes the PDF page and image from the declared canvas dimensions', async () => {
+        await exportCanvasRangeAsPdf({
+            canvases: [
+                createCanvasWithImage(
+                    'canvas-1',
+                    { width: 2000, height: 1000 },
+                    { width: 1000, height: 500 },
+                ),
+            ],
+            startIndex: 0,
+            endIndex: 0,
+            targetWidth: 1000,
+            manifestId: 'https://example.org/manifest',
+            loadImageBlob: () => createImageBlob(),
+        });
+
+        expect(mockPdfDoc.addPage).toHaveBeenCalledWith([2000, 1000]);
+        expect(mockPdfDoc.page.drawImage).toHaveBeenCalledWith(
+            expect.anything(),
+            { x: 0, y: 0, width: 2000, height: 1000 },
+        );
+    });
+
     it('treats an empty overlay array as handled and skips fallback', async () => {
         const getCanvasAnnotations = vi.fn(() => [
             createOcrAnnotation('fallback'),

@@ -77,6 +77,22 @@ export type ResolvedCanvasImage = {
     serviceProfile: string | null;
     imageApiRegion: RegionRect | null;
     /**
+     * The painting resource's own declared dimensions, before any
+     * `ImageApiSelector` region is applied (`resourceWidth`/`resourceHeight`
+     * describe the region, when there is one). An exporter that has to crop
+     * a fetched image itself needs these to scale the region onto the pixels
+     * it actually received. `null` where the resource declares none.
+     */
+    sourceWidth?: number | null;
+    sourceHeight?: number | null;
+    /**
+     * The `rotation` of the body's `ImageApiSelector`, if it declares one other
+     * than `0`: degrees clockwise, and whether the image is mirrored first
+     * (Image API `!` prefix). Applied after the region, as the Image API orders
+     * them.
+     */
+    imageApiRotation?: ImageApiRotation | null;
+    /**
      * The box this image paints on its canvas, in manifest Canvas coordinates
      * normalized by the canvas's *width* on both axes — the vertical axis
      * included, so that one vertical unit equals one horizontal unit. A
@@ -89,6 +105,11 @@ export type ResolvedCanvasImage = {
     y: number;
     width: number;
     height: number;
+};
+
+export type ImageApiRotation = {
+    degrees: number;
+    mirror: boolean;
 };
 
 type CanvasDimensions = {
@@ -182,6 +203,29 @@ function parseImageApiSelectorRegion(
         )?.region ?? null,
         resourceDimensions,
     );
+}
+
+function parseImageApiSelectorRotation(resource: any): ImageApiRotation | null {
+    const raw = asArray(resource?.selector).find(
+        (selector) => selector?.type === 'ImageApiSelector',
+    )?.rotation;
+    if (raw == null) {
+        return null;
+    }
+
+    const text = String(raw).trim();
+    const mirror = text.startsWith('!');
+    const degrees = Number(mirror ? text.slice(1) : text);
+    if (!Number.isFinite(degrees)) {
+        return null;
+    }
+
+    const normalized = ((degrees % 360) + 360) % 360;
+    if (normalized === 0 && !mirror) {
+        return null;
+    }
+
+    return { degrees: normalized, mirror };
 }
 
 export function getRegionString(region: RegionRect): string {
@@ -320,7 +364,7 @@ export function resolveAllCanvasImages(
     }
 
     return annotations
-        .map((annotation) => {
+        .map((annotation): ResolvedCanvasImage | null => {
             // The classifier is the gate (`utils/paintingBodies`): a `Video`,
             // `Sound` or `TextualBody` body answers `null` and therefore never
             // reaches `getHeuristicServiceId`, the source descriptors, the
@@ -365,6 +409,9 @@ export function resolveAllCanvasImages(
                 serviceId,
                 serviceProfile: serviceDetails.serviceProfile,
                 imageApiRegion,
+                sourceWidth: resourceDimensions.width,
+                sourceHeight: resourceDimensions.height,
+                imageApiRotation: parseImageApiSelectorRotation(rawResource),
                 x: region ? region.x / canvasDimensions.width : 0,
                 // This world normalizes BOTH axes by the Canvas's width (aspect
                 // ratio preserved: 1 vertical unit = 1 horizontal unit = the
