@@ -1,6 +1,32 @@
 import { flushSync, mount, unmount } from 'svelte';
 
+import styles from '../../app.css?inline';
 import TriiiceratopsViewerElement from './TriiiceratopsViewerElement.svelte';
+import {
+    cspNonceMeta,
+    discoverNonce,
+    supportsConstructable,
+} from '../plugin/styleService';
+
+const css = `${styles}.te-root{width:100%;height:100%}`;
+
+// A constructed sheet can be adopted only by the document that constructed it.
+const sheets = new WeakMap<Document, CSSStyleSheet>();
+
+function adoptSheet(root: ShadowRoot): void {
+    const doc = root.ownerDocument;
+    const view = doc.defaultView;
+    if (!view) return;
+    let sheet = sheets.get(doc);
+    if (!sheet) {
+        sheet = new view.CSSStyleSheet();
+        sheet.replaceSync(css);
+        sheets.set(doc, sheet);
+    }
+    if (!root.adoptedStyleSheets.includes(sheet)) {
+        root.adoptedStyleSheets = [sheet, ...root.adoptedStyleSheets];
+    }
+}
 
 export type ElementProp = {
     attribute: string;
@@ -169,10 +195,29 @@ export class ViewerElement extends HTMLElement {
     #connected = false;
     #reflecting = false;
     #stopReflecting?: () => void;
+    #style?: HTMLStyleElement;
 
     constructor() {
         super();
-        this.attachShadow({ mode: 'open' });
+        const root = this.attachShadow({ mode: 'open' });
+        const doc = this.ownerDocument;
+        const meta = cspNonceMeta(doc);
+        // Adopted sheets cascade after every <style>, so where plugin styles
+        // fall back to <style> elements, core must be one ahead of them.
+        if (meta || !supportsConstructable(root)) {
+            this.#style = doc.createElement('style');
+            const nonce = discoverNonce(doc, meta);
+            if (nonce) this.#style.nonce = nonce;
+            this.#style.textContent = css;
+            root.append(this.#style);
+        } else {
+            adoptSheet(root);
+        }
+    }
+
+    // Moving to another document empties `adoptedStyleSheets`.
+    adoptedCallback(): void {
+        if (!this.#style) adoptSheet(this.shadowRoot!);
     }
 
     get viewerState() {

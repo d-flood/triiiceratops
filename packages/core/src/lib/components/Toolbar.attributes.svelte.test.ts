@@ -102,6 +102,8 @@ async function mountToolbar(config: ViewerConfig = {}, sequenceCount = 2) {
     await viewerState.setManifestData(manifestId, json);
     loadedManifests.push(manifestId);
     viewerState.config = config;
+    // Adopt a configured open menu the way `updateConfig` does.
+    viewerState.openMenu = config.openMenu ?? null;
     // The collection button's only gate is a loaded collection, which is a
     // viewer fact rather than a manifest one.
     viewerState.collectionId = `${manifestId}/collection`;
@@ -128,18 +130,13 @@ async function mountToolbar(config: ViewerConfig = {}, sequenceCount = 2) {
 }
 
 /**
- * The glyph a button renders, by reverse lookup of the generated icon markup —
+ * The glyph a button renders, by reverse lookup of the generated path data —
  * so the expectations below can name the icon instead of quoting SVG paths.
  */
 function glyphName(button: Element): string | null {
-    // Matched on the path data rather than the whole glyph, because the DOM
-    // serializes the rendered `<path>` as `></path>` where the generated markup
-    // closes it with `/>`.
     const d = button.querySelector('svg path')?.getAttribute('d');
     if (!d) return null;
-    const hit = Object.entries(icons.regular).find(([, markup]) =>
-        markup.includes(`d="${d}"`),
-    );
+    const hit = Object.entries(icons.regular).find(([, path]) => path === d);
     return hit?.[0] ?? 'unknown';
 }
 
@@ -213,6 +210,16 @@ function menuItems(flyoutId: string) {
         // The trailing check mark, which is the visual half of `aria-checked`.
         check: item.querySelectorAll('svg').length === 2,
     }));
+}
+
+/** Open a built-in flyout from its toggle, which is what mounts its rows. */
+function openFlyout(name: string) {
+    document
+        .querySelector<HTMLButtonElement>(
+            `[aria-controls="tri-flyout-${name}"]`,
+        )!
+        .click();
+    flushSync();
 }
 
 /**
@@ -647,6 +654,7 @@ describe('Toolbar attribute matrix', () => {
     it('caps the sequence count badge at 99+ without capping the menu', async () => {
         await mountToolbar({}, 100);
         expect(flyoutShell('sequence').badge).toBe('99+');
+        openFlyout('sequence');
         expect(menuItems('tri-flyout-sequence')).toHaveLength(100);
 
         await unmount(mounted!);
@@ -659,6 +667,7 @@ describe('Toolbar attribute matrix', () => {
 
     it('renders one radio item per viewing mode, checked from the current mode', async () => {
         const viewerState = await mountToolbar();
+        openFlyout('viewing-mode');
 
         expect(menuItems('tri-flyout-viewing-mode')).toEqual([
             {
@@ -701,6 +710,7 @@ describe('Toolbar attribute matrix', () => {
      */
     it('adds the shift-pairing checkbox only in paged mode', async () => {
         const viewerState = await mountToolbar();
+        openFlyout('viewing-mode');
 
         expect(menuItems('tri-flyout-viewing-mode')).toHaveLength(3);
 
@@ -741,6 +751,7 @@ describe('Toolbar attribute matrix', () => {
 
     it('names every sequence in the sequence picker', async () => {
         const viewerState = await mountToolbar();
+        openFlyout('sequence');
 
         expect(menuItems('tri-flyout-sequence')).toEqual([
             {
@@ -800,6 +811,7 @@ describe('Toolbar attribute matrix', () => {
 
         it('renders one radio item per dock side plus off, checked from the current placement', async () => {
             const viewerState = await mountToolbar();
+            openFlyout('gallery');
 
             expect(menuItems('tri-flyout-gallery')).toEqual([
                 {
@@ -861,7 +873,7 @@ describe('Toolbar attribute matrix', () => {
         it('docks the gallery to the side each item names', async () => {
             const viewerState = await mountToolbar();
             viewerState.showThumbnailGallery = true;
-            flushSync();
+            openFlyout('gallery');
             const setDockSide = vi
                 .spyOn(viewerState, 'setDockSide')
                 .mockImplementation(() => {});
@@ -886,6 +898,7 @@ describe('Toolbar attribute matrix', () => {
          */
         it('shows the gallery for a side and hides it for off', async () => {
             const viewerState = await mountToolbar();
+            openFlyout('gallery');
 
             items()[2].click();
             flushSync();
@@ -968,6 +981,54 @@ describe('Toolbar attribute matrix', () => {
             expect(at()).toBe(4);
             press('Home');
             expect(at()).toBe(0);
+        });
+
+        /**
+         * A closed menu's rows are the toolbar's most expensive markup, so they
+         * wait for the first open. The panel itself stays, so the toggle's
+         * `aria-controls` always resolves, and the rows then stay too, so the
+         * panel's close transition fades them out rather than an empty shell.
+         */
+        it('renders no rows until first opened, then keeps them through close', async () => {
+            await mountToolbar();
+
+            const panel = document.querySelector('#tri-flyout-gallery');
+            expect(panel).not.toBeNull();
+            expect(panel?.children).toHaveLength(0);
+            expect(
+                document.querySelector('#tri-flyout-viewing-mode')?.children,
+            ).toHaveLength(0);
+
+            toggle().click();
+            flushSync();
+            expect(items()).toHaveLength(5);
+
+            window.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape' }),
+            );
+            flushSync();
+            expect(toggle().getAttribute('aria-expanded')).toBe('false');
+            expect(panel?.classList.contains('open')).toBe(false);
+            expect(items()).toHaveLength(5);
+            // Opening one menu mounts that menu's rows alone.
+            expect(
+                document.querySelector('#tri-flyout-viewing-mode')?.children,
+            ).toHaveLength(0);
+        });
+
+        it('renders the rows of a menu configured open at mount at once', async () => {
+            await mountToolbar({ openMenu: 'gallery' });
+
+            expect(toggle().getAttribute('aria-expanded')).toBe('true');
+            expect(
+                document
+                    .querySelector('#tri-flyout-gallery')
+                    ?.classList.contains('open'),
+            ).toBe(true);
+            expect(items()).toHaveLength(5);
+
+            await frame();
+            expect(document.activeElement).toBe(items()[0]);
         });
     });
 

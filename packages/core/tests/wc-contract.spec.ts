@@ -560,6 +560,40 @@ for (const entry of ENTRIES) {
             expect(errors).toEqual([]);
         });
 
+        test('keeps its stylesheet across a move to another document and back', async ({
+            page,
+        }) => {
+            const errors: string[] = [];
+            await open(page, errors);
+            await load(page, entry);
+            const seen = await page.evaluate(
+                async ({ tag, manifest }) => {
+                    const frame = document.createElement('iframe');
+                    document.body.append(frame);
+                    const el = document.createElement(tag) as any;
+                    el.setAttribute('manifest-id', manifest);
+                    document.body.append(el);
+                    const settle = () => new Promise((r) => setTimeout(r, 50));
+                    // Preflight's `box-sizing` reaches `.te-root` only through the sheet.
+                    const styled = () =>
+                        el.ownerDocument.defaultView.getComputedStyle(
+                            el.shadowRoot.querySelector('.te-root'),
+                        ).boxSizing;
+                    await settle();
+                    const before = styled();
+                    frame.contentDocument!.body.append(el);
+                    await settle();
+                    const away = styled();
+                    document.body.append(el);
+                    await settle();
+                    return [before, away, styled()];
+                },
+                { tag: TAG, manifest: MANIFEST },
+            );
+            expect(seen).toEqual(['border-box', 'border-box', 'border-box']);
+            expect(errors).toEqual([]);
+        });
+
         test('bridges viewerState and fires every event', async ({ page }) => {
             const errors: string[] = [];
             await open(page, errors);

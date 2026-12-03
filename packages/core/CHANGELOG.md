@@ -1,5 +1,12 @@
 # triiiceratops
 
+## 1.5.1
+
+### Patch Changes
+
+- 7bd8ef5: Shrink the element bundle by about 1 KB gzip and reach the first tile sooner. Viewer elements now share one adopted stylesheet instead of each rendering its own `<style>`, except on pages that publish a CSP nonce; a `<style>` a host adds to the shadow root no longer wins equal-specificity ties with core rules.
+- 4d83b9c: Cut wasted work: hovering no longer repaints, closed toolbar menus render no rows, and continuous-mode navigation no longer rebuilds every canvas. The thumbnail gallery mounts only the thumbnails near its viewport, and each thumbnail now takes its canvas's declared aspect ratio.
+
 ## 1.5.0
 
 ### Minor Changes

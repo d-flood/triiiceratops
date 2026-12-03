@@ -434,10 +434,11 @@ describe('expanded thumbnail gallery', () => {
         await mountViewer({ dockPosition: 'bottom' });
 
         expect(expandedRootStyle).toBe(rootStyle(target));
-        expect(expandedTrackStyle).toBe(trackStyle(target));
         // Neither carries an inline cell size: the track wraps items at whatever
         // width their thumbnail turns out to be, so there is no cell to size.
-        expect(expandedTrackStyle ?? '').not.toContain('grid-template-columns');
+        // Each states only its own scroll length.
+        expect(expandedTrackStyle).toMatch(/^height: [\d.]+px;?$/);
+        expect(trackStyle(target)).toMatch(/^width: [\d.]+px;?$/);
     });
 
     /**

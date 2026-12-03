@@ -1,5 +1,4 @@
 <script lang="ts">
-    import styles from '../../app.css?inline';
     import TriiiceratopsViewer from './TriiiceratopsViewer.svelte';
     import type { SdkPlugin } from '../types/plugin';
     import type { BuiltInTheme, ThemeConfig } from '../theme/types';
@@ -290,10 +289,6 @@
         },
     );
 </script>
-
-<!-- The wrapper's rule rides in the shadow root's one sheet. -->
-<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-{@html `<style>${styles}.te-root{width:100%;height:100%}</style>`}
 
 <div bind:this={hostElement} class="te-root">
     <TriiiceratopsViewer

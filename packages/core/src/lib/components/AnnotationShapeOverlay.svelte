@@ -400,7 +400,11 @@
      * pointer move is exactly what the overlay-performance journey measures.
      */
     function updateReadonlyTooltip(event: PointerEvent) {
-        if (!root || !isOverRenderer(event.target)) {
+        if (
+            !root ||
+            preparedShapes.length === 0 ||
+            !isOverRenderer(event.target)
+        ) {
             readonlyTooltip = null;
             return;
         }

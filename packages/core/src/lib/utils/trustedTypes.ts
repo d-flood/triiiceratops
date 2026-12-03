@@ -12,9 +12,9 @@
  *
  * This is a pass-through default policy by design: every string it attests is
  * the viewer's own build-time markup (the generated icon SVG, the plugin icon
- * descriptor's inner SVG, the shadow-root stylesheet) or Svelte's own compiled
- * templates. The policy therefore attests already-trusted markup rather than
- * re-sanitizing — which would corrupt the viewer's own `<style>`/SVG output.
+ * descriptor's inner SVG) or Svelte's own compiled templates. The policy
+ * therefore attests already-trusted markup rather than re-sanitizing — which
+ * would corrupt the viewer's own SVG output.
  *
  * Untrusted HTML no longer passes through here at all. `utils/sanitizeHtml`'s
  * `renderIiifRichText` builds a `DocumentFragment` out of fresh nodes and

@@ -10,14 +10,17 @@ import {
     elementCssHash,
     elementStylesheet,
 } from './src/packaging/elementStylesheet';
+import { sizeAttribution } from './src/packaging/sizeAttribution';
 import { svelteRuntimeTrims } from './src/packaging/svelteRuntimeTrims';
 import { terserElementBuilds } from './src/packaging/terserElement';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+const repoRoot = resolve(__dirname, '../..');
+let stylesheetLiteral: string | undefined;
 
 const compilerOptions = {
     customElement: false,
-    cssHash: elementCssHash(resolve(__dirname, '../..')),
+    cssHash: elementCssHash(repoRoot),
 };
 
 export default defineConfig({
@@ -33,7 +36,10 @@ export default defineConfig({
             compilerOptions,
         }),
         noCustomElementGuard(),
-        elementStylesheet(),
+        elementStylesheet((literal) => {
+            stylesheetLiteral = literal;
+        }),
+        sizeAttribution(repoRoot, () => stylesheetLiteral),
         svelteRuntimeTrims(compilerOptions),
         // Second minification pass, over what esbuild writes. Deliberately not
         // `build.minify: 'terser'`: replacing esbuild rather than following it
