@@ -1,5 +1,11 @@
 # triiiceratops
 
+## 1.6.0
+
+### Minor Changes
+
+- 918a826: PDF and image exports place each painting image in its annotation target box and apply `ImageApiSelector` crops, rotation and mirroring, with PDF pages at the canvas aspect ratio. Painting targets with `xywh=percent:` and `square` selector regions now resolve, and export requests no longer ask an image server to upscale past a region.
+
 ## 1.5.1
 
 ### Patch Changes
