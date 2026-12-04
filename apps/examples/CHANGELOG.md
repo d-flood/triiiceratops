@@ -1,5 +1,13 @@
 # @triiiceratops/app-examples
 
+## 0.0.19
+
+### Patch Changes
+
+- Updated dependencies [918a826]
+    - triiiceratops@1.6.0
+    - @triiiceratops/plugin-av@1.1.3
+
 ## 0.0.18
 
 ### Patch Changes
