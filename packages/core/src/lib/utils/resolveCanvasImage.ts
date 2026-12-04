@@ -1,4 +1,5 @@
 import { getVisibleCanvasEntries } from '../components/viewerControls';
+import { isLevel0Profile } from '../renderer/sizeLadder';
 import { getCanvasLabel } from './canvasLabels';
 import { getCanvasId, getResourceId } from './iiifIds';
 import { iiifImageRequestUrl, normalizeServiceId } from './iiifImageRequest';
@@ -76,6 +77,11 @@ export type ResolvedCanvasImage = {
     serviceId: string | null;
     serviceProfile: string | null;
     imageApiRegion: RegionRect | null;
+    /** Declared resource size before any `ImageApiSelector` region. */
+    sourceWidth?: number | null;
+    sourceHeight?: number | null;
+    /** Clockwise `ImageApiSelector` rotation; `mirror` applies first. */
+    imageApiRotation?: ImageApiRotation | null;
     /**
      * The box this image paints on its canvas, in manifest Canvas coordinates
      * normalized by the canvas's *width* on both axes — the vertical axis
@@ -89,6 +95,11 @@ export type ResolvedCanvasImage = {
     y: number;
     width: number;
     height: number;
+};
+
+export type ImageApiRotation = {
+    degrees: number;
+    mirror: boolean;
 };
 
 type CanvasDimensions = {
@@ -120,11 +131,15 @@ function getResourceDimensions(resource: any): {
  * composite canvas — an image painting a sub-rectangle of its canvas would
  * land at the origin at full size, on top of its siblings.
  */
-function parseTargetRegion(annotation: any): RegionRect | null {
+function parseTargetRegion(
+    annotation: any,
+    canvasDimensions: CanvasDimensions,
+): RegionRect | null {
     return toCanvasRegion(
-        normalizeIiifTargets(annotation?.target ?? annotation?.on).find(
-            (target) => target.xywh,
-        )?.xywh,
+        normalizeIiifTargets(
+            annotation?.target ?? annotation?.on,
+            canvasDimensions,
+        ).find((target) => target.xywh)?.xywh,
     );
 }
 
@@ -137,13 +152,29 @@ function parseImageApiRegionValue(
     }
 
     const trimmed = value.trim();
+    const { width: sourceWidth, height: sourceHeight } = resourceDimensions;
+    if (trimmed === 'square') {
+        if (sourceWidth === null || sourceHeight === null) {
+            return null;
+        }
+        const side = Math.min(sourceWidth, sourceHeight);
+        return {
+            x: (sourceWidth - side) / 2,
+            y: (sourceHeight - side) / 2,
+            width: side,
+            height: side,
+        };
+    }
+
     const isPercent = trimmed.startsWith('pct:');
     const raw = isPercent ? trimmed.slice(4) : trimmed;
     const parts = raw.split(',').map((part) => Number(part.trim()));
 
     if (
         parts.length !== 4 ||
-        parts.some((part) => !Number.isFinite(part) || part < 0)
+        parts.some((part) => !Number.isFinite(part) || part < 0) ||
+        parts[2] === 0 ||
+        parts[3] === 0
     ) {
         return null;
     }
@@ -157,18 +188,15 @@ function parseImageApiRegionValue(
         };
     }
 
-    if (
-        typeof resourceDimensions.width !== 'number' ||
-        typeof resourceDimensions.height !== 'number'
-    ) {
+    if (sourceWidth === null || sourceHeight === null) {
         return null;
     }
 
     return {
-        x: (parts[0] / 100) * resourceDimensions.width,
-        y: (parts[1] / 100) * resourceDimensions.height,
-        width: (parts[2] / 100) * resourceDimensions.width,
-        height: (parts[3] / 100) * resourceDimensions.height,
+        x: (parts[0] / 100) * sourceWidth,
+        y: (parts[1] / 100) * sourceHeight,
+        width: (parts[2] / 100) * sourceWidth,
+        height: (parts[3] / 100) * sourceHeight,
     };
 }
 
@@ -182,6 +210,30 @@ function parseImageApiSelectorRegion(
         )?.region ?? null,
         resourceDimensions,
     );
+}
+
+function parseImageApiSelectorRotation(resource: any): ImageApiRotation | null {
+    const raw = asArray(resource?.selector).find(
+        (selector) => selector?.type === 'ImageApiSelector',
+    )?.rotation;
+    if (raw == null) {
+        return null;
+    }
+
+    const text = String(raw).trim();
+    const mirror = text.startsWith('!');
+    const angle = mirror ? text.slice(1) : text;
+    const degrees = Number(angle);
+    if (!angle || !Number.isFinite(degrees)) {
+        return null;
+    }
+
+    const normalized = ((degrees % 360) + 360) % 360;
+    if (normalized === 0 && !mirror) {
+        return null;
+    }
+
+    return { degrees: normalized, mirror };
 }
 
 export function getRegionString(region: RegionRect): string {
@@ -320,7 +372,7 @@ export function resolveAllCanvasImages(
     }
 
     return annotations
-        .map((annotation) => {
+        .map((annotation): ResolvedCanvasImage | null => {
             // The classifier is the gate (`utils/paintingBodies`): a `Video`,
             // `Sound` or `TextualBody` body answers `null` and therefore never
             // reaches `getHeuristicServiceId`, the source descriptors, the
@@ -344,7 +396,7 @@ export function resolveAllCanvasImages(
             const serviceDetails = getImageServiceDetails(resource);
             const serviceId =
                 serviceDetails.serviceId || getHeuristicServiceId(resourceId);
-            const region = parseTargetRegion(annotation);
+            const region = parseTargetRegion(annotation, canvasDimensions);
             const imageApiRegion = parseImageApiSelectorRegion(
                 rawResource,
                 resourceDimensions,
@@ -365,6 +417,9 @@ export function resolveAllCanvasImages(
                 serviceId,
                 serviceProfile: serviceDetails.serviceProfile,
                 imageApiRegion,
+                sourceWidth: resourceDimensions.width,
+                sourceHeight: resourceDimensions.height,
+                imageApiRotation: parseImageApiSelectorRotation(rawResource),
                 x: region ? region.x / canvasDimensions.width : 0,
                 // This world normalizes BOTH axes by the Canvas's width (aspect
                 // ratio preserved: 1 vertical unit = 1 horizontal unit = the
@@ -388,7 +443,8 @@ export function resolveAllCanvasImages(
  * decision, made in one place for every consumer:
  *
  * 1. a service **plus** an Image API region is a prebuilt image request — a
- *    single static image of the cropped region;
+ *    single static image of the cropped region — unless the service is level0,
+ *    which cannot crop and so paints uncropped;
  * 2. a service alone is a service to resolve against a tile pyramid or size
  *    ladder;
  * 3. otherwise the painting resource's own id is a plain static image.
@@ -402,7 +458,11 @@ export function resolveAllCanvasImages(
 export function toImageSource(
     resolved: ResolvedCanvasImage,
 ): ImageSource | null {
-    if (resolved.serviceId && resolved.imageApiRegion) {
+    if (
+        resolved.serviceId &&
+        resolved.imageApiRegion &&
+        !isLevel0Profile(resolved.serviceProfile)
+    ) {
         return {
             kind: 'static',
             url: buildIiifImageRequestUrl(resolved.serviceId, {

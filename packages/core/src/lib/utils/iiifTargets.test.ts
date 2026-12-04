@@ -1,6 +1,30 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseIiifSelectorTime, parseIiifTime } from './iiifTargets';
+import {
+    parseIiifSelectorTime,
+    parseIiifTime,
+    parseIiifXywh,
+} from './iiifTargets';
+
+describe('parseIiifXywh', () => {
+    it('reads bare and pixel: bounds', () => {
+        expect(parseIiifXywh('c#xywh=1,2,3,4')).toEqual([1, 2, 3, 4]);
+        expect(parseIiifXywh('c#xywh=pixel:1,2,3,4')).toEqual([1, 2, 3, 4]);
+    });
+
+    it('resolves percent: bounds against each axis of the given dimensions', () => {
+        expect(
+            parseIiifXywh('c#xywh=percent:50,50,50,50', {
+                width: 1000,
+                height: 700,
+            }),
+        ).toEqual([500, 350, 500, 350]);
+    });
+
+    it('returns null for percent: bounds without dimensions', () => {
+        expect(parseIiifXywh('c#xywh=percent:50,50,50,50')).toBeNull();
+    });
+});
 
 describe('parseIiifTime (temporal media fragments)', () => {
     it('parses a whole start,end interval', () => {

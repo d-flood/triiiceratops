@@ -1,14 +1,17 @@
 import type { ViewerState } from 'triiiceratops';
 import {
+    applyImageAdjustments,
     buildRelativeSizeOptions,
     clampCompositeSize,
     composeImages,
     fetchExportImageBlob,
     getCanvasDisplayLayouts,
     getCanvasId,
+    getCompositeImageAdjustments,
     getCompositeImagePlacement,
     getVisibleCanvasEntries,
     isUnsupportedCanvasFor,
+    needsClientSideAdjustment,
     resolveAllCanvasImages,
     resolveExportSizeOptions,
     sanitizeFilenamePart,
@@ -86,7 +89,23 @@ export async function exportSingleImage(
     // The option is passed whole: it carries `url` when the resolution is a
     // single canonical request, and only its dimensions when it is not (a
     // level0 tile tree's intermediate levels, which arrive as tiles).
-    return fetchExportImageBlob(resolvedImage, sizeOption);
+    if (!needsClientSideAdjustment(resolvedImage)) {
+        return fetchExportImageBlob(resolvedImage, sizeOption);
+    }
+
+    const { requestWidth, ...adjustments } = getCompositeImageAdjustments(
+        resolvedImage,
+        sizeOption,
+    );
+    const blob = await fetchExportImageBlob(
+        resolvedImage,
+        requestWidth === undefined ? {} : sizeOption,
+    );
+    return applyImageAdjustments(
+        blob,
+        adjustments,
+        blob.type === 'image/jpeg' ? 'image/jpeg' : 'image/png',
+    );
 }
 
 export async function exportCompositeCanvas(
@@ -140,13 +159,16 @@ async function buildComposeEntry(
         scale,
     );
 
-    const blob = await fetchExportImageBlob(resolved, {
-        width: placement.width,
-    });
+    const { requestWidth, ...adjustments } = getCompositeImageAdjustments(
+        resolved,
+        placement,
+    );
+    const blob = await fetchExportImageBlob(resolved, { width: requestWidth });
 
     return {
         blob,
         ...placement,
+        ...adjustments,
     };
 }
 
@@ -269,8 +291,13 @@ export async function exportCurrentWorld(
                     ? resolved.height / resolved.width
                     : 1;
             const pixelHeight = Math.max(1, Math.round(pixelWidth * aspect));
+            const { requestWidth, ...adjustments } =
+                getCompositeImageAdjustments(resolved, {
+                    width: pixelWidth,
+                    height: pixelHeight,
+                });
             const blob = await fetchExportImageBlob(resolved, {
-                width: pixelWidth,
+                width: requestWidth,
             });
 
             return {
@@ -279,6 +306,7 @@ export async function exportCurrentWorld(
                 y: Math.round(y * scale),
                 width: pixelWidth,
                 height: pixelHeight,
+                ...adjustments,
             } satisfies ComposeImageEntry;
         }),
     );

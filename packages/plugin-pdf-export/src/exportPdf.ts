@@ -4,12 +4,14 @@
 // free) into the self-contained IIFE.
 import {
     buildIiifImageRequestUrl,
+    clampCompositeSize,
     composeImages,
     downloadBlob,
     fetchExportImageBlob,
     fetchImageBlob,
     getCanvasId,
     getCanvasLabel,
+    getCompositeImageAdjustments,
     getCompositeImagePlacement,
     getDeclaredCanvasDimensions,
     getResolvedImageExportUrl,
@@ -18,12 +20,17 @@ import {
     isLevel0ImageService,
     isUnsupportedCanvasFor,
     loadImageElement,
+    needsClientSideAdjustment,
     parseAnnotation,
     resolveAllCanvasImages,
     resolveCanvasImage,
     sanitizeFilenamePart,
+    type ComposeImageEntry,
     type ResolvedCanvasImage,
 } from 'triiiceratops/image-export';
+
+// Acrobat's page size limit, in points.
+const MAX_PDF_PAGE_SIZE = 14_400;
 
 /**
  * Progress + error strings `exportCanvasRangeAsPdf` emits. In core this logic
@@ -416,6 +423,10 @@ function getCanvasExportResource(
         const isWideCanvas =
             !!canvasDimensions &&
             canvasDimensions.width > canvasDimensions.height;
+        // Image API servers refuse a size beyond the region without `^`.
+        const sourceLimit =
+            (isWideCanvas ? resolved.resourceHeight : resolved.resourceWidth) ||
+            Infinity;
         const constrainedSize = canvasDimensions
             ? Math.max(
                   1,
@@ -425,10 +436,11 @@ function getCanvasExportResource(
                               ? canvasDimensions.height
                               : canvasDimensions.width,
                           targetWidth,
+                          sourceLimit,
                       ),
                   ),
               )
-            : Math.max(1, Math.round(targetWidth));
+            : Math.max(1, Math.round(Math.min(targetWidth, sourceLimit)));
 
         return {
             imageUrl: isWideCanvas
@@ -482,6 +494,10 @@ function getCanvasExportResource(
 type CompositeCanvasImage = {
     resolvedImage: ResolvedCanvasImage;
     imageUrl: string;
+    requestWidth: number | undefined;
+    crop?: ComposeImageEntry['crop'];
+    rotation?: number;
+    mirror?: boolean;
     x: number;
     y: number;
     width: number;
@@ -494,12 +510,20 @@ type CompositeCanvasExport = {
     pageHeight: number;
 };
 
+/** Whether a lone image can be embedded as the page without compositing. */
+function isFullCanvasImage(image: ResolvedCanvasImage): boolean {
+    return (
+        image.x === 0 &&
+        image.y === 0 &&
+        image.width === 1 &&
+        image.height === image.canvasHeight / image.canvasWidth &&
+        !needsClientSideAdjustment(image)
+    );
+}
+
 /**
- * Positions every painting image on a composite canvas (a canvas with more
- * than one image) onto a single page-sized raster. Canvases with a single
- * image keep using `getCanvasExportResource`'s existing single-image path,
- * which preserves that path's wide-canvas/level0 request-size handling and
- * avoids an unnecessary decode/re-encode round trip for the common case.
+ * Lays every painting image of a canvas onto one page raster: each stretched
+ * into its target box and cropped, mirrored and rotated per its selector.
  */
 function getCompositeCanvasImages(
     canvas: any,
@@ -509,7 +533,10 @@ function getCompositeCanvasImages(
     const resolvedImages = resolveAllCanvasImages(canvas, {
         getSelectedChoice,
     });
-    if (resolvedImages.length < 2) {
+    if (
+        resolvedImages.length === 0 ||
+        (resolvedImages.length === 1 && isFullCanvasImage(resolvedImages[0]))
+    ) {
         return null;
     }
 
@@ -518,9 +545,11 @@ function getCompositeCanvasImages(
         return null;
     }
 
-    const scale = targetWidth / canvasWidth;
-    const pageWidth = Math.max(1, Math.round(canvasWidth * scale));
-    const pageHeight = Math.max(1, Math.round(canvasHeight * scale));
+    const { width: pageWidth, height: pageHeight } = clampCompositeSize(
+        targetWidth,
+        (targetWidth * canvasHeight) / canvasWidth,
+    );
+    const scale = pageWidth / canvasWidth;
 
     const images: CompositeCanvasImage[] = [];
     for (const resolvedImage of resolvedImages) {
@@ -530,8 +559,12 @@ function getCompositeCanvasImages(
             canvasHeight,
             scale,
         );
+        const adjustments = getCompositeImageAdjustments(
+            resolvedImage,
+            placement,
+        );
         const imageUrl = getResolvedImageExportUrl(resolvedImage, {
-            width: placement.width,
+            width: adjustments.requestWidth,
         });
 
         if (!imageUrl) {
@@ -541,6 +574,7 @@ function getCompositeCanvasImages(
         images.push({
             resolvedImage,
             imageUrl,
+            ...adjustments,
             ...placement,
         });
     }
@@ -704,50 +738,64 @@ export function extractOcrTextOverlays(annotations: any[]): PdfTextOverlay[] {
                 y: parsed.geometry.y,
                 width: parsed.geometry.w,
                 height: parsed.geometry.h,
-                coordinateSpace: 'image',
+                coordinateSpace: parsed.coordinateSpace,
             };
         })
         .filter((overlay): overlay is PdfTextOverlay => overlay !== null);
 }
 
-function getResolvedImageDimensions(
-    resolvedImage: ResolvedCanvasImage | null | undefined,
-): { width: number; height: number } | null {
-    if (
-        typeof resolvedImage?.resourceWidth !== 'number' ||
-        typeof resolvedImage?.resourceHeight !== 'number'
-    ) {
-        return null;
-    }
-
-    return {
-        width: resolvedImage.resourceWidth,
-        height: resolvedImage.resourceHeight,
-    };
-}
-
+/** Maps image-space overlays into the image's target box on the canvas. */
 function normalizeOverlayToCanvasSpace({
     overlay,
     canvasDimensions,
-    imageDimensions,
+    resolvedImage,
 }: {
     overlay: PdfTextOverlay;
     canvasDimensions: { width: number; height: number };
-    imageDimensions: { width: number; height: number } | null;
+    resolvedImage: ResolvedCanvasImage | null | undefined;
 }): PdfTextOverlay {
-    if (overlay.coordinateSpace !== 'image' || !imageDimensions) {
+    const imageWidth = resolvedImage?.resourceWidth;
+    const imageHeight = resolvedImage?.resourceHeight;
+    if (
+        overlay.coordinateSpace !== 'image' ||
+        !resolvedImage ||
+        !imageWidth ||
+        !imageHeight
+    ) {
         return overlay;
     }
 
+    // The target box is normalized by canvas width on both axes.
+    const unit = canvasDimensions.width;
+    const scaleX = (resolvedImage.width * unit) / imageWidth;
+    const scaleY = (resolvedImage.height * unit) / imageHeight;
     return {
         ...overlay,
-        x: (overlay.x * canvasDimensions.width) / imageDimensions.width,
-        y: (overlay.y * canvasDimensions.height) / imageDimensions.height,
-        width: (overlay.width * canvasDimensions.width) / imageDimensions.width,
-        height:
-            (overlay.height * canvasDimensions.height) / imageDimensions.height,
+        x: resolvedImage.x * unit + overlay.x * scaleX,
+        y: resolvedImage.y * unit + overlay.y * scaleY,
+        width: overlay.width * scaleX,
+        height: overlay.height * scaleY,
         coordinateSpace: 'canvas',
     };
+}
+
+/**
+ * The embedded image's width, at the canvas's aspect ratio. Canvas units are
+ * unitless, so they never become points directly.
+ */
+function getPageSize(
+    image: { width: number; height: number },
+    canvas: { width: number; height: number } | null,
+): { width: number; height: number } {
+    const height = canvas
+        ? (image.width * canvas.height) / canvas.width
+        : image.height;
+    const fit = Math.min(
+        1,
+        MAX_PDF_PAGE_SIZE / image.width,
+        MAX_PDF_PAGE_SIZE / height,
+    );
+    return { width: image.width * fit, height: height * fit };
 }
 
 async function convertBlobToPng(blob: Blob): Promise<Uint8Array> {
@@ -799,12 +847,11 @@ async function loadCanvasImageBlob({
 }: PdfImageLoaderParams & {
     loadImageBlob?: PdfImageLoader;
     /**
-     * The width this particular image occupies, where that differs from the
-     * page's `targetWidth` — a member image of a composite canvas. Internal:
-     * `PdfImageLoaderParams.targetWidth` is what a host-supplied loader is
-     * documented to receive and keeps meaning the page target.
+     * The width to fetch a level0 image at, or `undefined` for full size.
+     * Internal: `PdfImageLoaderParams.targetWidth` is what a host-supplied
+     * loader is documented to receive and keeps meaning the page target.
      */
-    imageWidth?: number;
+    imageWidth: number | undefined;
 }): Promise<Blob> {
     if (loadImageBlob) {
         return loadImageBlob({
@@ -829,7 +876,7 @@ async function loadCanvasImageBlob({
     // thumbnail on a different host, silently embedded at page size.
     if (resolvedImage && isLevel0ImageService(resolvedImage.serviceProfile)) {
         return fetchExportImageBlob(resolvedImage, {
-            width: imageWidth ?? targetWidth,
+            width: imageWidth,
             imageRequest: buildImageRequestInit(imageRequest),
         });
     }
@@ -966,7 +1013,6 @@ async function addSelectableTextLayer(
     const { width: pageWidth, height: pageHeight } = page.getSize();
     const scaleX = pageWidth / canvasDimensions.width;
     const scaleY = pageHeight / canvasDimensions.height;
-    const imageDimensions = getResolvedImageDimensions(options.resolvedImage);
 
     // Ensure overlays is a plain array (might be Svelte proxy)
     for (const overlay of Array.from(overlays)) {
@@ -975,7 +1021,7 @@ async function addSelectableTextLayer(
         const normalizedOverlay = normalizeOverlayToCanvasSpace({
             overlay,
             canvasDimensions,
-            imageDimensions,
+            resolvedImage: options.resolvedImage,
         });
         const layout = getOcrWordLayout({
             overlay: normalizedOverlay,
@@ -1274,9 +1320,6 @@ export async function exportCanvasRangeAsPdf({
             let resolvedImage: ResolvedCanvasImage | null;
 
             if (composite) {
-                // Composite canvas (more than one painting image): fetch
-                // every image and rasterize them together onto one page
-                // image at their annotated positions.
                 const composeEntries = await Promise.all(
                     composite.images.map(async (image) => ({
                         blob: await loadCanvasImageBlob({
@@ -1288,26 +1331,30 @@ export async function exportCanvasRangeAsPdf({
                             imageRequest: requestInit,
                             resolvedImage: image.resolvedImage,
                             loadImageBlob,
-                            // The box this member image occupies on the page,
-                            // not the page width: a level0 source is served
-                            // from the nearest resolution it actually holds.
-                            imageWidth: image.width,
+                            imageWidth: image.requestWidth,
                         }),
                         x: image.x,
                         y: image.y,
                         width: image.width,
                         height: image.height,
+                        crop: image.crop,
+                        rotation: image.rotation,
+                        mirror: image.mirror,
                     })),
                 );
                 blob = await composeImages(
                     composeEntries,
                     composite.pageWidth,
                     composite.pageHeight,
+                    'image/jpeg',
                 );
                 // No single resolved image drives OCR image-space
-                // normalization for a composite page; overlays supplied
+                // normalization for a multi-image page; overlays supplied
                 // in canvas coordinate space (the default) are unaffected.
-                resolvedImage = null;
+                resolvedImage =
+                    composite.images.length === 1
+                        ? composite.images[0].resolvedImage
+                        : null;
             } else {
                 const singleImage = getCanvasExportResource(
                     canvas,
@@ -1330,23 +1377,25 @@ export async function exportCanvasRangeAsPdf({
                     imageRequest: requestInit,
                     resolvedImage: singleImage.resolvedImage,
                     loadImageBlob,
+                    imageWidth: targetWidth,
                 });
                 resolvedImage = singleImage.resolvedImage;
             }
 
             const embeddedImage = await embedImage(pdfDoc, blob);
-            const page = pdfDoc.addPage([
-                embeddedImage.width,
-                embeddedImage.height,
-            ]);
+            const canvasDimensions = getDeclaredCanvasDimensions(canvas);
+            const { width: pageWidth, height: pageHeight } = getPageSize(
+                embeddedImage,
+                canvasDimensions,
+            );
+            const page = pdfDoc.addPage([pageWidth, pageHeight]);
             page.drawImage(embeddedImage, {
                 x: 0,
                 y: 0,
-                width: embeddedImage.width,
-                height: embeddedImage.height,
+                width: pageWidth,
+                height: pageHeight,
             });
 
-            const canvasDimensions = getDeclaredCanvasDimensions(canvas);
             const overlays =
                 canvasId && (getCanvasOcrOverlays || getCanvasAnnotations)
                     ? await resolveCanvasOcrOverlays({

@@ -39,24 +39,114 @@ export type ComposeImageEntry = {
     y: number;
     width: number;
     height: number;
+    /**
+     * Region to draw, in `sourceWidth` × `sourceHeight` coordinates, scaled
+     * onto the decoded pixels. Unknown source size means the decoded image is
+     * full size.
+     */
+    crop?: {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+        sourceWidth: number | null;
+        sourceHeight: number | null;
+    };
+    /** Degrees clockwise, applied after `crop` and `mirror`. */
+    rotation?: number;
+    /** Mirror horizontally before rotating (Image API `!` rotation). */
+    mirror?: boolean;
 };
 
+/**
+ * The pixel box an image's annotation target occupies on a raster `scale`
+ * times the canvas size. The image is stretched to fill it.
+ */
 export function getCompositeImagePlacement(
     image: ResolvedCanvasImage,
     canvasWidth: number,
     canvasHeight: number,
     scale: number,
 ) {
-    const width = Math.max(1, Math.round(image.width * canvasWidth * scale));
-    const aspect =
-        image.resourceWidth && image.resourceHeight
-            ? image.resourceHeight / image.resourceWidth
-            : canvasHeight / canvasWidth;
+    // `image` is normalized by canvas width on both axes. Round edges, not
+    // sizes, so adjacent boxes share an edge without a seam.
+    const toPixels = canvasWidth * scale;
+    const left = Math.round(image.x * toPixels);
+    const top = Math.round(image.y * toPixels);
     return {
-        x: Math.round(image.x * canvasWidth * scale),
-        y: Math.round(image.y * canvasHeight * scale),
-        width,
-        height: Math.max(1, Math.round(width * aspect)),
+        x: left,
+        y: top,
+        width: Math.max(
+            1,
+            Math.round((image.x + image.width) * toPixels) - left,
+        ),
+        height: Math.max(
+            1,
+            Math.round((image.y + image.height) * toPixels) - top,
+        ),
+    };
+}
+
+/** Level0 services and static resources return uncropped pixels. */
+function isServerSideRegion(resolved: ResolvedCanvasImage): boolean {
+    return (
+        !!resolved.imageApiRegion &&
+        !!resolved.serviceId &&
+        !isLevel0Profile(resolved.serviceProfile)
+    );
+}
+
+/** Whether the image needs a client-side crop, rotation or mirror. */
+export function needsClientSideAdjustment(
+    resolved: ResolvedCanvasImage,
+): boolean {
+    return (
+        (!!resolved.imageApiRegion && !isServerSideRegion(resolved)) ||
+        !!resolved.imageApiRotation
+    );
+}
+
+/**
+ * The width to fetch an image at to fill `placement`, plus the crop, rotation
+ * and mirror `composeImages` must apply to it. `requestWidth` is `undefined`
+ * when only the full-size image can be cropped.
+ */
+export function getCompositeImageAdjustments(
+    resolved: ResolvedCanvasImage,
+    placement: { width: number; height: number },
+): {
+    requestWidth: number | undefined;
+    crop?: ComposeImageEntry['crop'];
+    rotation?: number;
+    mirror?: boolean;
+} {
+    const rotation = resolved.imageApiRotation ?? null;
+    const quarterTurn =
+        !!rotation && (rotation.degrees === 90 || rotation.degrees === 270);
+    let requestWidth: number | undefined = quarterTurn
+        ? placement.height
+        : placement.width;
+    let crop: ComposeImageEntry['crop'];
+
+    if (resolved.imageApiRegion && !isServerSideRegion(resolved)) {
+        const region = resolved.imageApiRegion;
+        const sourceWidth = resolved.sourceWidth ?? null;
+        const sourceHeight = resolved.sourceHeight ?? null;
+        crop = { ...region, sourceWidth, sourceHeight };
+        requestWidth =
+            sourceWidth && sourceHeight && region.width > 0
+                ? (requestWidth * sourceWidth) / region.width
+                : undefined;
+    }
+
+    return {
+        requestWidth:
+            requestWidth === undefined
+                ? undefined
+                : Math.max(1, Math.round(requestWidth)),
+        crop,
+        rotation: rotation?.degrees || undefined,
+        mirror: rotation?.mirror || undefined,
     };
 }
 
@@ -161,25 +251,68 @@ export async function loadImageElement(blob: Blob): Promise<HTMLImageElement> {
  * pdf-export's per-page rasterization and the image-download plugin's
  * composite-canvas/current-world modes.
  */
-export async function composeImages(
+export function composeImages(
     entries: ComposeImageEntry[],
     canvasWidth: number,
     canvasHeight: number,
     format: 'image/png' | 'image/jpeg' = 'image/png',
 ): Promise<Blob> {
+    return renderToBlob(canvasWidth, canvasHeight, format, async (context) => {
+        for (const entry of entries) {
+            const image = await loadImageElement(entry.blob);
+            drawComposeEntry(context, image, entry);
+        }
+    });
+}
+
+/**
+ * `blob` cropped, mirrored and rotated per `adjustments`, at the resolution it
+ * decodes at.
+ */
+export async function applyImageAdjustments(
+    blob: Blob,
+    adjustments: Pick<ComposeImageEntry, 'crop' | 'rotation' | 'mirror'>,
+    format: 'image/png' | 'image/jpeg' = 'image/png',
+): Promise<Blob> {
+    const image = await loadImageElement(blob);
+    const { sw, sh } = getCropRect(image, adjustments.crop);
+    const bounds = getRotatedBounds(sw, sh, adjustments.rotation ?? 0);
+    const { width, height } = clampCompositeSize(bounds.width, bounds.height);
+
+    return renderToBlob(width, height, format, (context) =>
+        drawComposeEntry(context, image, {
+            blob,
+            x: 0,
+            y: 0,
+            width,
+            height,
+            ...adjustments,
+        }),
+    );
+}
+
+async function renderToBlob(
+    width: number,
+    height: number,
+    format: 'image/png' | 'image/jpeg',
+    draw: (context: CanvasRenderingContext2D) => void | Promise<void>,
+): Promise<Blob> {
     const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(canvasWidth));
-    canvas.height = Math.max(1, Math.round(canvasHeight));
+    canvas.width = Math.max(1, Math.round(width));
+    canvas.height = Math.max(1, Math.round(height));
 
     const context = canvas.getContext('2d');
     if (!context) {
         throw new Error('Unable to create a canvas for image export.');
     }
 
-    for (const entry of entries) {
-        const image = await loadImageElement(entry.blob);
-        context.drawImage(image, entry.x, entry.y, entry.width, entry.height);
+    // JPEG has no alpha, so unpainted pixels would otherwise encode black.
+    if (format === 'image/jpeg') {
+        context.fillStyle = '#fff';
+        context.fillRect(0, 0, canvas.width, canvas.height);
     }
+
+    await draw(context);
 
     return new Promise<Blob>((resolve, reject) => {
         canvas.toBlob((value) => {
@@ -190,6 +323,86 @@ export async function composeImages(
             reject(new Error('Unable to export composed image.'));
         }, format);
     });
+}
+
+function getCropRect(
+    image: HTMLImageElement,
+    crop: ComposeImageEntry['crop'],
+): { sx: number; sy: number; sw: number; sh: number } {
+    const naturalWidth = image.naturalWidth || image.width;
+    const naturalHeight = image.naturalHeight || image.height;
+    if (!crop) {
+        return { sx: 0, sy: 0, sw: naturalWidth, sh: naturalHeight };
+    }
+
+    const scaleX = crop.sourceWidth ? naturalWidth / crop.sourceWidth : 1;
+    const scaleY = crop.sourceHeight ? naturalHeight / crop.sourceHeight : 1;
+    const sx = Math.min(naturalWidth, Math.max(0, crop.x * scaleX));
+    const sy = Math.min(naturalHeight, Math.max(0, crop.y * scaleY));
+    return {
+        sx,
+        sy,
+        sw: Math.max(1, Math.min(naturalWidth - sx, crop.width * scaleX)),
+        sh: Math.max(1, Math.min(naturalHeight - sy, crop.height * scaleY)),
+    };
+}
+
+/** Crops, mirrors, then rotates one entry, stretched to fill its box. */
+function drawComposeEntry(
+    context: CanvasRenderingContext2D,
+    image: HTMLImageElement,
+    entry: ComposeImageEntry,
+): void {
+    const degrees = entry.rotation ?? 0;
+
+    if (!entry.crop && !degrees && !entry.mirror) {
+        context.drawImage(image, entry.x, entry.y, entry.width, entry.height);
+        return;
+    }
+
+    const { sx, sy, sw, sh } = getCropRect(image, entry.crop);
+
+    if (!degrees && !entry.mirror) {
+        context.drawImage(
+            image,
+            sx,
+            sy,
+            sw,
+            sh,
+            entry.x,
+            entry.y,
+            entry.width,
+            entry.height,
+        );
+        return;
+    }
+
+    const bounds = getRotatedBounds(sw, sh, degrees);
+    context.save();
+    // Canvas transforms reach the image in reverse call order: mirror,
+    // rotate, then fit the rotated bounds to the box.
+    context.translate(entry.x + entry.width / 2, entry.y + entry.height / 2);
+    context.scale(entry.width / bounds.width, entry.height / bounds.height);
+    context.rotate((degrees * Math.PI) / 180);
+    if (entry.mirror) {
+        context.scale(-1, 1);
+    }
+    context.drawImage(image, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
+    context.restore();
+}
+
+function getRotatedBounds(
+    width: number,
+    height: number,
+    degrees: number,
+): { width: number; height: number } {
+    const radians = (degrees * Math.PI) / 180;
+    const cos = Math.abs(Math.cos(radians));
+    const sin = Math.abs(Math.sin(radians));
+    return {
+        width: width * cos + height * sin,
+        height: width * sin + height * cos,
+    };
 }
 
 /**
@@ -252,17 +465,26 @@ export function getResolvedImageExportUrl(
         const region = resolved.imageApiRegion
             ? getRegionString(resolved.imageApiRegion)
             : undefined;
-        const hasSize = Boolean(options.width || options.height);
+        // Image API servers refuse a size beyond the region without `^`.
+        const width = capSize(options.width, resolved.resourceWidth);
+        const height = capSize(options.height, resolved.resourceHeight);
 
         return buildIiifImageRequestUrl(resolved.serviceId, {
             region,
-            size: hasSize ? undefined : 'max',
-            width: options.width,
-            height: options.height,
+            size: width || height ? undefined : 'max',
+            width,
+            height,
         });
     }
 
     return resolved.resourceId ?? null;
+}
+
+function capSize(
+    size: number | undefined,
+    limit: number | null | undefined,
+): number | undefined {
+    return size && limit ? Math.min(size, limit) : size;
 }
 
 /**

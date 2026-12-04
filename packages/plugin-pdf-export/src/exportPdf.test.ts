@@ -241,6 +241,7 @@ describe('exportCanvasRangeAsPdf', () => {
     beforeEach(() => {
         const page = createMockPage();
         mockPdfDoc = createMockPdfDoc(page);
+        vi.mocked(composeImages).mockClear();
         createObjectUrlSpy = vi
             .spyOn(URL, 'createObjectURL')
             .mockReturnValue('blob:mock-pdf');
@@ -292,6 +293,131 @@ describe('exportCanvasRangeAsPdf', () => {
         });
         expect(getCanvasAnnotations).not.toHaveBeenCalled();
         expect(getDrawnTexts(mockPdfDoc.page)).toContain('provider text');
+    });
+
+    it('gives the page the canvas aspect ratio at the embedded image width', async () => {
+        // The embedded image is 1000×500; the canvas is square.
+        await exportCanvasRangeAsPdf({
+            canvases: [
+                createCanvasWithImage(
+                    'canvas-1',
+                    { width: 3000, height: 3000 },
+                    { width: 1000, height: 500 },
+                ),
+            ],
+            startIndex: 0,
+            endIndex: 0,
+            targetWidth: 1000,
+            manifestId: 'https://example.org/manifest',
+            loadImageBlob: () => createImageBlob(),
+        });
+
+        expect(mockPdfDoc.addPage).toHaveBeenCalledWith([1000, 1000]);
+        expect(mockPdfDoc.page.drawImage).toHaveBeenCalledWith(
+            expect.anything(),
+            { x: 0, y: 0, width: 1000, height: 1000 },
+        );
+    });
+
+    it('never asks a single image service to upscale past the image', async () => {
+        const loadImageBlob = vi.fn(async () => createImageBlob());
+        await exportCanvasRangeAsPdf({
+            canvases: [
+                {
+                    id: 'small',
+                    width: 2000,
+                    height: 2000,
+                    items: annotationPages({
+                        body: {
+                            id: 'https://example.org/static/small.jpg',
+                            type: 'Image',
+                            width: 500,
+                            height: 500,
+                            service: {
+                                id: 'https://example.org/iiif/small',
+                                type: 'ImageService3',
+                            },
+                        },
+                    }),
+                },
+            ],
+            startIndex: 0,
+            endIndex: 0,
+            targetWidth: 1000,
+            manifestId: 'https://example.org/manifest',
+            loadImageBlob,
+        });
+
+        expect(loadImageBlob).toHaveBeenCalledWith(
+            expect.objectContaining({
+                imageUrl:
+                    'https://example.org/iiif/small/full/500,/0/default.jpg',
+            }),
+        );
+    });
+
+    it('places image-space overlays inside a lone image target box', async () => {
+        await exportCanvasRangeAsPdf({
+            canvases: [
+                {
+                    id: 'boxed',
+                    width: 1000,
+                    height: 500,
+                    items: annotationPages({
+                        target: 'boxed#xywh=500,0,500,250',
+                        body: {
+                            id: 'https://example.org/static/boxed.png',
+                            type: 'Image',
+                            format: 'image/png',
+                            width: 1000,
+                            height: 500,
+                        },
+                    }),
+                },
+            ],
+            startIndex: 0,
+            endIndex: 0,
+            targetWidth: 1000,
+            manifestId: 'https://example.org/manifest',
+            ocrPlacementMode: 'word-anchor',
+            ocrSizingMode: 'height-only',
+            getCanvasOcrOverlays: () => [
+                {
+                    text: 'boxed text',
+                    x: 100,
+                    y: 40,
+                    width: 200,
+                    height: 40,
+                    coordinateSpace: 'image',
+                },
+            ],
+            loadImageBlob: () => createImageBlob(),
+        });
+
+        // Half-scale into the box at canvas x=500: (550, 20, 100, 20).
+        expect(composeImages).toHaveBeenCalled();
+        expect(getLastDrawTextOptions(mockPdfDoc.page)).toEqual(
+            expect.objectContaining({ x: 550, y: 460, size: 25 }),
+        );
+    });
+
+    it('keeps a very tall page within the PDF page size limit', async () => {
+        await exportCanvasRangeAsPdf({
+            canvases: [
+                createCanvasWithImage(
+                    'canvas-1',
+                    { width: 1000, height: 20000 },
+                    { width: 1000, height: 20000 },
+                ),
+            ],
+            startIndex: 0,
+            endIndex: 0,
+            targetWidth: 1000,
+            manifestId: 'https://example.org/manifest',
+            loadImageBlob: () => createImageBlob(),
+        });
+
+        expect(mockPdfDoc.addPage).toHaveBeenCalledWith([720, 14400]);
     });
 
     it('treats an empty overlay array as handled and skips fallback', async () => {
@@ -839,10 +965,11 @@ describe('exportCanvasRangeAsPdf', () => {
 
         // Composited side by side onto a single page-sized raster.
         expect(composeImages).toHaveBeenCalledTimes(1);
-        const [entries, pageWidth, pageHeight] =
+        const [entries, pageWidth, pageHeight, format] =
             vi.mocked(composeImages).mock.calls[0];
         expect(pageWidth).toBe(800);
         expect(pageHeight).toBe(1000);
+        expect(format).toBe('image/jpeg');
         expect(entries).toEqual([
             expect.objectContaining({ x: 0, y: 0, width: 400, height: 1000 }),
             expect.objectContaining({
@@ -1258,6 +1385,67 @@ describe('level0 image sources', () => {
         expect(requested[0]).not.toContain('thumbs.example.net');
     });
 
+    it('fetches a level0 image wide enough for its client-side crop', async () => {
+        const requested: string[] = [];
+        vi.spyOn(globalThis, 'fetch').mockImplementation((async (
+            url: string,
+        ) => {
+            if (String(url).endsWith('/info.json')) {
+                return {
+                    ok: true,
+                    json: async () => ({
+                        '@context': 'http://iiif.io/api/image/3/context.json',
+                        id: 'https://images.example.org/iiif/level0-image',
+                        type: 'ImageService3',
+                        profile: 'level0',
+                        width: 4000,
+                        height: 3000,
+                        sizes: [
+                            { width: 1000, height: 750 },
+                            { width: 2000, height: 1500 },
+                            { width: 4000, height: 3000 },
+                        ],
+                    }),
+                } as Response;
+            }
+            requested.push(String(url));
+            return {
+                ok: true,
+                blob: async () => createImageBlob(),
+            } as Response;
+        }) as unknown as typeof fetch);
+        const canvas = createSignedLevel0Canvas();
+        const annotation = canvas.items[0].items[0] as any;
+        annotation.body = {
+            type: 'SpecificResource',
+            source: annotation.body,
+            selector: { type: 'ImageApiSelector', region: '2000,0,2000,3000' },
+        };
+        canvas.width = 2000;
+
+        await exportCanvasRangeAsPdf({
+            canvases: [canvas],
+            startIndex: 0,
+            endIndex: 0,
+            targetWidth: 1000,
+            manifestId: 'https://example.org/manifest',
+        });
+
+        // The right half fills a 1000px box, so the whole image is needed at 2000.
+        expect(requested).toEqual([
+            'https://images.example.org/iiif/level0-image/full/2000,/0/default.jpg',
+        ]);
+        const [[entry]] = vi.mocked(composeImages).mock.calls.at(-1)!;
+        expect(entry.crop).toEqual({
+            x: 2000,
+            y: 0,
+            width: 2000,
+            height: 3000,
+            sourceWidth: 4000,
+            sourceHeight: 3000,
+        });
+    });
+
     it('still hands a host-supplied loader the published resource URL', async () => {
         stubLevel0Service();
         const loadImageBlob = vi.fn(async () => createImageBlob());
@@ -1530,6 +1718,17 @@ describe('extractOcrTextOverlays', () => {
                 coordinateSpace: 'image',
             },
         ]);
+    });
+
+    it('keeps canvas-space overlays in canvas space', () => {
+        const [overlay] = extractOcrTextOverlays([
+            {
+                ...createOcrAnnotation('canvas text'),
+                __triiiceratopsCanvas: { id: 'https://example.org/canvas/1' },
+            },
+        ]);
+
+        expect(overlay.coordinateSpace).toBe('canvas');
     });
 
     it('supports target selectors and ignores non-supplementing annotations', () => {

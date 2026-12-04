@@ -27,21 +27,39 @@ export type NormalizedIiifTarget = {
     xywh: IiifTargetBounds | null;
 };
 
-export function parseIiifXywh(value: string): IiifTargetBounds | null {
+type TargetDimensions = { width: number; height: number };
+
+/**
+ * `percent:` bounds resolve only against `dimensions`, and are `null` without
+ * them.
+ */
+export function parseIiifXywh(
+    value: string,
+    dimensions?: TargetDimensions,
+): IiifTargetBounds | null {
     if (!value) return null;
 
     const match = value.match(
-        /xywh=(?:pixel:)?([\d.]+),([\d.]+),([\d.]+),([\d.]+)/,
+        /xywh=(pixel:|percent:)?([\d.]+),([\d.]+),([\d.]+),([\d.]+)/,
     );
     if (!match) {
         return null;
     }
 
+    const [x, y, w, h] = match.slice(2).map(Number);
+    if (match[1] !== 'percent:') {
+        return [x, y, w, h];
+    }
+    if (!dimensions) {
+        return null;
+    }
+
+    const { width, height } = dimensions;
     return [
-        Number(match[1]),
-        Number(match[2]),
-        Number(match[3]),
-        Number(match[4]),
+        (x / 100) * width,
+        (y / 100) * height,
+        (w / 100) * width,
+        (h / 100) * height,
     ];
 }
 
@@ -128,7 +146,10 @@ function normalizeIiifSelectors(selector: unknown): any[] {
     return [record];
 }
 
-function findSelectorXywh(selectors: any[]): IiifTargetBounds | null {
+function findSelectorXywh(
+    selectors: any[],
+    dimensions?: TargetDimensions,
+): IiifTargetBounds | null {
     const preferredSelector = selectors.find(
         (selector) =>
             selector?.type === 'FragmentSelector' &&
@@ -136,7 +157,7 @@ function findSelectorXywh(selectors: any[]): IiifTargetBounds | null {
             selector.value.includes('xywh='),
     );
     if (preferredSelector) {
-        return parseIiifXywh(preferredSelector.value);
+        return parseIiifXywh(preferredSelector.value, dimensions);
     }
 
     const fallbackSelector = selectors.find(
@@ -145,14 +166,19 @@ function findSelectorXywh(selectors: any[]): IiifTargetBounds | null {
             selector.value.includes('xywh='),
     );
 
-    return fallbackSelector ? parseIiifXywh(fallbackSelector.value) : null;
+    return fallbackSelector
+        ? parseIiifXywh(fallbackSelector.value, dimensions)
+        : null;
 }
 
-export function normalizeIiifTargets(target: unknown): NormalizedIiifTarget[] {
+export function normalizeIiifTargets(
+    target: unknown,
+    dimensions?: TargetDimensions,
+): NormalizedIiifTarget[] {
     if (!target) return [];
 
     if (Array.isArray(target)) {
-        return target.flatMap((item) => normalizeIiifTargets(item));
+        return target.flatMap((item) => normalizeIiifTargets(item, dimensions));
     }
 
     const targetId = extractIiifTargetId(target);
@@ -161,8 +187,8 @@ export function normalizeIiifTargets(target: unknown): NormalizedIiifTarget[] {
             ? normalizeIiifSelectors((target as Record<string, any>).selector)
             : [];
     const xywh =
-        findSelectorXywh(selectors) ||
-        (targetId ? parseIiifXywh(targetId) : null);
+        findSelectorXywh(selectors, dimensions) ||
+        (targetId ? parseIiifXywh(targetId, dimensions) : null);
 
     return [
         {
