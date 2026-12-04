@@ -295,8 +295,8 @@ describe('exportCanvasRangeAsPdf', () => {
         expect(getDrawnTexts(mockPdfDoc.page)).toContain('provider text');
     });
 
-    it('gives the page the canvas aspect ratio at the embedded image width', async () => {
-        // The embedded image is 1000×500; the canvas is square.
+    it('sizes the page from the declared canvas dimensions', async () => {
+        // The embedded image is 1000×500; the canvas is 3000×3000.
         await exportCanvasRangeAsPdf({
             canvases: [
                 createCanvasWithImage(
@@ -312,10 +312,10 @@ describe('exportCanvasRangeAsPdf', () => {
             loadImageBlob: () => createImageBlob(),
         });
 
-        expect(mockPdfDoc.addPage).toHaveBeenCalledWith([1000, 1000]);
+        expect(mockPdfDoc.addPage).toHaveBeenCalledWith([3000, 3000]);
         expect(mockPdfDoc.page.drawImage).toHaveBeenCalledWith(
             expect.anything(),
-            { x: 0, y: 0, width: 1000, height: 1000 },
+            { x: 0, y: 0, width: 3000, height: 3000 },
         );
     });
 

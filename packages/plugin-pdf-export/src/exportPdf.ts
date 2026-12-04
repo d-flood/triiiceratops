@@ -779,23 +779,28 @@ function normalizeOverlayToCanvasSpace({
     };
 }
 
-/**
- * The embedded image's width, at the canvas's aspect ratio. Canvas units are
- * unitless, so they never become points directly.
- */
+/** Uses the Canvas dimensions for PDF points, falling back to the raster size. */
 function getPageSize(
     image: { width: number; height: number },
     canvas: { width: number; height: number } | null,
 ): { width: number; height: number } {
-    const height = canvas
-        ? (image.width * canvas.height) / canvas.width
-        : image.height;
+    const dimensions =
+        canvas &&
+        canvas.width > 0 &&
+        canvas.height > 0 &&
+        Number.isFinite(canvas.width) &&
+        Number.isFinite(canvas.height)
+            ? canvas
+            : image;
     const fit = Math.min(
         1,
-        MAX_PDF_PAGE_SIZE / image.width,
-        MAX_PDF_PAGE_SIZE / height,
+        MAX_PDF_PAGE_SIZE / dimensions.width,
+        MAX_PDF_PAGE_SIZE / dimensions.height,
     );
-    return { width: image.width * fit, height: height * fit };
+    return {
+        width: dimensions.width * fit,
+        height: dimensions.height * fit,
+    };
 }
 
 async function convertBlobToPng(blob: Blob): Promise<Uint8Array> {
