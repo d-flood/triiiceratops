@@ -31,6 +31,7 @@ import {
 
 // Acrobat's page size limit, in points.
 const MAX_PDF_PAGE_SIZE = 14_400;
+const CANVAS_PPI = 300;
 
 /**
  * Progress + error strings `exportCanvasRangeAsPdf` emits. In core this logic
@@ -779,7 +780,7 @@ function normalizeOverlayToCanvasSpace({
     };
 }
 
-/** Uses the Canvas dimensions for PDF points, falling back to the raster size. */
+/** Sizes the page from the Canvas at CANVAS_PPI, falling back to the raster size. */
 function getPageSize(
     image: { width: number; height: number },
     canvas: { width: number; height: number } | null,
@@ -790,7 +791,11 @@ function getPageSize(
         canvas.height > 0 &&
         Number.isFinite(canvas.width) &&
         Number.isFinite(canvas.height)
-            ? canvas
+            ? {
+                  // PDF points are 1/72 inch.
+                  width: (canvas.width * 72) / CANVAS_PPI,
+                  height: (canvas.height * 72) / CANVAS_PPI,
+              }
             : image;
     const fit = Math.min(
         1,
