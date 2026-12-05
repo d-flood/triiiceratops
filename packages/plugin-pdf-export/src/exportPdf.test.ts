@@ -312,10 +312,10 @@ describe('exportCanvasRangeAsPdf', () => {
             loadImageBlob: () => createImageBlob(),
         });
 
-        expect(mockPdfDoc.addPage).toHaveBeenCalledWith([3000, 3000]);
+        expect(mockPdfDoc.addPage).toHaveBeenCalledWith([720, 720]);
         expect(mockPdfDoc.page.drawImage).toHaveBeenCalledWith(
             expect.anything(),
-            { x: 0, y: 0, width: 3000, height: 3000 },
+            { x: 0, y: 0, width: 720, height: 720 },
         );
     });
 
@@ -406,8 +406,8 @@ describe('exportCanvasRangeAsPdf', () => {
             canvases: [
                 createCanvasWithImage(
                     'canvas-1',
-                    { width: 1000, height: 20000 },
-                    { width: 1000, height: 20000 },
+                    { width: 1000, height: 80000 },
+                    { width: 1000, height: 80000 },
                 ),
             ],
             startIndex: 0,
@@ -417,7 +417,7 @@ describe('exportCanvasRangeAsPdf', () => {
             loadImageBlob: () => createImageBlob(),
         });
 
-        expect(mockPdfDoc.addPage).toHaveBeenCalledWith([720, 14400]);
+        expect(mockPdfDoc.addPage).toHaveBeenCalledWith([180, 14400]);
     });
 
     it('treats an empty overlay array as handled and skips fallback', async () => {
@@ -969,6 +969,7 @@ describe('exportCanvasRangeAsPdf', () => {
             vi.mocked(composeImages).mock.calls[0];
         expect(pageWidth).toBe(800);
         expect(pageHeight).toBe(1000);
+        expect(mockPdfDoc.addPage).toHaveBeenCalledWith([192, 240]);
         expect(format).toBe('image/jpeg');
         expect(entries).toEqual([
             expect.objectContaining({ x: 0, y: 0, width: 400, height: 1000 }),
