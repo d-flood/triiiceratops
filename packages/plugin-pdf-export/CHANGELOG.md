@@ -1,5 +1,12 @@
 # @triiiceratops/plugin-pdf-export
 
+## 1.1.4
+
+### Patch Changes
+
+- c3cb1ed: PDF pages are sized from their declared canvas dimensions at 300 ppi instead of from the fetched image, so page sizes stay consistent across devices and between pages.
+    - triiiceratops@1.6.0
+
 ## 1.1.3
 
 ### Patch Changes
