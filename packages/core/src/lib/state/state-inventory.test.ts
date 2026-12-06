@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tick } from 'svelte';
-import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+import { TrackedMap, TrackedSet } from '../reactive';
 
 import { ViewerState } from './viewer.svelte';
 import { manifestsState } from './manifests.svelte';
@@ -133,7 +133,7 @@ const DERIVED_READS = new Set([
     'showToggle',
     'showZoomControls',
     // TS-private; a getter at runtime only because `private` is erased.
-    'zoomPerClick',
+    // (zoomPerClick is now #private)
 ]);
 
 describe('ViewerState state inventory', () => {
@@ -265,8 +265,8 @@ describe('ViewerState state inventory', () => {
             const value = (state as unknown as Record<string, unknown>)[member];
 
             expect(
-                value instanceof SvelteSet || value instanceof SvelteMap,
-                `"${member}" must hold a SvelteSet/SvelteMap (see REACTIVE_COLLECTION_MEMBERS)`,
+                value instanceof TrackedSet || value instanceof TrackedMap,
+                `"${member}" must hold a TrackedSet/TrackedMap (see REACTIVE_COLLECTION_MEMBERS)`,
             ).toBe(true);
         }
     });
@@ -358,7 +358,7 @@ function registerChrome(
  */
 function readValue(state: ViewerState, member: string): unknown {
     const value = (state as unknown as Record<string, unknown>)[member];
-    if (value instanceof SvelteSet || value instanceof SvelteMap) {
+    if (value instanceof TrackedSet || value instanceof TrackedMap) {
         return value.size;
     }
     return value;

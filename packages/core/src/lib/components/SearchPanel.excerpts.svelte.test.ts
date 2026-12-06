@@ -1,7 +1,7 @@
-import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import SearchPanelTestHost from './SearchPanelTestHost.svelte';
+import { SearchPanel } from '../views/SearchPanel';
+import { mountTestView } from '../test/utils/mountTestView';
 import { manifestsState } from '../state/manifests.svelte';
 import { ViewerState } from '../state/viewer.svelte';
 import { manifestV2WithSearch } from '../test/fixtures/manifests';
@@ -32,22 +32,20 @@ async function mountPanelWithHits(hits: any[]) {
     await viewerState.search('term');
     viewerState.showSearchPanel = true;
 
-    const mounted = mount(SearchPanelTestHost, {
-        target: document.body,
-        props: { viewerState },
-    });
-    flushSync();
+    const mounted = mountTestView(document.body, viewerState, () =>
+        SearchPanel(),
+    );
 
     return { mounted, manifestId };
 }
 
 describe('SearchPanel excerpts', () => {
-    let mounted: ReturnType<typeof mount> | null = null;
+    let mounted: (() => void) | null = null;
     let manifestId: string | null = null;
 
     afterEach(async () => {
         if (mounted) {
-            await unmount(mounted);
+            mounted();
             mounted = null;
         }
         if (manifestId) {

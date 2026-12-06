@@ -1,7 +1,7 @@
-import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import ToolbarTestHost from './ToolbarTestHost.svelte';
+import { Toolbar } from '../views/Toolbar';
+import { flushSync, mountTestView } from '../test/utils/mountTestView';
 import { manifestsState } from '../state/manifests.svelte';
 import { ViewerState } from '../state/viewer.svelte';
 import type { ViewerConfig } from '../types/config';
@@ -13,7 +13,7 @@ import type { ViewerConfig } from '../types/config';
  */
 
 let manifestCounter = 0;
-let mounted: ReturnType<typeof mount> | null = null;
+let mounted: (() => void) | null = null;
 const loadedManifests: string[] = [];
 
 function makeCanvas(manifestId: string) {
@@ -73,11 +73,7 @@ async function mountToolbar(
     viewerState.config = config;
     viewerState.toolbarOpen = true;
 
-    mounted = mount(ToolbarTestHost, {
-        target: document.body,
-        props: { viewerState },
-    });
-    flushSync();
+    mounted = mountTestView(document.body, viewerState, () => Toolbar());
 
     return viewerState;
 }
@@ -99,7 +95,7 @@ function localeItems(): HTMLButtonElement[] {
 
 afterEach(async () => {
     if (mounted) {
-        await unmount(mounted);
+        mounted();
         mounted = null;
     }
     document.body.innerHTML = '';

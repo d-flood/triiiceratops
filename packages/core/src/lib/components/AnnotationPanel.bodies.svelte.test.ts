@@ -1,7 +1,7 @@
-import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import AnnotationPanelTestHost from './AnnotationPanelTestHost.svelte';
+import { AnnotationPanel } from '../views/AnnotationPanel';
+import { mountTestView } from '../test/utils/mountTestView';
 import { manifestsState } from '../state/manifests.svelte';
 import { ViewerState } from '../state/viewer.svelte';
 import { manifestV2WithSearch } from '../test/fixtures/manifests';
@@ -37,22 +37,20 @@ async function mountPanelWithAnnotation(annotation: any) {
         { id: 'http://example.org/anno/1', ...annotation },
     ]);
 
-    const mounted = mount(AnnotationPanelTestHost, {
-        target: document.body,
-        props: { viewerState },
-    });
-    flushSync();
+    const mounted = mountTestView(document.body, viewerState, () =>
+        AnnotationPanel(),
+    );
 
     return { mounted, manifestId };
 }
 
 describe('AnnotationPanel bodies', () => {
-    let mounted: ReturnType<typeof mount> | null = null;
+    let mounted: (() => void) | null = null;
     let manifestId: string | null = null;
 
     afterEach(async () => {
         if (mounted) {
-            await unmount(mounted);
+            mounted();
             mounted = null;
         }
         if (manifestId) {

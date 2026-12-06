@@ -224,9 +224,11 @@ export function createStaticImages(options: StaticImagesOptions): StaticImages {
         has: (key) => key in images,
 
         clear() {
-            for (const key of Object.keys(urls)) release(key);
-            for (const key of Object.keys(urls)) delete urls[key];
-            for (const key of Object.keys(owners)) delete owners[key];
+            for (const key of Object.keys(urls)) {
+                release(key);
+                delete urls[key];
+                delete owners[key];
+            }
         },
     };
 }

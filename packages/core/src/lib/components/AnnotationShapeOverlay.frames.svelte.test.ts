@@ -8,8 +8,13 @@
  * each half was asked.
  */
 
-import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    flushSync,
+    mount,
+    unmount,
+} from '../test/utils/annotationShapeTestHost';
+import { reactiveProps } from '../test/utils/mountTestView';
 
 const counts = vi.hoisted(() => ({ prepare: 0, place: 0 }));
 
@@ -33,7 +38,7 @@ vi.mock('../utils/annotationShapes', async (importOriginal) => {
     };
 });
 
-import AnnotationShapeOverlayTestHost from './AnnotationShapeOverlayTestHost.svelte';
+const AnnotationShapeOverlayTestHost = null;
 
 /**
  * One rectangle targeting the IMAGE resource, so preparation has a real
@@ -147,7 +152,7 @@ describe('AnnotationShapeOverlay — frame cadence', () => {
     });
 
     it('prepares again, with new text, when the annotation body changes', () => {
-        const props = $state({
+        const props = reactiveProps({
             annotations: [rectangle()],
             canvases: [CANVAS],
             editorOpen: true,
@@ -186,7 +191,7 @@ describe('AnnotationShapeOverlay — frame cadence', () => {
             },
             target: 'https://example.org/image.jpg#xywh=20,40,60,80',
         };
-        const props = $state({
+        const props = reactiveProps({
             annotations: [bilingual],
             canvases: [CANVAS],
             editorOpen: true,
@@ -277,7 +282,7 @@ describe('AnnotationShapeOverlay — frame cadence', () => {
     });
 
     it('re-derives the shapes when the annotation geometry changes', () => {
-        const props = $state({
+        const props = reactiveProps({
             annotations: [rectangle()],
             canvases: [CANVAS],
         });

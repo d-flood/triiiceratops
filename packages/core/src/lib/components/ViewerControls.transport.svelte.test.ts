@@ -11,10 +11,10 @@
  * nothing.
  */
 
-import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import ViewerControlsTestHost from './ViewerControlsTestHost.svelte';
+import { ViewerControls } from '../views/ViewerControls';
+import { flushSync, mountTestView } from '../test/utils/mountTestView';
 import { ViewerState } from '../state/viewer.svelte';
 import type {
     TransportChromeLabels,
@@ -79,7 +79,7 @@ const port = {
 const testId = (id: string) => document.querySelector(`[data-testid="${id}"]`);
 
 describe('ViewerControls transport chrome', () => {
-    let mounted: ReturnType<typeof mount> | null = null;
+    let mounted: (() => void) | null = null;
     let state: ViewerState;
 
     beforeEach(() => {
@@ -98,7 +98,7 @@ describe('ViewerControls transport chrome', () => {
 
     afterEach(async () => {
         if (mounted) {
-            await unmount(mounted);
+            mounted();
             mounted = null;
         }
         document.body.innerHTML = '';
@@ -172,11 +172,7 @@ describe('ViewerControls transport chrome', () => {
     }
 
     function render() {
-        mounted = mount(ViewerControlsTestHost, {
-            target: document.body,
-            props: { viewerState: state },
-        });
-        flushSync();
+        mounted = mountTestView(document.body, state, () => ViewerControls());
     }
 
     it('renders no playback controls when no chrome is registered', () => {
@@ -249,7 +245,7 @@ describe('ViewerControls transport chrome', () => {
         volume.dispatchEvent(new Event('input', { bubbles: true }));
         expect(port.setVolume).toHaveBeenCalledWith(0.3);
 
-        await unmount(mounted!);
+        mounted!();
         mounted = null;
         document.body.innerHTML = '';
         state = new ViewerState();
@@ -589,7 +585,7 @@ describe('ViewerControls transport chrome', () => {
                 'place-bottom',
             );
 
-            unmount(mounted!);
+            mounted!();
             mounted = null;
             state.config = { ...state.config, nav: { edge: 'bottom' } };
             claim(makeView({ transcript: true }));

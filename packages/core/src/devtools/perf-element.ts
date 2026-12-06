@@ -1,6 +1,6 @@
 // Performance-only custom-element entry. This is built outside dist so the
 // renderer counters used by the harness cannot enter the shipped package.
-import { ViewerElement } from '../lib/components/viewerElement.svelte';
+import { ViewerElement } from '../lib/views/ViewerElement';
 import {
     installBrowserRuntime,
     VIEWER_ELEMENT_TAG,

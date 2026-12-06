@@ -19,10 +19,11 @@ export function classifyModule(repoRoot: string, moduleId: string) {
     }
     if (id.startsWith('packages/ui/src/')) return { id, slice: 'components' };
     const core =
-        /^packages\/core\/src\/lib\/(components|renderer|utils|state)\//.exec(
+        /^packages\/core\/src\/lib\/(components|views|renderer|utils|state)\//.exec(
             id,
         );
-    return { id, slice: core?.[1] ?? 'other' };
+    const slice = core?.[1] === 'views' ? 'components' : (core?.[1] ?? 'other');
+    return { id, slice };
 }
 
 export function sizeAttribution(

@@ -75,13 +75,18 @@ const problems = [];
 
 /* ------------------------------------------------------------------ sources */
 
-function collectSvelteFiles(dir) {
+function collectSourceFiles(dir) {
     const found = [];
     for (const entry of readdirSync(dir)) {
         const full = path.join(dir, entry);
         if (statSync(full).isDirectory()) {
-            found.push(...collectSvelteFiles(full));
-        } else if (entry.endsWith('.svelte')) {
+            found.push(...collectSourceFiles(full));
+        } else if (
+            entry.endsWith('.svelte') ||
+            (entry.endsWith('.ts') &&
+                !entry.endsWith('.test.ts') &&
+                full.includes(`${path.sep}views${path.sep}`))
+        ) {
             found.push(full);
         }
     }
@@ -111,7 +116,7 @@ for (const root of ROOTS) {
         problems.push(`source root ${rel(root)} does not exist.`);
         continue;
     }
-    for (const file of collectSvelteFiles(root)) {
+    for (const file of collectSourceFiles(root)) {
         sources.push({
             file,
             text: stripComments(readFileSync(file, 'utf8')),
@@ -234,7 +239,97 @@ function literalNamesIn(text) {
 
 let usages = 0;
 
+/** Read the balanced argument text of `icon(...)` calls in a TS view file. */
+function iconCalls(text) {
+    const calls = [];
+    const re = /(?<![.\w$])icon\s*\(/g;
+    for (const match of text.matchAll(re)) {
+        let i = match.index + match[0].length;
+        let depth = 1;
+        let quote = null;
+        const start = i;
+        for (; i < text.length && depth > 0; i++) {
+            const ch = text[i];
+            if (quote) {
+                if (ch === '\\') {
+                    i++;
+                    continue;
+                }
+                if (ch === quote) quote = null;
+                continue;
+            }
+            if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+            else if (ch === '(') depth++;
+            else if (ch === ')') depth--;
+        }
+        if (depth === 0) {
+            calls.push(text.slice(start, i - 1));
+        }
+    }
+    return calls;
+}
+
+/** Split the first two top-level comma-separated args of `icon(nameArg, optsArg)`. */
+function splitFirstArg(argsText) {
+    let depth = 0;
+    let quote = null;
+    for (let i = 0; i < argsText.length; i++) {
+        const ch = argsText[i];
+        if (quote) {
+            if (ch === '\\') {
+                i++;
+                continue;
+            }
+            if (ch === quote) quote = null;
+            continue;
+        }
+        if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+        else if (ch === '(' || ch === '{' || ch === '[') depth++;
+        else if (ch === ')' || ch === '}' || ch === ']') depth--;
+        else if (ch === ',' && depth === 0) {
+            return [argsText.slice(0, i).trim(), argsText.slice(i + 1).trim()];
+        }
+    }
+    return [argsText.trim(), ''];
+}
+
 for (const { file, text } of sources) {
+    const where = rel(file);
+    if (file.endsWith('.ts')) {
+        for (const argsText of iconCalls(text)) {
+            usages++;
+            const [nameArg, optsArg] = splitFirstArg(argsText);
+            const weightMatch = optsArg.match(
+                /\bweight\s*:\s*(?:'([^']*)'|"([^"]*)")/,
+            );
+            const weight = weightMatch
+                ? (weightMatch[1] ?? weightMatch[2])
+                : 'regular';
+            if (!ICON_WEIGHTS.includes(weight)) {
+                problems.push(
+                    `${where}: icon(..., { weight: '${weight}' }) is not one of ${ICON_WEIGHTS.join(', ')}.`,
+                );
+                continue;
+            }
+            const litName = nameArg.match(/^'([A-Za-z]+)'$|^"([A-Za-z]+)"$/);
+            let names;
+            if (litName) {
+                names = [litName[1] ?? litName[2]];
+            } else if (
+                file.endsWith(`${path.sep}PanelStack.ts`) &&
+                /\bname\b|\biconName\b/.test(nameArg)
+            ) {
+                names = [...descriptorNames];
+            } else {
+                names = [...literalNamesIn(text)];
+            }
+            for (const name of names) {
+                require_(name, weight, where);
+            }
+        }
+        continue;
+    }
+
     const tags = iconTags(text);
     if (tags === null) {
         problems.push(

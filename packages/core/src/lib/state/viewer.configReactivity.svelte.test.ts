@@ -1,6 +1,6 @@
-import { tick } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { effect, effectRoot } from '../reactive';
 import { ViewerState } from './viewer.svelte';
 
 /**
@@ -22,13 +22,15 @@ afterEach(() => {
 });
 
 /** Count the runs of an effect that reads exactly one getter. */
+const tick = () => Promise.resolve();
+
 function countReads<T>(read: () => T) {
     let runs = 0;
     let last: T | undefined;
 
     roots.push(
-        $effect.root(() => {
-            $effect(() => {
+        effectRoot(() => {
+            effect(() => {
                 last = read();
                 runs += 1;
             });

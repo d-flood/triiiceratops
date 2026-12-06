@@ -1,3 +1,4 @@
+/* eslint-disable svelte/prefer-svelte-reactivity */
 /**
  * The first-party Canvas2D renderer's host: the DOM half of the
  * planner/painter split. Owns the canvas element, viewport, and pointer input;
@@ -7,7 +8,7 @@
 import { logger } from '../logging/logger';
 import { getCanvasId } from '../utils/iiifIds';
 import { isPositiveFinite } from '../utils/numbers';
-import { untrack } from 'svelte';
+import { computed, signal, untrack } from '../reactive';
 
 import { installRendererDevtools } from './rendererDevtools';
 
@@ -46,6 +47,7 @@ import {
     canvasScaleFactor,
     createPlacementLookup,
     fitTargetBounds,
+    intersects,
     navigationTargetBounds,
     nearestRect,
     reflowShift,
@@ -258,24 +260,13 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
             if (canvasErrors[canvasId]) delete canvasErrors[canvasId];
         },
         onChanged: () => {
-            loadedGeneration += 1;
+            loadedGeneration.set(loadedGeneration.peek() + 1);
         },
     });
 
-    /** Bumped when a decoded image or tile arrives, to re-run the paint effect. */
-    let loadedGeneration = $state(0);
+    const loadedGeneration = signal(0);
 
-    /**
-     * `ViewerConfig.renderer`'s numeric knobs, validated once per config change.
-     *
-     * Every member is optional, and a config carrying `undefined`, `null`, or a
-     * stray `NaN` from a JSON round-trip must take core's default rather than
-     * poison the planner with a threshold nothing compares true against. The
-     * check belongs at this edge and nowhere else: the frame loop, the input
-     * handlers and `applyByteBudget` all read numbers that are already known
-     * good, instead of each re-deciding whether the same value is usable.
-     */
-    const knobs = $derived.by(() => {
+    const knobs = computed(() => {
         const config = viewerState.config?.renderer;
         // Overrides only, so a knob nobody set leaves core's default — and so
         // `maxDecodedPixels`, which is not a knob, can never be reached at all.
@@ -340,7 +331,10 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
      * Deliberately not `$state`: read by the frame loop, never by the reactive
      * graph.
      */
-    let budgets: PlannerBudgets = { ...DEFAULT_BUDGETS, ...knobs.budgets };
+    let budgets: PlannerBudgets = {
+        ...DEFAULT_BUDGETS,
+        ...knobs.peek().budgets,
+    };
     let skipCoveredTiles = true;
 
     /**
@@ -382,7 +376,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         // would put a null check on every call site for one number.
         byteBudget: budgets.byteBudget,
         onChange: () => {
-            loadedGeneration += 1;
+            loadedGeneration.set(loadedGeneration.peek() + 1);
         },
     });
 
@@ -416,10 +410,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
      * this holds nothing it decided.
      */
     let limitsMemo: {
-        canvases: PlannerCanvas[];
-        mode: ReturnType<typeof worldInput>['mode'];
-        direction: ReturnType<typeof worldInput>['direction'];
-        preserveCanvasScale: boolean;
+        signals: ReturnType<typeof layoutSignals.get>;
         budgets: PlannerBudgets;
         surfaceAspect: number | undefined;
         metadataRevision: number;
@@ -444,74 +435,23 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
      * changes at the rate canvases fail — a handful of times per session, never
      * per frame — so reactivity costs nothing here.
      */
-    const canvasErrors: Record<string, CanvasErrorKind> = $state({});
+    const canvasErrors: Record<string, CanvasErrorKind> = {};
 
-    /**
-     * The placeholders to draw, in surface-local CSS pixels — recomputed from the
-     * frame loop, and empty in the overwhelmingly common case of an image
-     * manifest with nothing failed.
-     *
-     * ONE list for all three kinds, in layout order, because that is what the
-     * reader meets: a run of boxes among the working pages, in reading order.
-     * The kinds do not overlap and cannot — an **unsupported presentation**
-     * issues no request, so it can never acquire an error — so a canvas appears
-     * here at most once and the DOM layer needs no precedence rule.
-     *
-     * Held separately from {@link canvasErrors} because a placeholder's POSITION
-     * is a function of the viewport, which is deliberately not reactive: it moves
-     * every frame of a pan, and driving the reactive graph from the viewport is
-     * the cost the frame loop exists to avoid. So the frame loop pushes the
-     * answer in, and only when it has changed.
-     */
-    let placeholders: CanvasPlaceholder[] = $state.raw([]);
+    const placeholders = signal<CanvasPlaceholder[]>([]);
 
-    /**
-     * What a placeholder says, in the reader's language.
-     *
-     * The auth/load distinction survives to the reader: knowing whether logging
-     * in would help is the difference between a useful error and a shrug (user
-     * story 27). `unsupported` is the third message and not a failure at all.
-     */
     function placeholderLabel(kind: CanvasPlaceholderKind): string {
         if (kind === 'auth') return m.canvas_error_auth();
         if (kind === 'load') return m.canvas_error_load();
         return m.canvas_unsupported();
     }
 
-    // A boolean, so navigation does not rebuild continuous mode's descriptors.
-    const hasCanvas = $derived(!!viewerState.canvasId);
+    const hasCanvas = computed(() => !!viewerState.canvasId);
 
-    /**
-     * The canvases this renderer is showing, in **canvas space**.
-     *
-     * **Continuous mode is the whole manifest**, all 800 folios of it. That is
-     * not a fetch storm: laying a canvas out is arithmetic over manifest
-     * dimensions and costs nothing, while FETCHING for it is gated by the planner's
-     * residency window, which keeps every canvas the viewport is nowhere near
-     * in the box tier. The world has to be positioned in full either way —
-     * scrolling to folio 400 is a coordinate, and its coordinate is the sum of
-     * the 399 canvases before it.
-     *
-     * In every other mode which canvases those are is `getVisibleCanvasEntries`'
-     * decision, not this component's — the same function the choice controls,
-     * the search-result offsets, and the export path all ask, so the
-     * renderer can never disagree with the rest of the viewer about what a
-     * spread is. In paged mode that is the facing-page group; otherwise it is
-     * the current canvas alone.
-     */
-    const plannerCanvases: PlannerCanvas[] = $derived.by(() => {
-        if (!viewerState.manifestId || !hasCanvas) return [];
+    const plannerCanvases = computed((): PlannerCanvas[] => {
+        if (!viewerState.manifestId || !hasCanvas.get()) return [];
 
         if (viewerState.viewingMode === 'continuous') {
             const canvases = viewerState.canvases;
-            // Track exactly ONE signal per canvas — the Choice selected on
-            // it — beside the list itself. The walk is untracked so nothing
-            // it calls can subscribe per folio.
-            // A plain Map, not a SvelteMap: it is built and consumed inside
-            // this one derivation and is unreachable afterwards, so there is
-            // nothing for reactivity to notify. A SvelteMap here would create a
-            // signal per folio for no reader at all.
-            // eslint-disable-next-line svelte/prefer-svelte-reactivity
             const choices = new Map<string, string | undefined>();
             for (const canvas of canvases) {
                 const canvasId = getCanvasId(canvas);
@@ -531,11 +471,6 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         }
 
         const visible = getVisibleCanvasEntries({
-            // `viewerState.canvases`, not `getCanvases(manifestId)`: the
-            // former honours the selected sequence and the latter always reads
-            // sequence 0, and `currentCanvasIndex` is an index into the former.
-            // Mixing them would index a v2 multi-sequence manifest's second
-            // sequence with a position from its first.
             canvases: viewerState.canvases,
             currentCanvasId: viewerState.canvasId,
             currentCanvasIndex: viewerState.currentCanvasIndex,
@@ -550,39 +485,19 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         );
     });
 
-    /**
-     * canvasId → its resolved companions, for the **claimed** canvases that
-     * have any.
-     *
-     * Beside {@link plannerCanvases} rather than inside it, and that separation
-     * is the point: the descriptor derivation above stays claim-free and
-     * phase-free, so a claim arriving does not re-plan every canvas in an
-     * 800-folio manifest. This one reads the claim set and
-     * **not** the phase, so pressing play selects between values already in hand
-     * instead of rebuilding them.
-     *
-     * Empty for every manifest with no claimed canvas, which is all of them
-     * until an AV plugin is registered.
-     */
-    // Plain `Map`s throughout, like `canvasesById` below and for its reason.
-    const companionsByCanvasId: Map<string, CompanionCanvases> = $derived.by(
-        () => {
-            // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    const companionsByCanvasId = computed(
+        (): Map<string, CompanionCanvases> => {
             const companions = new Map<string, CompanionCanvases>();
-            if (plannerCanvases.length === 0) return companions;
-            // The claim COUNT next, and it is the whole cost on an image
-            // manifest: asking `isCanvasClaimed` per canvas would subscribe to
-            // a signal per folio for an answer that is `false` 800 times.
+            const list = plannerCanvases.get();
+            if (list.length === 0) return companions;
             if (viewerState.claimedCanvases.size === 0) return companions;
 
-            const claimed = plannerCanvases.filter((canvas) =>
+            const claimed = list.filter((canvas) =>
                 viewerState.isCanvasClaimed(canvas.id),
             );
             if (claimed.length === 0) return companions;
 
-            // Untracked for `plannerCanvases`' reason.
             return untrack(() => {
-                // eslint-disable-next-line svelte/prefer-svelte-reactivity
                 const rawById = new Map<string, unknown>();
                 for (const canvas of viewerState.canvases) {
                     const canvasId = getCanvasId(canvas);
@@ -602,109 +517,52 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         },
     );
 
-    /**
-     * The canvases as they are painted — {@link plannerCanvases} with each
-     * claimed canvas's companion selected by its **companion phase**.
-     *
-     * A canvas whose claimant has set no phase at all is passed through
-     * untouched, so the claim on its own still changes nothing about what core
-     * renders.
-     */
-    const paintedCanvases: PlannerCanvas[] = $derived(
-        companionsByCanvasId.size === 0
-            ? plannerCanvases
-            : plannerCanvases.map((canvas) => {
-                  const companions = companionsByCanvasId.get(canvas.id);
+    const paintedCanvases = computed((): PlannerCanvas[] => {
+        const list = plannerCanvases.get();
+        const companionsMap = companionsByCanvasId.get();
+        return companionsMap.size === 0
+            ? list
+            : list.map((canvas) => {
+                  const companions = companionsMap.get(canvas.id);
                   if (!companions) return canvas;
                   const phase = viewerState.companionPhaseFor(canvas.id);
                   return phase === undefined
                       ? canvas
                       : withCompanion(canvas, companions, phase);
-              }),
-    );
+              });
+    });
 
-    /**
-     * The change signal the host's refit effect watches: every painted canvas's
-     * id and rect, joined.
-     *
-     * Deliberately a key over the geometry rather than the painted list itself.
-     * A refit overwrites the reader's centre and scale, and `paintedCanvases`
-     * reallocates whenever a claim or a companion phase arrives — while the
-     * rect is identical across every phase of the same canvas by construction.
-     * Keying on the array would throw the page back to a fit on every play and
-     * pause and would move a canvas the moment a plugin claimed it.
-     */
-    const paintedGeometry: string = $derived(
+    const paintedGeometry = computed((): string =>
         paintedCanvases
+            .get()
             .map((canvas) => `${canvas.id}:${canvas.width}×${canvas.height}`)
             .join('|'),
     );
 
-    /**
-     * The same canvases, by id.
-     *
-     * Built once per change rather than searched per lookup: on an 800-folio
-     * manifest a linear `find` per metadata request is 2400 comparisons a
-     * frame, for an answer that changes only when the manifest does.
-     */
-    // A plain `Map`, not a `SvelteMap`: this is a `$derived` value, rebuilt
-    // whole whenever `plannerCanvases` changes and never mutated in place, so a
-    // reactive collection would add per-entry signals nothing reads.
-    const canvasesById: Map<string, PlannerCanvas> = $derived(
-        // eslint-disable-next-line svelte/prefer-svelte-reactivity
-        new Map(paintedCanvases.map((canvas) => [canvas.id, canvas])),
+    const canvasesById = computed(
+        (): Map<string, PlannerCanvas> =>
+            new Map(paintedCanvases.get().map((canvas) => [canvas.id, canvas])),
     );
 
-    /**
-     * The canvases getting the **unsupported presentation**, by id — the ones
-     * with no image on them and no plugin claiming them.
-     *
-     * A manifest fact plus a claim, not a frame one: it is settled when the
-     * descriptors are built or a claim comes and goes, so the frame loop only
-     * has to ask where those canvases are this frame. Empty for every image
-     * manifest, which is what keeps the check on the frame path free.
-     */
-    const unsupportedCanvasIds: Set<string> = $derived(
-        unsupportedPresentationIds(plannerCanvases, (canvasId) =>
-            viewerState.isCanvasClaimed(canvasId),
-        ),
+    const unsupportedCanvasIds = computed(
+        (): Set<string> =>
+            unsupportedPresentationIds(plannerCanvases.get(), (canvasId) =>
+                viewerState.isCanvasClaimed(canvasId),
+            ),
     );
 
-    /**
-     * The tier map of the last plan built — a counter, not held scene state.
-     *
-     * A scene plan is a value produced and discarded each frame; this keeps the
-     * one record the residency counters report from, at no cost, because it is
-     * the very object the plan already allocated. "Only the canvases near the
-     * viewport hold anything" is a claim about NAMES on a long manifest, and a
-     * count cannot carry it.
-     */
     let lastTiers: Record<string, ResidencyTier> = {};
 
-    /**
-     * The reactive inputs to layout, read as ONE signal.
-     *
-     * `viewportLimits()` runs for every coordinate-helper call, and a frame
-     * projecting annotation shapes makes hundreds of those; four signal reads
-     * and an object per call is the per-point cost this collapses into one read
-     * of a value that is stable until one of them changes.
-     */
-    const layoutSignals = $derived({
-        canvases: paintedCanvases,
+    const layoutSignals = computed(() => ({
+        canvases: paintedCanvases.get(),
         mode: viewerState.viewingMode,
         direction: viewerState.viewingDirection,
         preserveCanvasScale: viewerState.preserveCanvasScale,
-    });
+    }));
 
-    /**
-     * Everything that decides where the canvases are — shared verbatim by the
-     * full plan and by the cheap per-sample clamp, so the world the pan
-     * constraint is measured against cannot diverge from the world that is
-     * painted.
-     */
     function worldInput() {
         return {
-            ...layoutSignals,
+            ...layoutSignals.get(),
             gapFraction: MULTI_CANVAS_GAP_FRACTION,
             knownMetadata,
             budgets,
@@ -779,7 +637,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
      * A plain Set, deliberately not a `SvelteSet`: it is read from the frame
      * loop, never by the reactive graph.
      */
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+
     const reportedThumbnailFailures = new Set<string>();
 
     /**
@@ -807,7 +665,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
      * A plain Set, deliberately not a `SvelteSet`: read from the frame loop,
      * never by the reactive graph.
      */
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+
     const reportedCompanionWarnings = new Set<string>();
 
     /**
@@ -822,7 +680,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
      * distribution is quiet by default.
      */
     function reportCompanionWarnings(): void {
-        for (const [canvasId, companions] of companionsByCanvasId) {
+        for (const [canvasId, companions] of companionsByCanvasId.get()) {
             if (companions.warnings.length === 0) continue;
             if (reportedCompanionWarnings.has(canvasId)) continue;
             reportedCompanionWarnings.add(canvasId);
@@ -857,7 +715,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
      */
     function requestMetadata(canvasIds: string[]): void {
         for (const canvasId of canvasIds) {
-            const canvas = canvasesById.get(canvasId);
+            const canvas = canvasesById.get().get(canvasId);
             if (!canvas) continue;
 
             // Placement boxes are handed on as what the MANIFEST says these
@@ -989,8 +847,24 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
             metadataRevision += 1;
             compensateForReflow(beforeReflow);
             // Tiles can only be planned now that the pyramid is knowable.
-            loadedGeneration += 1;
+            loadedGeneration.set(loadedGeneration.peek() + 1);
+            prefetch();
         });
+    }
+
+    let prefetchedThisFrame = false;
+
+    /**
+     * Issue the requests the next frame's plan would, without waiting up to a
+     * frame for it: a pyramid that just became knowable otherwise idles until
+     * the next paint before its first tile is even asked for.
+     */
+    function prefetch() {
+        if (!ctx || prefetchedThisFrame || !viewStable()) return;
+        prefetchedThisFrame = true;
+        const plan = currentPlan();
+        tiles.update([...plan.tileRequests, ...plan.thumbnailRequests]);
+        requestMetadata(plan.metadataRequests);
     }
 
     /**
@@ -1041,14 +915,10 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
      * `paint()`'s comment says it belongs: once per frame, in the frame loop.
      */
     function viewportLimits() {
-        const signals = layoutSignals;
+        const signals = layoutSignals.get();
         const aspect = surfaceAspect();
         if (
-            limitsMemo &&
-            limitsMemo.canvases === signals.canvases &&
-            limitsMemo.mode === signals.mode &&
-            limitsMemo.direction === signals.direction &&
-            limitsMemo.preserveCanvasScale === signals.preserveCanvasScale &&
+            limitsMemo?.signals === signals &&
             limitsMemo.budgets === budgets &&
             limitsMemo.surfaceAspect === aspect &&
             limitsMemo.metadataRevision === metadataRevision
@@ -1056,15 +926,11 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
             return limitsMemo.value;
         }
 
-        const input = worldInput();
-        const value = planViewportLimits(input);
+        const value = planViewportLimits(worldInput());
         limitsMemo = {
-            canvases: input.canvases,
-            mode: input.mode,
-            direction: input.direction,
-            preserveCanvasScale: input.preserveCanvasScale,
-            budgets: input.budgets,
-            surfaceAspect: input.surfaceAspect,
+            signals,
+            budgets,
+            surfaceAspect: aspect,
             metadataRevision,
             value,
         };
@@ -1254,11 +1120,11 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         const { min, max } = zoomRange(
             homeScale(limits),
             limits.minZoom,
-            knobs.maxZoomFactor,
+            knobs.get().maxZoomFactor,
             limits.lane ? 1 : MIN_ZOOM_FRACTION,
             sourcePixelCeiling(
                 limits.sourcePixelsPerWorldUnit,
-                knobs.maxZoomPixelRatio,
+                knobs.get().maxZoomPixelRatio,
                 dpr,
             ),
         );
@@ -1497,7 +1363,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
                 return null;
             }
 
-            const geometry = paintedGeometry;
+            const geometry = paintedGeometry.get();
             if (openingRegion.geometry === geometry) return 'settled';
 
             const box = regionWithinCanvas(openingRegion.region, placement);
@@ -1583,7 +1449,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         // `adopted / wanted` — see `insetFitCentre`.
         const centre = insetFitCentre(bounds, viewport, inset, scale);
         if (animated) {
-            setViewAnimated(centre, scale, knobs.animationTime);
+            setViewAnimated(centre, scale, knobs.get().animationTime);
             return;
         }
 
@@ -1683,10 +1549,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
             .filter(
                 (rect) =>
                     rect.canvasId === nearest?.canvasId ||
-                    (rect.x < view.x + view.width &&
-                        rect.x + rect.width > view.x &&
-                        rect.y < view.y + view.height &&
-                        rect.y + rect.height > view.y),
+                    intersects(rect, view),
             )
             .map((rect) => rect.canvasId);
     }
@@ -1746,7 +1609,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
             setViewAnimated(
                 viewport.centre,
                 clampScale(scale / currentCanvasScaleFactor()),
-                knobs.animationTime,
+                knobs.get().animationTime,
             );
         },
 
@@ -1756,7 +1619,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
             setViewAnimated(
                 canvasPointToWorld(centre, placement),
                 viewport.scale,
-                knobs.animationTime,
+                knobs.get().animationTime,
             );
         },
 
@@ -1871,7 +1734,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
      * read once per painted frame, and waking the reactive graph per frame is
      * the cost the `frame` cadence exists to avoid in the first place.
      */
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+
     const frameListeners = new Set<() => void>();
     // Allocated only if devtools registers a waiter, so production pays nothing.
     let detachWaiters: (() => void)[] | null = null;
@@ -1881,9 +1744,9 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
      * are, though the pressure is the opposite: a tap is a human-rate event, and
      * this set is read once per tap.
      */
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+
     const tapListeners = new Set<(point: ViewportPoint) => void>();
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+
     const keyListeners = new Set<(event: KeyboardEvent) => void>();
 
     /** Wake `frame`-cadence subscribers. Called once per painted frame. */
@@ -1968,6 +1831,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
 
     function runFrame(now: number) {
         frameHandle = null;
+        prefetchedThisFrame = false;
 
         // A rAF callback scheduled from an input handler is given the timestamp
         // of the frame that was already in flight, which can be EARLIER than the
@@ -1978,9 +1842,9 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         const elapsed = Math.max(0, (now - lastFrameTime) / 1000);
         lastFrameTime = now;
 
-        if (keyPan) stepKeyPan(elapsed);
+        if (keyPan) stepKeyPan(keyPan, elapsed);
         if (zoomHold) stepZoom(elapsed);
-        if (momentum) stepMomentum(elapsed);
+        if (momentum) stepMomentum(momentum, elapsed);
 
         if (animating) {
             // Zoom interpolates in LOG space (`approachScale`), not linearly:
@@ -2048,13 +1912,11 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
      * repeats never touch the velocity (`keyboardPan.keyPanVelocity` is a
      * function of which keys are down).
      */
-    function stepKeyPan(elapsed: number) {
-        if (!keyPan) return;
-
+    function stepKeyPan(velocity: Point, elapsed: number) {
         const centre = constrained(
             {
-                x: viewport.centre.x + (keyPan.x * elapsed) / viewport.scale,
-                y: viewport.centre.y + (keyPan.y * elapsed) / viewport.scale,
+                x: viewport.centre.x + (velocity.x * elapsed) / viewport.scale,
+                y: viewport.centre.y + (velocity.y * elapsed) / viewport.scale,
             },
             viewport.scale,
         );
@@ -2106,20 +1968,18 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
      * Momentum that runs into the pan constraint stops on that axis rather than
      * grinding against the wall for the rest of its decay.
      */
-    function stepMomentum(elapsed: number) {
-        if (!momentum) return;
-
+    function stepMomentum(velocity: Point, elapsed: number) {
         const wanted = {
-            x: viewport.centre.x - (momentum.x * elapsed) / viewport.scale,
-            y: viewport.centre.y - (momentum.y * elapsed) / viewport.scale,
+            x: viewport.centre.x - (velocity.x * elapsed) / viewport.scale,
+            y: viewport.centre.y - (velocity.y * elapsed) / viewport.scale,
         };
         const centre = constrained(wanted, viewport.scale);
 
         // Compared against the UNconstrained centre: a component that was
         // clipped has hit the edge and has nowhere left to go.
         const next = {
-            x: centre.x === wanted.x ? momentum.x : 0,
-            y: centre.y === wanted.y ? momentum.y : 0,
+            x: centre.x === wanted.x ? velocity.x : 0,
+            y: centre.y === wanted.y ? velocity.y : 0,
         };
 
         viewport = { ...viewport, centre };
@@ -2222,7 +2082,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         width: number | null;
         height: number | null;
     } {
-        const canvas = canvasesById.get(canvasId);
+        const canvas = canvasesById.get().get(canvasId);
         return {
             width: canvas?.width ?? null,
             height: canvas?.height ?? null,
@@ -2239,7 +2099,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
      * A plain Set, deliberately not a `SvelteSet`: written from the frame loop,
      * read by nothing but this function.
      */
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+
     const reportedPaintLayerFailures = new Set<string>();
 
     function reportPaintLayerFailure(
@@ -2286,12 +2146,9 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         context.fillStyle = PAGE_PLACEHOLDER_INK;
         const view = viewportBox(viewport);
         for (const placement of frame.canvases) {
-            if (lastTiers[placement.canvasId] !== 'box') continue;
             if (
-                placement.x >= view.x + view.width ||
-                placement.x + placement.width <= view.x ||
-                placement.y >= view.y + view.height ||
-                placement.y + placement.height <= view.y
+                lastTiers[placement.canvasId] !== 'box' ||
+                !intersects(placement, view)
             ) {
                 continue;
             }
@@ -2338,11 +2195,12 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
      */
     function updatePlaceholders(plan: ScenePlan) {
         const anyFailed = Object.keys(canvasErrors).length > 0;
+        const unsupported = unsupportedCanvasIds.get();
 
         // The overwhelmingly common case: an image manifest with nothing
         // failed, so nothing is walked and nothing is written.
-        if (!anyFailed && unsupportedCanvasIds.size === 0) {
-            if (placeholders.length > 0) placeholders = [];
+        if (!anyFailed && unsupported.size === 0) {
+            if (placeholders.peek().length > 0) placeholders.set([]);
             setDerivedTileSourceError(null);
             return;
         }
@@ -2352,7 +2210,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         //
         // A plain Set, deliberately not a `SvelteSet`: it lives for the length of
         // this call and is read by nothing but `kindOf` below.
-        // eslint-disable-next-line svelte/prefer-svelte-reactivity
+
         const painting = new Set<string>();
         if (anyFailed) {
             for (const draw of plan.tileDraws) painting.add(draw.canvasId);
@@ -2372,7 +2230,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
                 // Cheapest test first, and the one that excludes ~800 of 800
                 // rects on the manifest this path exists for.
                 if (plan.tiers[canvasId] === 'box') return null;
-                if (unsupportedCanvasIds.has(canvasId)) return 'unsupported';
+                if (unsupported.has(canvasId)) return 'unsupported';
                 const failure = canvasErrors[canvasId];
                 return failure && !painting.has(canvasId) ? failure : null;
             },
@@ -2380,7 +2238,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         );
         // A pan moves every placeholder, so an update is genuinely needed most
         // frames; this only avoids waking the graph on the frames where it is not.
-        if (!samePlacements(placeholders, next)) placeholders = next;
+        if (!samePlacements(placeholders.peek(), next)) placeholders.set(next);
 
         setDerivedTileSourceError(
             anyFailed
@@ -2484,53 +2342,6 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         if (!hadSize && width > 0 && height > 0 && fitOwed) {
             fitCurrentCanvas();
             markResizeInFlight();
-        } else if (
-            hadSize &&
-            width > 0 &&
-            height > 0 &&
-            chromeCompensationInFlight
-        ) {
-            // Core itself took part of the surface away, or gave it back. The
-            // reader asked for none of it, so they are not moved: the part of
-            // the canvas they were looking at stays the part they are looking
-            // at, shifted and scaled by exactly as much as the surface changed.
-            // `compensatedScale` is the rule and carries its own proof; the
-            // centre is a canvas-space point, so it needs no adjustment beyond
-            // the constraint every centre goes through.
-            //
-            // The fit scale is measured, because it is the compensation's floor
-            // and its ceiling, but no fit is ever *applied* and no canvas is
-            // travelled to. That is why continuous mode needs no answer to
-            // which canvas would be framed: docking a panel is not navigation,
-            // so moving the reader to another folio was never right.
-            const fitScale = homeScale(viewportLimits());
-            const scale = clampScale(
-                compensatedScale(
-                    viewport.scale,
-                    previousSize,
-                    { width, height },
-                    fitScale,
-                    previousFitScale,
-                ),
-            );
-            viewport = {
-                ...viewport,
-                scale,
-                centre: constrained(viewport.centre, scale),
-            };
-            // The target through the same rule, so a wheel zoom or a fit still
-            // easing lands at the compensated view rather than dragging the
-            // reader back to the one the surface had before.
-            targetScale = clampScale(
-                compensatedScale(
-                    targetScale,
-                    previousSize,
-                    { width, height },
-                    fitScale,
-                    previousFitScale,
-                ),
-            );
-            targetCentre = constrained(targetCentre, targetScale);
         } else if (width > 0 && height > 0) {
             // The constraint is a function of the VIEWPORT as well as the world,
             // so a resize can leave a legal centre illegal — widening the window
@@ -2538,17 +2349,39 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
             // Re-clamped here rather than left for the next input, which may
             // never come. The animation target is moved with it, so an animation
             // in flight lands somewhere legal too.
-            const scale = clampScale(viewport.scale);
+            //
+            // When core itself took part of the surface away, or gave it back,
+            // the reader asked for none of it, so they are not moved either: the
+            // part of the canvas they were looking at stays the part they are
+            // looking at, scaled by exactly as much as the surface changed.
+            // `compensatedScale` is the rule and carries its own proof. The fit
+            // scale is its floor and ceiling, but no fit is ever *applied*:
+            // docking a panel is not navigation.
+            const compensating = hadSize && chromeCompensationInFlight;
+            const fitScale = compensating ? homeScale(viewportLimits()) : 0;
+            const rescale = (from: number) =>
+                clampScale(
+                    compensating
+                        ? compensatedScale(
+                              from,
+                              previousSize,
+                              { width, height },
+                              fitScale,
+                              previousFitScale,
+                          )
+                        : from,
+                );
+            const scale = rescale(viewport.scale);
             viewport = {
                 ...viewport,
                 scale,
                 centre: constrained(viewport.centre, scale),
             };
-            targetScale = clampScale(targetScale);
+            targetScale = rescale(targetScale);
             targetCentre = constrained(targetCentre, targetScale);
             if (
-                width !== previousSize.width ||
-                height !== previousSize.height
+                !compensating &&
+                (width !== previousSize.width || height !== previousSize.height)
             ) {
                 markResizeInFlight();
             }
@@ -2795,7 +2628,8 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         // A consumer who named a ceiling knows more than the media query does,
         // so the device answer is only consulted when none was configured.
         const byteBudget =
-            knobs.budgets.byteBudget ?? resolveByteBudget(byteBudgetMatches);
+            knobs.get().budgets.byteBudget ??
+            resolveByteBudget(byteBudgetMatches);
         if (byteBudget === budgets.byteBudget) return;
 
         budgets = { ...budgets, byteBudget };
@@ -3062,7 +2896,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         setViewAnimated(
             anchoredZoomCentre(viewport, anchor, scale),
             scale,
-            knobs.animationTime,
+            knobs.get().animationTime,
         );
     }
 
@@ -3308,7 +3142,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         setViewAnimated(
             { ...targetCentre },
             clampScale(targetScale * factor),
-            knobs.animationTime,
+            knobs.get().animationTime,
         );
     }
 
@@ -3326,7 +3160,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
      */
     // A plain `Set`: a module-level constant, never mutated and never read by
     // the reactive graph.
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+
     const DISCRETE_KEYS = new Set(['+', '=', '-', '_', '0', 'Home']);
 
     // ── Held zoom keys ───────────────────────────────────────────────────
@@ -3732,7 +3566,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
     function refitForCurrentWorld() {
         const world = worldKey();
         const refit = untrack(() => options.getRefitSignal());
-        const geometry = untrack(() => paintedGeometry);
+        const geometry = untrack(() => paintedGeometry.get());
 
         if (
             lastFit !== null &&
@@ -3781,24 +3615,17 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
          * canvases that failed, and the ones core cannot render at all.
          */
         get placeholders() {
-            return placeholders;
+            return placeholders.get();
         },
         placeholderLabel,
-        /**
-         * Read by the component's refit effect purely as a change signal — the
-         * painted canvases' ids and rects, so a companion arriving with a rect
-         * of its own refits like any other change of geometry while a phase
-         * changing under an unchanged rect does not.
-         */
         get paintedGeometry() {
-            return paintedGeometry;
+            return paintedGeometry.get();
         },
         requestFrame,
         refitForCurrentWorld,
         compensateForDockedChrome,
-        /** Bumped when a decoded image, tile, or `info.json` lands. */
         get loadedGeneration() {
-            return loadedGeneration;
+            return loadedGeneration.get();
         },
     };
 }

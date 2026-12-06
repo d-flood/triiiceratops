@@ -1,29 +1,38 @@
-import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import MetadataPanelTestHost from './MetadataPanelTestHost.svelte';
+import { MetadataPanel } from '../views/MetadataPanel';
+import { mountTestView } from '../test/utils/mountTestView';
 import { manifestWithProviderHomepages } from '../test/fixtures/manifests';
 
+function mountMetadata(props: {
+    manifest: any;
+    manifestId?: string;
+    locale?: string;
+}) {
+    const viewerState: any = {
+        config: {},
+        showMetadataPanel: true,
+        activeLocale: props.locale ?? 'en',
+        manifestId: props.manifestId ?? props.manifest.id,
+        manifestEntry: { json: props.manifest, isFetching: false },
+        toggleMetadataPanel() {},
+    };
+    return mountTestView(document.body, viewerState, () => MetadataPanel());
+}
+
 describe('MetadataPanel provider rendering', () => {
-    let mounted: ReturnType<typeof mount> | null = null;
+    let mounted: (() => void) | null = null;
 
     afterEach(async () => {
         if (mounted) {
-            await unmount(mounted);
+            mounted();
             mounted = null;
         }
         document.body.innerHTML = '';
     });
 
     it('renders all provider homepage links with their own labels', () => {
-        mounted = mount(MetadataPanelTestHost, {
-            target: document.body,
-            props: {
-                manifest: manifestWithProviderHomepages,
-            },
-        });
-
-        flushSync();
+        mounted = mountMetadata({ manifest: manifestWithProviderHomepages });
 
         const providerLinks = [
             document.querySelector(
@@ -62,22 +71,18 @@ describe('MetadataPanel provider rendering', () => {
  * That is precisely why these need to be pinned here.
  */
 describe('MetadataPanel manifest scalars, v2 and v3', () => {
-    let mounted: ReturnType<typeof mount> | null = null;
+    let mounted: (() => void) | null = null;
 
     afterEach(async () => {
         if (mounted) {
-            await unmount(mounted);
+            mounted();
             mounted = null;
         }
         document.body.innerHTML = '';
     });
 
     function render(manifest: any) {
-        mounted = mount(MetadataPanelTestHost, {
-            target: document.body,
-            props: { manifest },
-        });
-        flushSync();
+        mounted = mountMetadata({ manifest });
         return document.body.textContent ?? '';
     }
 
@@ -168,7 +173,7 @@ describe('MetadataPanel manifest scalars, v2 and v3', () => {
  * directly would leave them pinned to the host's choice.
  */
 describe('MetadataPanel multilingual values', () => {
-    let mounted: ReturnType<typeof mount> | null = null;
+    let mounted: (() => void) | null = null;
 
     // The descriptive half of the 0118 manifest, as authored.
     const multivalue = {
@@ -195,17 +200,13 @@ describe('MetadataPanel multilingual values', () => {
     };
 
     function mountAt(locale: string) {
-        mounted = mount(MetadataPanelTestHost, {
-            target: document.body,
-            props: { manifest: multivalue, locale },
-        });
-        flushSync();
+        mounted = mountMetadata({ manifest: multivalue, locale });
         return document.body.textContent ?? '';
     }
 
     afterEach(async () => {
         if (mounted) {
-            await unmount(mounted);
+            mounted();
             mounted = null;
         }
         document.body.innerHTML = '';

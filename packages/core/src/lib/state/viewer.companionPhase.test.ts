@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SvelteMap } from 'svelte/reactivity';
+import { TrackedMap } from '../reactive';
 
 import { configureLogging } from '../logging/logger';
 import type { ViewerError } from '../types/viewerError';
@@ -303,6 +303,6 @@ describe('companion phase', () => {
 
         expect(
             (state as unknown as Record<string, unknown>).companionPhases,
-        ).toBeInstanceOf(SvelteMap);
+        ).toBeInstanceOf(TrackedMap);
     });
 });

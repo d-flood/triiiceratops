@@ -2,9 +2,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mount, tick, unmount } from 'svelte';
+import {
+    mountViewer as mount,
+    tick,
+    unmountViewer as unmount,
+    reactiveProps,
+} from '../test/utils/mountTestView';
 
-import TriiiceratopsViewer from './TriiiceratopsViewer.svelte';
+import { Viewer as TriiiceratopsViewer } from '../views/Viewer';
 import { installViewerSurface } from '../test/utils/mockViewerSurface';
 
 /**
@@ -98,7 +103,7 @@ describe('a claimed canvas in a mounted viewer', () => {
     });
 
     async function mountViewer() {
-        const props = $state({
+        const props = reactiveProps({
             manifestId: MANIFEST_ID,
             config: {
                 gallery: { open: true, dockPosition: 'bottom' },

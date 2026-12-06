@@ -39,9 +39,11 @@ describe('no component is compiled as a custom element', () => {
             const names = config.default.plugins
                 .flat()
                 .map((plugin) => plugin?.name);
-            expect(names, file).toContain(
-                'triiiceratops:no-custom-element-codegen',
-            );
+            // Element builds compile zero Svelte components (no Svelte plugin at all).
+            expect(
+                names.some((name) => name?.startsWith('vite-plugin-svelte')),
+                file,
+            ).toBe(false);
         }
     });
 });

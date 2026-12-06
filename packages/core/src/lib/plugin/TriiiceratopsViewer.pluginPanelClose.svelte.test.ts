@@ -22,12 +22,17 @@
 // every core panel through `ClosablePanelConfig`, so the default-`true` branch
 // asserted here is the same default those panels rely on.
 
-import { mount, tick, unmount } from 'svelte';
+import {
+    mountViewer as mount,
+    tick,
+    unmountViewer as unmount,
+    reactiveProps,
+} from '../test/utils/mountTestView';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { definePlugin, type PluginContext } from '@triiiceratops/plugin-sdk';
 
-import TriiiceratopsViewer from '../components/TriiiceratopsViewer.svelte';
+import { Viewer as TriiiceratopsViewer } from '../views/Viewer';
 import type { SdkPlugin } from '../types/plugin';
 import type { ViewerConfig } from '../types/config';
 import type { ViewerState } from '../state/viewer.svelte';
@@ -129,7 +134,7 @@ describe('plugin panel close affordance (config.plugins[uiId].showCloseButton)',
 
     for (const position of ['left', 'right'] as const) {
         it(`renders a close button by default on a ${position}-docked panel, and clicking it closes the plugin`, async () => {
-            const props = $state({
+            const props = reactiveProps({
                 plugins: [makeDouble()],
                 config: {
                     // The realistic consumer setting (and the demo's): an
@@ -161,7 +166,7 @@ describe('plugin panel close affordance (config.plugins[uiId].showCloseButton)',
         });
 
         it(`closes a ${position}-docked panel on Escape from inside it`, async () => {
-            const props = $state({
+            const props = reactiveProps({
                 plugins: [makeDouble()],
                 config: {
                     toolbarOpen: true,
@@ -196,7 +201,7 @@ describe('plugin panel close affordance (config.plugins[uiId].showCloseButton)',
     }
 
     it('returns focus to the invoking toolbar toggle when the panel is docked RIGHT', async () => {
-        const props = $state({
+        const props = reactiveProps({
             plugins: [makeDouble()],
             config: {
                 toolbarOpen: true,
@@ -241,7 +246,7 @@ describe('plugin panel close affordance (config.plugins[uiId].showCloseButton)',
         // (`[data-panel-toggle="<panel id>"]`) at dismiss time rather than by the
         // node it saw at mount, and — because that teardown orphaned focus — it
         // takes focus itself on mount so Escape is reachable without tabbing in.
-        const props = $state({
+        const props = reactiveProps({
             plugins: [makeDouble()],
             config: {
                 toolbarOpen: true,
@@ -289,7 +294,7 @@ describe('plugin panel close affordance (config.plugins[uiId].showCloseButton)',
     });
 
     it('suppresses the button with showCloseButton: false, and Escape then does not close', async () => {
-        const props = $state({
+        const props = reactiveProps({
             plugins: [makeDouble()],
             config: {
                 toolbarOpen: true,
@@ -333,7 +338,7 @@ describe('plugin panel close affordance (config.plugins[uiId].showCloseButton)',
         // Deliberately out of scope: neither renders a `PanelStackSection`, so
         // neither gains a header or a close button from this change.
         for (const position of ['bottom', 'overlay'] as const) {
-            const props = $state({
+            const props = reactiveProps({
                 plugins: [makeDouble()],
                 config: {
                     plugins: { [UIID]: { open: true, position } },

@@ -19,12 +19,17 @@
 // `ViewerState`: mount/cleanup counts observed by the plugin doubles, live
 // selector subscriptions, installed stylesheets, and the toolbar DOM.
 
-import { mount, tick, unmount } from 'svelte';
+import {
+    mountViewer as mount,
+    tick,
+    unmountViewer as unmount,
+} from '../test/utils/mountTestView';
+import { signal } from '../reactive';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { definePlugin, type PluginContext } from '@triiiceratops/plugin-sdk';
 
-import TriiiceratopsViewer from '../components/TriiiceratopsViewer.svelte';
+import { Viewer as TriiiceratopsViewer } from '../views/Viewer';
 import type { PluginError, SdkPlugin } from '../types/plugin';
 import type { ViewerState } from '../state/viewer.svelte';
 
@@ -172,20 +177,20 @@ function mountViewer(
     initialPlugins: SdkPlugin[],
     onpluginerror?: (error: PluginError) => void,
 ): Harness {
-    let pluginList = $state.raw(initialPlugins);
-    let state = $state.raw<ViewerState | undefined>(undefined);
+    const pluginList = signal(initialPlugins);
+    const state = signal<ViewerState | undefined>(undefined);
 
     const app = mount(TriiiceratopsViewer, {
         target,
         props: {
             get plugins() {
-                return pluginList;
+                return pluginList.get();
             },
             get viewerState() {
-                return state;
+                return state.get();
             },
             set viewerState(next: ViewerState | undefined) {
-                state = next;
+                state.set(next);
             },
             onpluginerror,
         },
@@ -193,13 +198,13 @@ function mountViewer(
 
     return {
         get plugins() {
-            return pluginList;
+            return pluginList.get();
         },
         set plugins(next: SdkPlugin[]) {
-            pluginList = next;
+            pluginList.set(next);
         },
         get viewerState() {
-            return state!;
+            return state.get()!;
         },
         unmount: () => unmount(app),
     };

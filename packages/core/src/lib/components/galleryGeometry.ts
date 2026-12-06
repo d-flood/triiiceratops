@@ -131,13 +131,12 @@ const MIN_FRAME = 24;
  * The geometry above, as the custom properties `ThumbnailGallery`'s CSS reads. Set
  * on the gallery root so the stylesheet never restates a number this module owns.
  */
-export const GALLERY_THUMB_VARS = [
-    `--ui-thumb-pad: ${ITEM_PAD}px`,
-    `--ui-thumb-gap: ${ITEM_GAP}px`,
-    `--ui-thumb-pane-gap: ${PANE_GAP}px`,
-    `--ui-thumb-label-line: ${LABEL_LINE}px`,
-    `--ui-caret-tab: ${CARET_TAB}px`,
-].join('; ');
+export const GALLERY_THUMB_VARS =
+    `--ui-thumb-pad: ${ITEM_PAD}px; ` +
+    `--ui-thumb-gap: ${ITEM_GAP}px; ` +
+    `--ui-thumb-pane-gap: ${PANE_GAP}px; ` +
+    `--ui-thumb-label-line: ${LABEL_LINE}px; ` +
+    `--ui-caret-tab: ${CARET_TAB}px`;
 
 /**
  * The chrome a thumbnail button spends on its CONSTRAINED axis when that axis is the

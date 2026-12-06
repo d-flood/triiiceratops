@@ -1,7 +1,7 @@
-import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import ViewerControlsTestHost from './ViewerControlsTestHost.svelte';
+import { ViewerControls } from '../views/ViewerControls';
+import { flushSync, mountTestView } from '../test/utils/mountTestView';
 import { manifestsState } from '../state/manifests.svelte';
 import { ViewerState } from '../state/viewer.svelte';
 
@@ -27,7 +27,7 @@ const manifest = {
 };
 
 describe('canvas menu', () => {
-    let mounted: ReturnType<typeof mount> | null = null;
+    let mounted: (() => void) | null = null;
     let state: ViewerState;
 
     beforeEach(async () => {
@@ -46,7 +46,7 @@ describe('canvas menu', () => {
 
     afterEach(async () => {
         if (mounted) {
-            await unmount(mounted);
+            mounted();
             mounted = null;
         }
         manifestsState.clearManifest(MANIFEST);
@@ -55,11 +55,7 @@ describe('canvas menu', () => {
     });
 
     function render() {
-        mounted = mount(ViewerControlsTestHost, {
-            target: document.body,
-            props: { viewerState: state },
-        });
-        flushSync();
+        mounted = mountTestView(document.body, state, () => ViewerControls());
     }
 
     const trigger = () =>

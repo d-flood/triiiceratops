@@ -10,9 +10,14 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mount, tick, unmount } from 'svelte';
+import {
+    mountViewer as mount,
+    tick,
+    unmountViewer as unmount,
+    reactiveProps,
+} from '../test/utils/mountTestView';
 
-import TriiiceratopsViewer from './TriiiceratopsViewer.svelte';
+import { Viewer as TriiiceratopsViewer } from '../views/Viewer';
 import { installViewerSurface } from '../test/utils/mockViewerSurface';
 
 const MANIFEST_ID = 'https://example.org/iiif/newspaper/manifest';
@@ -206,7 +211,7 @@ describe('navigating from a table of contents entry that names a region', () => 
 
     /** Open the viewer on a manifest with its table of contents showing. */
     async function openViewer(...regionItems: unknown[]) {
-        const props: { viewerState?: any } = $state({
+        const props: { viewerState?: any } = reactiveProps({
             viewerState: undefined,
             manifestId: MANIFEST_ID,
             manifestJson: makeManifest(...regionItems),

@@ -1,4 +1,5 @@
-import { untrack } from 'svelte';
+/* eslint-disable svelte/prefer-svelte-reactivity */
+import { signal } from '../reactive';
 import type { RequestConfig } from '../types/config';
 import { fetchJson } from '../utils/fetchJson';
 import { getCanvasId, getResourceId } from '../utils/iiifIds';
@@ -23,46 +24,50 @@ export interface ManifestEntry {
 }
 
 export class ManifestsState {
-    manifests: Record<string, ManifestEntry> = $state({});
-    // A plain `Map`: these promises are only ever awaited, never read
-    // reactively, so nothing gains from tracking them.
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    #manifestsVer = signal(0);
+    manifests: Record<string, ManifestEntry> = new Proxy(
+        {},
+        {
+            get: (target, prop, receiver) => {
+                this.#manifestsVer.get();
+                return Reflect.get(target, prop, receiver);
+            },
+            set: (target, prop, value, receiver) => {
+                const ok = Reflect.set(target, prop, value, receiver);
+                this.#manifestsVer.set(this.#manifestsVer.peek() + 1);
+                return ok;
+            },
+            deleteProperty: (target, prop) => {
+                const had = prop in target;
+                const ok = Reflect.deleteProperty(target, prop);
+                if (had) this.#manifestsVer.set(this.#manifestsVer.peek() + 1);
+                return ok;
+            },
+            ownKeys: (target) => {
+                this.#manifestsVer.get();
+                return Reflect.ownKeys(target);
+            },
+            has: (target, prop) => {
+                this.#manifestsVer.get();
+                return Reflect.has(target, prop);
+            },
+        },
+    );
     #pendingFetches = new Map<string, Promise<void>>();
-    #rawJson = new WeakMap<object, any>();
     #structureSequences = new WeakMap<object, any[][]>();
+    #sequenceCanvases = new WeakMap<object, any[][]>();
+    #canvasById = new WeakMap<object, Map<string, any>>();
+    #annotationViews = new WeakMap<object, WeakMap<object, any>>();
 
-    /**
-     * Store a manifest's raw JSON under its id.
-     *
-     * **A pure store.** It does not parse, validate, or walk the document, and
-     * therefore cannot throw. That is a behavior requirement, not an aesthetic
-     * one: this is reached from the public `setManifestData`, which has no
-     * `try`/`catch`, so a throw here would skip the manifest-id assignment, the
-     * ready marking, and the change event — leaving the viewer half-initialized.
-     * Reading the document is every enumerator's
-     * job, and each of them is total.
-     *
-     * Synchronous, and safe for a caller to keep awaiting.
-     */
     registerManifest(manifestId: string, json: any): void {
         this.manifests[manifestId] = {
             json,
             isFetching: false,
         };
-        const proxied = untrack(() => this.manifests[manifestId].json);
-        if (proxied && typeof proxied === 'object') {
-            this.#rawJson.set(proxied, json);
-        }
     }
 
-    /**
-     * The JSON registered for a manifest, unwrapped from the cache's deep
-     * proxy, for internal read-only walks. Reading it still subscribes to the
-     * entry's `json`, so replacing the document re-derives every reader.
-     */
     #rawJsonOf(manifestId: string): any {
-        const json = this.manifests[manifestId]?.json;
-        return this.#rawJson.get(json) ?? json;
+        return this.manifests[manifestId]?.json;
     }
 
     /**
@@ -88,10 +93,9 @@ export class ManifestsState {
 
         this.manifests[manifestId] = { isFetching: true };
 
-        const pendingFetch = (async () => {
-            const json = await fetchJson(manifestId, requestConfig);
-            this.registerManifest(manifestId, json);
-        })();
+        const pendingFetch = fetchJson(manifestId, requestConfig).then((json) =>
+            this.registerManifest(manifestId, json),
+        );
         this.#pendingFetches.set(manifestId, pendingFetch);
 
         try {
@@ -127,7 +131,7 @@ export class ManifestsState {
      *
      * A plain `Set`, deliberately not reactive: nothing renders from it.
      */
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+
     #inFlightAnnotationLists = new Set<string>();
 
     async fetchAnnotationList(url: string) {
@@ -179,25 +183,41 @@ export class ManifestsState {
      */
     #getCanvasJson(manifestId: string, canvasId: string): any | null {
         const manifestJson = this.#rawJsonOf(manifestId);
+        if (!manifestJson || typeof manifestJson !== 'object') return null;
 
-        const sequenceCount = countSequences(manifestJson);
-        for (let index = 0; index < sequenceCount; index++) {
-            const canvas = getCanvasesForSequence(manifestJson, index).find(
-                (candidate) => getCanvasId(candidate) === canvasId,
-            );
-            if (canvas) {
-                return canvas;
+        let byId = this.#canvasById.get(manifestJson);
+        if (!byId) {
+            byId = new Map();
+            const sequenceCount = countSequences(manifestJson);
+            for (let index = 0; index < sequenceCount; index++) {
+                for (const canvas of this.#canvasesOf(manifestJson, index)) {
+                    const id = getCanvasId(canvas);
+                    if (!byId.has(id)) byId.set(id, canvas);
+                }
             }
+            this.#canvasById.set(manifestJson, byId);
         }
+        return byId.get(canvasId) ?? null;
+    }
 
-        return null;
+    #canvasesOf(manifestJson: any, sequenceIndex: number): any[] {
+        if (!manifestJson || typeof manifestJson !== 'object') return [];
+        let bySequence = this.#sequenceCanvases.get(manifestJson);
+        if (!bySequence) {
+            bySequence = [];
+            this.#sequenceCanvases.set(manifestJson, bySequence);
+        }
+        return (bySequence[sequenceIndex] ??= getCanvasesForSequence(
+            manifestJson,
+            sequenceIndex,
+        ));
     }
 
     #getCanvasAnnotationListRefs(canvasJson: any): string[] {
         // Plain `Set`: deduplicates the refs of one canvas and is spread into
         // the returned array before this call ends, so its mutation is never
         // observed.
-        // eslint-disable-next-line svelte/prefer-svelte-reactivity
+
         const ids = new Set<string>();
 
         canvasJson?.otherContent?.forEach((content: any) => {
@@ -215,14 +235,6 @@ export class ManifestsState {
         });
 
         return [...ids];
-    }
-
-    #matchesAnnotationSource(content: any, sourceId?: string): boolean {
-        if (!sourceId) {
-            return true;
-        }
-
-        return getResourceId(content) === sourceId;
     }
 
     async ensureCanvasAnnotations(
@@ -260,12 +272,10 @@ export class ManifestsState {
      * the manifest has any; the manifest's own sequences are the fallback.
      */
     getSequenceCount(manifestId: string): number {
-        const structureSequences = this.#getStructureSequences(manifestId);
-        if (structureSequences.length) {
-            return structureSequences.length;
-        }
-
-        return countSequences(this.#rawJsonOf(manifestId));
+        return (
+            this.#getStructureSequences(manifestId).length ||
+            countSequences(this.#rawJsonOf(manifestId))
+        );
     }
 
     /**
@@ -287,10 +297,7 @@ export class ManifestsState {
             ];
         }
 
-        return getCanvasesForSequence(
-            this.#rawJsonOf(manifestId),
-            sequenceIndex,
-        );
+        return this.#canvasesOf(this.#rawJsonOf(manifestId), sequenceIndex);
     }
 
     /**
@@ -305,21 +312,32 @@ export class ManifestsState {
         if (!canvasJson) return [];
 
         const annotations: any[] = [];
+        let views = this.#annotationViews.get(canvasJson);
+        if (!views) {
+            views = new WeakMap();
+            this.#annotationViews.set(canvasJson, views);
+        }
 
+        // Reuses one view per raw annotation so repeat reads allocate nothing and keep identity.
         const attachCanvasContext = (annotation: any) => {
             if (!annotation || typeof annotation !== 'object') {
                 return annotation;
             }
 
-            return {
-                ...annotation,
-                __triiiceratopsCanvas: {
-                    id: getCanvasId(canvasJson) || canvasId,
-                    width: canvasJson.width,
-                    height: canvasJson.height,
-                },
-                __triiiceratopsAnnotationOrigin: 'manifest',
-            };
+            let view = views.get(annotation);
+            if (!view) {
+                view = {
+                    ...annotation,
+                    __triiiceratopsCanvas: {
+                        id: getCanvasId(canvasJson) || canvasId,
+                        width: canvasJson.width,
+                        height: canvasJson.height,
+                    },
+                    __triiiceratopsAnnotationOrigin: 'manifest',
+                };
+                views.set(annotation, view);
+            }
+            return view;
         };
 
         const appendItems = (value: any) => {
@@ -333,11 +351,8 @@ export class ManifestsState {
             inlineField: 'resources' | 'items',
         ) => {
             pages?.forEach((content: any) => {
-                if (!this.#matchesAnnotationSource(content, sourceId)) {
-                    return;
-                }
-
                 const id = getResourceId(content);
+                if (sourceId && id !== sourceId) return;
                 const inlineItems = content[inlineField];
                 if (id && !inlineItems) {
                     const externalJson = this.manifests[id]?.json;
@@ -345,10 +360,10 @@ export class ManifestsState {
                         appendItems(
                             externalJson.resources || externalJson.items,
                         );
-                    } else if (!this.manifests[id]) {
+                    } else {
                         this.fetchAnnotationList(id);
                     }
-                } else if (inlineItems) {
+                } else {
                     appendItems(inlineItems);
                 }
             });
@@ -382,7 +397,7 @@ function parseStructureSequences(manifestJson: any): any[][] {
     //
     // Plain `Map`: this lookup is built and consumed inside this call and
     // never escapes it, so nothing can observe its mutation.
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+
     const canvasById = new Map<string, any>();
     const sequenceCount = countSequences(manifestJson);
 

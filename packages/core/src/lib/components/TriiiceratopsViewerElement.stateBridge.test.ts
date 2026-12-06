@@ -9,7 +9,7 @@ import {
 } from 'vitest';
 import { tick } from 'svelte';
 
-import { ViewerElement } from './viewerElement.svelte';
+import { ViewerElement } from '../views/ViewerElement';
 import { ViewerState } from '../state/viewer.svelte';
 import { configureLogging, type LogLevel } from '../logging/logger';
 import { VIEWER_STATE_AVAILABLE_EVENT } from '../types/viewerElement';

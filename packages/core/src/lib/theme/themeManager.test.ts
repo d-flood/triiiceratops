@@ -1,8 +1,12 @@
 // @vitest-environment happy-dom
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { applyThemeConfig, clearThemeConfig } from './themeManager';
+import {
+    applyThemeConfig,
+    clearThemeConfig,
+    suppressTransitionsForOneFrame,
+} from './themeManager';
 import { CSS_VAR_MAP } from './cssVarMap';
 import { getThemeCssVariables, getThemePropertyNames } from './introspection';
 import { PUBLIC_CSS_TOKENS } from './publicTokens';
@@ -149,5 +153,29 @@ describe('CSS_VAR_MAP derived table', () => {
                 (cssVar) => cssVar !== 'color-scheme',
             ),
         );
+    });
+});
+
+describe('suppressTransitionsForOneFrame', () => {
+    it('blocks transitions in the shadow root until two frames have passed', () => {
+        const frames: FrameRequestCallback[] = [];
+        vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+            frames.push(cb);
+            return frames.length;
+        });
+        const host = document.createElement('div');
+        const root = host.attachShadow({ mode: 'open' });
+        const el = document.createElement('div');
+        root.append(el);
+
+        suppressTransitionsForOneFrame(el);
+        suppressTransitionsForOneFrame(el);
+        expect(root.adoptedStyleSheets).toHaveLength(1);
+
+        frames.shift()?.(0);
+        expect(root.adoptedStyleSheets).toHaveLength(1);
+        frames.shift()?.(0);
+        expect(root.adoptedStyleSheets).toHaveLength(0);
+        vi.restoreAllMocks();
     });
 });

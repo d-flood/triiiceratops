@@ -24,9 +24,14 @@ import {
     it,
     vi,
 } from 'vitest';
-import { mount, tick, unmount } from 'svelte';
+import {
+    mountViewer as mount,
+    tick,
+    unmountViewer as unmount,
+    reactiveProps,
+} from '../test/utils/mountTestView';
 
-import TriiiceratopsViewer from './TriiiceratopsViewer.svelte';
+import { Viewer as TriiiceratopsViewer } from '../views/Viewer';
 import { manifestsState } from '../state/manifests.svelte';
 import { manifestV2WithSearch } from '../test/fixtures/manifests';
 import { searchResponseWithHits } from '../test/fixtures/searchResponses';
@@ -135,7 +140,7 @@ describe('a search query configured alongside a manifest change', () => {
             viewerState?: any;
             manifestId: string;
             config: Record<string, unknown>;
-        } = $state({
+        } = reactiveProps({
             viewerState: undefined,
             manifestId: PLAIN_ID,
             config: { search: { open: false } },

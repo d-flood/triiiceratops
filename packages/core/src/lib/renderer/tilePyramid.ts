@@ -196,7 +196,7 @@ function resolveScaleFactors(
         (factor) => Number.isFinite(factor) && factor >= 1,
     );
 
-    const factors = declared.length > 0 ? [...new Set(declared)] : [];
+    const factors = [...new Set(declared)];
 
     if (factors.length === 0) {
         let factor = 1;

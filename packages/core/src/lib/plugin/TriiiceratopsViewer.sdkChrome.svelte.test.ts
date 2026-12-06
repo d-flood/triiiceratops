@@ -16,12 +16,17 @@
 // mount cleanup runs on deactivation. Per-viewer Activation state therefore
 // survives close→reopen (required by the image-manipulation Flyout).
 
-import { mount, tick, unmount } from 'svelte';
+import {
+    mountViewer as mount,
+    tick,
+    unmountViewer as unmount,
+    reactiveProps,
+} from '../test/utils/mountTestView';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { definePlugin, type PluginContext } from '@triiiceratops/plugin-sdk';
 
-import TriiiceratopsViewer from '../components/TriiiceratopsViewer.svelte';
+import { Viewer as TriiiceratopsViewer } from '../views/Viewer';
 import type { LocaleCatalog, PluginError, SdkPlugin } from '../types/plugin';
 import type { ViewerConfig } from '../types/config';
 import type { ViewerState } from '../state/viewer.svelte';
@@ -135,7 +140,7 @@ describe('TriiiceratopsViewer core-owned-chrome SDK plugins', () => {
             capture,
         });
 
-        const props = $state({
+        const props = reactiveProps({
             plugins: [plugin],
             viewerState: undefined as ViewerState | undefined,
         });
@@ -198,7 +203,7 @@ describe('TriiiceratopsViewer core-owned-chrome SDK plugins', () => {
             capture,
         });
 
-        const props = $state({
+        const props = reactiveProps({
             plugins: [plugin],
             viewerState: undefined as ViewerState | undefined,
         });
@@ -252,7 +257,7 @@ describe('TriiiceratopsViewer core-owned-chrome SDK plugins', () => {
             dismiss: 'explicit',
         });
 
-        const props = $state({
+        const props = reactiveProps({
             plugins: [light, explicit],
             viewerState: undefined as ViewerState | undefined,
         });
@@ -305,7 +310,7 @@ describe('TriiiceratopsViewer core-owned-chrome SDK plugins', () => {
         });
         const callbackPayloads: PluginError[] = [];
 
-        const props = $state({
+        const props = reactiveProps({
             plugins: [failing, healthy],
             viewerState: undefined as ViewerState | undefined,
             onpluginerror: (error: PluginError) => callbackPayloads.push(error),
@@ -396,7 +401,7 @@ describe('TriiiceratopsViewer core-owned-chrome SDK plugins', () => {
             surfaceRef,
         });
 
-        const props = $state({
+        const props = reactiveProps({
             plugins: [plugin],
             viewerState: undefined as ViewerState | undefined,
         });
@@ -439,7 +444,7 @@ describe('TriiiceratopsViewer core-owned-chrome SDK plugins', () => {
             seen,
         });
 
-        const props = $state({
+        const props = reactiveProps({
             plugins: [plugin],
             viewerState: undefined as ViewerState | undefined,
         });
@@ -474,7 +479,7 @@ describe('TriiiceratopsViewer core-owned-chrome SDK plugins', () => {
             seen,
         });
 
-        const props = $state({
+        const props = reactiveProps({
             plugins: [plugin],
             config: {
                 plugins: {
@@ -505,7 +510,7 @@ describe('TriiiceratopsViewer core-owned-chrome SDK plugins', () => {
             surfaceRef,
         });
 
-        const props = $state({
+        const props = reactiveProps({
             plugins: [plugin],
             viewerState: undefined as ViewerState | undefined,
         });
@@ -566,7 +571,7 @@ describe('SDK plugin chrome labels', () => {
             catalog: TITLE_CATALOG,
         });
 
-        const props = $state({
+        const props = reactiveProps({
             plugins: [plugin],
             viewerState: undefined as ViewerState | undefined,
         });
@@ -604,7 +609,7 @@ describe('SDK plugin chrome labels', () => {
             catalog: TITLE_CATALOG,
         });
 
-        const props = $state({
+        const props = reactiveProps({
             plugins: [plugin],
             viewerState: undefined as ViewerState | undefined,
         });
@@ -633,7 +638,7 @@ describe('SDK plugin chrome labels', () => {
             catalog: TITLE_CATALOG,
         });
 
-        const props = $state({
+        const props = reactiveProps({
             plugins: [plugin],
             config: { locale: 'de' } as ViewerConfig,
             viewerState: undefined as ViewerState | undefined,
@@ -666,7 +671,7 @@ describe('SDK plugin chrome labels', () => {
             title: 'Plain Label',
         });
 
-        const props = $state({
+        const props = reactiveProps({
             plugins: [plugin],
             viewerState: undefined as ViewerState | undefined,
         });
@@ -689,7 +694,7 @@ describe('SDK plugin chrome labels', () => {
             target: 'panel',
         });
 
-        const props = $state({
+        const props = reactiveProps({
             plugins: [plugin],
             viewerState: undefined as ViewerState | undefined,
         });

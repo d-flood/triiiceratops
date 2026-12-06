@@ -40,6 +40,7 @@
         "audit:prod": "node scripts/audit-prod.mjs",
         "perf:compare": "node scripts/perf/compare.mjs",
         "perf:measure": "node scripts/perf/measure.mjs",
+        "perf:bench": "node scripts/perf/bench/run.mjs",
         "api:report": "node scripts/api-report.ts",
         "api:check": "node scripts/check-public-api.mjs",
         "docs:examples": "node scripts/docs-examples.mjs",

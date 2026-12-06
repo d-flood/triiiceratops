@@ -329,25 +329,22 @@ function placePreparedShape(
     }
 
     const projected: ScreenPoint[] = [];
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
     for (const [x, y] of geometry.points) {
         const point = toScreen({ x, y });
         // One unplaceable vertex makes the whole polygon wrong, not partly
         // wrong: a shape missing a corner is a different shape.
         if (!point) return null;
         projected.push(point);
+        minX = Math.min(minX, point.x);
+        minY = Math.min(minY, point.y);
+        maxX = Math.max(maxX, point.x);
+        maxY = Math.max(maxY, point.y);
     }
     if (projected.length === 0) return null;
-
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-    for (const { x, y } of projected) {
-        minX = Math.min(minX, x);
-        minY = Math.min(minY, y);
-        maxX = Math.max(maxX, x);
-        maxY = Math.max(maxY, y);
-    }
 
     return {
         type: 'POLYGON',

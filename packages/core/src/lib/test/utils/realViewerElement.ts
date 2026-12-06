@@ -14,7 +14,7 @@
 
 import { tick } from 'svelte';
 
-import { ViewerElement } from '../../components/viewerElement.svelte';
+import { ViewerElement } from '../../views/ViewerElement';
 import type { ViewerState } from '../../state/viewer.svelte';
 
 /** The tag both Web Component entries register. */

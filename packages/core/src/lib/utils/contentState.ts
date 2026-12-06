@@ -131,6 +131,17 @@ function referenceId(value: unknown): string | undefined {
     return isRecord(value) ? idOf(value) : undefined;
 }
 
+function choiceEntry(
+    annotation: string,
+    id: string,
+    type: unknown,
+): ContentStateChoice {
+    return {
+        annotation,
+        selectedItem: typeof type === 'string' ? { id, type } : { id },
+    };
+}
+
 function parseChoiceState(state: unknown): ContentStateChoice[] | undefined {
     const choiceState = asArray(state).find(
         (entry): entry is JsonRecord =>
@@ -142,10 +153,15 @@ function parseChoiceState(state: unknown): ContentStateChoice[] | undefined {
             const annotation = referenceId(entry.annotation);
             const id = referenceId(entry.selectedItem);
             if (!annotation || !id) return [];
-            const type = isRecord(entry.selectedItem)
-                ? declaredTypes(entry.selectedItem)[0]
-                : undefined;
-            return [{ annotation, selectedItem: type ? { id, type } : { id } }];
+            return [
+                choiceEntry(
+                    annotation,
+                    id,
+                    isRecord(entry.selectedItem)
+                        ? declaredTypes(entry.selectedItem)[0]
+                        : undefined,
+                ),
+            ];
         },
     );
     return entries.length ? entries : undefined;
@@ -255,30 +271,22 @@ function isAnnotation(document: JsonRecord): boolean {
  * rejects: ADR 0006 asks for the most that can be honored, and a document that
  * names a Manifest is resolvable whatever it claims to motivate.
  */
-function warnUnlessContentState(document: JsonRecord): void {
-    const names = asArray(document.motivation);
-    if (names.some((name) => name === 'contentState')) return;
-
-    logger.warn(
-        `content state ${idOf(document) ?? '(no id)'}: no contentState motivation`,
-    );
-}
-
 function resolveAnnotation(document: JsonRecord): ContentStateTarget | null {
-    warnUnlessContentState(document);
+    const name = `content state ${idOf(document) ?? '(no id)'}`;
+    if (!asArray(document.motivation).includes('contentState')) {
+        logger.warn(`${name}: no contentState motivation`);
+    }
 
     const targets = asArray(document.target);
     if (targets.length > 1) {
-        logger.warn(
-            `content state ${idOf(document) ?? '(no id)'}: ${targets.length} targets, first used`,
-        );
+        logger.warn(`${name}: ${targets.length} targets, first used`);
     }
 
     return resolveTarget(targets[0], document.partOf);
 }
 
 function resolveTarget(
-    target: unknown,
+    target: any,
     partOf?: unknown,
 ): ContentStateTarget | null {
     const targetId = extractIiifTargetId(target) ?? undefined;
@@ -301,10 +309,8 @@ function resolveTarget(
      * one field the resolution cannot proceed without.
      */
     const manifestId =
-        (isRecord(target) ? manifestIdFrom(target.partOf) : undefined) ??
-        (isRecord(target) && isRecord(target.source)
-            ? manifestIdFrom(target.source.partOf)
-            : undefined) ??
+        manifestIdFrom(target?.partOf) ??
+        manifestIdFrom(target?.source?.partOf) ??
         manifestIdFrom(partOf);
 
     if (!manifestId) return null;
@@ -480,16 +486,7 @@ function choicesShowing(
                 (alternative, index) =>
                     index > 0 && getResourceId(alternative) === selectedId,
             );
-            if (!item) return [];
-            return [
-                {
-                    annotation: id,
-                    selectedItem:
-                        typeof item.type === 'string'
-                            ? { id: selectedId, type: item.type }
-                            : { id: selectedId },
-                },
-            ];
+            return item ? [choiceEntry(id, selectedId, item.type)] : [];
         });
     });
 }

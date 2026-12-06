@@ -25,10 +25,15 @@
  * test.
  */
 
-import { mount, tick, unmount } from 'svelte';
+import {
+    mountViewer as mount,
+    tick,
+    unmountViewer as unmount,
+    reactiveProps,
+} from '../test/utils/mountTestView';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import TriiiceratopsViewer from './TriiiceratopsViewer.svelte';
+import { Viewer as TriiiceratopsViewer } from '../views/Viewer';
 import type { ViewerState } from '../state/viewer.svelte';
 import {
     SDK_PLUGIN_KIND,
@@ -95,7 +100,7 @@ describe('TriiiceratopsViewer — a failed SDK plugin activation', () => {
     async function mountViewer(plugins: SdkPlugin[]) {
         const errors: PluginError[] = [];
         const viewerErrors: ViewerError[] = [];
-        const props = $state({
+        const props = reactiveProps({
             plugins,
             viewerState: undefined as unknown as ViewerState,
             onpluginerror: (error: PluginError) => errors.push(error),

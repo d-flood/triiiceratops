@@ -116,7 +116,7 @@ function parsePath(d: string): { cmd: string; segments: number[][] }[] {
 }
 
 /** Units per side of the grid the icons are redrawn on; `Icon.svelte`'s viewBox. */
-const GRID = 128;
+const GRID = 64;
 const SCALE = GRID / 256;
 
 /**
@@ -183,11 +183,28 @@ function roundPathData(d: string): string {
             if (lower === 'm' && index === 0) {
                 [startX, startY, rStartX, rStartY] = end;
             }
-            nums.forEach((n, i) => {
-                const text = String(n);
-                if ((i > 0 || index > 0) && !text.startsWith('-')) out += ',';
-                out += text;
-            });
+            if (lower === 'a') {
+                // SVG arc flags (indices 3 and 4) are 1-bit tokens that need no
+                // separator from each other or from the following coordinate.
+                nums.forEach((n, i) => {
+                    const text = String(n);
+                    if (i === 0) {
+                        if (index > 0 && !text.startsWith('-')) out += ',';
+                    } else if (i === 4 || i === 5) {
+                        // no separator needed after arc flag 0/1
+                    } else if (!text.startsWith('-')) {
+                        out += ',';
+                    }
+                    out += text;
+                });
+            } else {
+                nums.forEach((n, i) => {
+                    const text = String(n);
+                    if ((i > 0 || index > 0) && !text.startsWith('-'))
+                        out += ',';
+                    out += text;
+                });
+            }
         });
     }
     return out;

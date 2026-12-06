@@ -1,7 +1,13 @@
-import { flushSync, mount, tick, unmount } from 'svelte';
+import {
+    flushSync,
+    mountViewer as mount,
+    tick,
+    unmountViewer as unmount,
+    reactiveProps,
+} from '../test/utils/mountTestView';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import TriiiceratopsViewer from './TriiiceratopsViewer.svelte';
+import { Viewer as TriiiceratopsViewer } from '../views/Viewer';
 import { ViewerState } from '../state/viewer.svelte';
 import type { ViewerConfig } from '../types/config';
 
@@ -31,7 +37,7 @@ describe('TriiiceratopsViewer config change detection', () => {
     });
 
     async function mountWith(config: ViewerConfig) {
-        const props = $state({ config });
+        const props = reactiveProps({ config });
         const app = mount(TriiiceratopsViewer, { target, props });
         await settle();
         const updateConfig = vi.spyOn(ViewerState.prototype, 'updateConfig');

@@ -1,4 +1,4 @@
-import { untrack } from 'svelte';
+import { untrack } from '../reactive';
 
 import { logger } from '../logging/logger';
 import type { ViewerState } from '../state/viewer.svelte';

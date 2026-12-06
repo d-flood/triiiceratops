@@ -7,9 +7,14 @@ import {
     beforeEach,
     afterEach,
 } from 'vitest';
-import { mount, unmount, tick } from 'svelte';
+import {
+    mountViewer as mount,
+    unmountViewer as unmount,
+    tick,
+    reactiveProps,
+} from '../test/utils/mountTestView';
 
-import TriiiceratopsViewer from './TriiiceratopsViewer.svelte';
+import { Viewer as TriiiceratopsViewer } from '../views/Viewer';
 import { getThumbnailSrc } from '../utils/getThumbnailSrc';
 import {
     getGalleryThumbFrameHeight,
@@ -159,7 +164,7 @@ describe('expanded thumbnail gallery', () => {
     });
 
     async function mountViewer(gallery: Record<string, unknown>) {
-        const props = $state({
+        const props = reactiveProps({
             manifestId: MANIFEST_ID,
             config: { gallery: { open: true, ...gallery } } as Record<
                 string,
@@ -631,7 +636,7 @@ describe('thumbnail gallery recomputation', () => {
     });
 
     async function mountViewer() {
-        const props = $state({
+        const props = reactiveProps({
             manifestId: MANIFEST_ID,
             config: {
                 gallery: { open: true, dockPosition: 'bottom' },

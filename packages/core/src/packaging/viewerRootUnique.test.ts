@@ -30,16 +30,9 @@ import { resolve, relative, sep } from 'node:path';
 const PACKAGES = resolve(__dirname, '..', '..', '..');
 const REPO = resolve(PACKAGES, '..');
 
-const OWNER = resolve(
-    PACKAGES,
-    'core',
-    'src',
-    'lib',
-    'components',
-    'TriiiceratopsViewer.svelte',
-);
+const OWNER = resolve(PACKAGES, 'core', 'src', 'lib', 'views', 'Viewer.ts');
 
-function svelteFiles(dir: string, out: string[] = []): string[] {
+function viewAndSvelteFiles(dir: string, out: string[] = []): string[] {
     let entries: string[];
     try {
         entries = readdirSync(dir);
@@ -54,8 +47,15 @@ function svelteFiles(dir: string, out: string[] = []): string[] {
         )
             continue;
         const full = resolve(dir, entry);
-        if (statSync(full).isDirectory()) svelteFiles(full, out);
-        else if (entry.endsWith('.svelte')) out.push(full);
+        if (statSync(full).isDirectory()) viewAndSvelteFiles(full, out);
+        else if (
+            entry.endsWith('.svelte') ||
+            (full.includes(`${sep}lib${sep}views${sep}`) &&
+                entry.endsWith('.ts') &&
+                !entry.endsWith('.test.ts'))
+        ) {
+            out.push(full);
+        }
     }
     return out;
 }
@@ -96,12 +96,30 @@ function classApplications(markup: string): number[] {
 describe('`viewer-root` is applied by exactly one component', () => {
     it('only TriiiceratopsViewer renders the class, exactly once', () => {
         const sites: string[] = [];
-        for (const file of svelteFiles(PACKAGES)) {
-            const markup = markupOnly(readFileSync(file, 'utf8'));
-            for (const line of classApplications(markup)) {
-                sites.push(
-                    `${relative(REPO, file).split(sep).join('/')}:${line}`,
-                );
+        for (const file of viewAndSvelteFiles(PACKAGES)) {
+            const source = readFileSync(file, 'utf8');
+            if (file.endsWith('.svelte')) {
+                const markup = markupOnly(source);
+                for (const line of classApplications(markup)) {
+                    sites.push(
+                        `${relative(REPO, file).split(sep).join('/')}:${line}`,
+                    );
+                }
+            } else {
+                const lines = source.split('\n');
+                lines.forEach((line, idx) => {
+                    if (
+                        /\bviewer-root\b/.test(line) &&
+                        !/^\s*\/\//.test(line) &&
+                        !/\.(closest|querySelector|querySelectorAll|matches)\s*\([^)]*viewer-root/.test(
+                            line,
+                        )
+                    ) {
+                        sites.push(
+                            `${relative(REPO, file).split(sep).join('/')}:${idx + 1}`,
+                        );
+                    }
+                });
             }
         }
 

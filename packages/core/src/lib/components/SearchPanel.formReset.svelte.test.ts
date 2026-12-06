@@ -1,13 +1,13 @@
-import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import SearchPanelTestHost from './SearchPanelTestHost.svelte';
+import { SearchPanel } from '../views/SearchPanel';
+import { flushSync, mountTestView } from '../test/utils/mountTestView';
 import { ViewerState } from '../state/viewer.svelte';
 
-let mounted: ReturnType<typeof mount> | undefined;
+let mounted: (() => void) | undefined;
 
 afterEach(async () => {
-    if (mounted) await unmount(mounted);
+    if (mounted) mounted();
     mounted = undefined;
     document.body.innerHTML = '';
 });
@@ -17,11 +17,7 @@ it('searches what a host form reset leaves in the field', async () => {
     viewerState.showSearchPanel = true;
     const search = vi.spyOn(viewerState, 'search').mockResolvedValue(undefined);
     const form = document.body.appendChild(document.createElement('form'));
-    mounted = mount(SearchPanelTestHost, {
-        target: form,
-        props: { viewerState },
-    });
-    flushSync();
+    mounted = mountTestView(form, viewerState, () => SearchPanel());
     const input = form.querySelector('input')!;
 
     input.value = 'needle';

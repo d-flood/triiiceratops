@@ -1,4 +1,4 @@
-import { flushSync } from 'svelte';
+import { flushSync } from '../reactive';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { configureLogging } from '../logging/logger';

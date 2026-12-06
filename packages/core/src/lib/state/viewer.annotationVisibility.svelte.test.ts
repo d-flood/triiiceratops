@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { computed, effectRoot, syncEffect } from '../reactive';
 import { manifestsState } from './manifests.svelte';
 import { ViewerState } from './viewer.svelte';
 
@@ -79,16 +80,18 @@ afterEach(() => {
 /** Count invalidations of a reader that calls `has()` for every id. */
 function countInvalidations(state: ViewerState, ids: string[]) {
     let updates = 0;
-
-    roots.push(
-        $effect.root(() => {
-            $inspect(
-                ids.filter((id) => state.visibleAnnotationIds.has(id)).length,
-            ).with((type) => {
-                if (type === 'update') updates += 1;
-            });
-        }),
+    const count = computed(
+        () => ids.filter((id) => state.visibleAnnotationIds.has(id)).length,
     );
+    const origNotify = count.n.bind(count);
+    count.n = (dirty: boolean) => {
+        updates += 1;
+        origNotify(dirty);
+        // Re-read immediately so subsequent writes invalidate again.
+        count.get();
+    };
+    // Only an observed computed is notified.
+    roots.push(effectRoot(() => syncEffect(() => void count.get())));
 
     return {
         get updates() {

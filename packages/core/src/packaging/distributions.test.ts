@@ -260,9 +260,9 @@ describe('published distributions ship styles + themes', () => {
                 'utf8',
             );
 
-            // Each counter is written in three places the minifier always keeps
-            // — the getter, the setter and the `+= 1` bump. A surviving READ is
-            // therefore a fourth occurrence, and its absence is the bug.
+            // Each counter is written in two places the minifier always keeps
+            // — the signal property definition and the `+= 1` bump. A surviving
+            // READ is therefore a third occurrence, and its absence is the bug.
             for (const revision of [
                 'overlayLayerRevision',
                 'paintLayerRevision',
@@ -273,10 +273,10 @@ describe('published distributions ship styles + themes', () => {
                 const occurrences = js.split(revision).length - 1;
                 expect(
                     occurrences,
-                    `${revision} is written 3 times and read at least once; ` +
+                    `${revision} is written 2 times and read at least once; ` +
                         `${occurrences} occurrence(s) means the render site's ` +
                         `read was dropped and the layer will never render`,
-                ).toBeGreaterThan(3);
+                ).toBeGreaterThan(2);
             }
         });
 
@@ -383,10 +383,10 @@ describe('published distributions ship styles + themes', () => {
                 const occurrences = js.split(revision).length - 1;
                 expect(
                     occurrences,
-                    `${revision} is written 3 times and read at least once; ` +
+                    `${revision} is written 2 times and read at least once; ` +
                         `${occurrences} occurrence(s) means the render site's ` +
                         `read was dropped and the layer will never render`,
-                ).toBeGreaterThan(3);
+                ).toBeGreaterThan(2);
             }
         });
 
@@ -397,10 +397,7 @@ describe('published distributions ship styles + themes', () => {
             // round trip through two minifiers. Expected values come from the
             // element's table, so the two cannot drift.
             const table = readFileSync(
-                resolve(
-                    PACKAGE_ROOT,
-                    'src/lib/components/viewerElement.svelte.ts',
-                ),
+                resolve(PACKAGE_ROOT, 'src/lib/views/ViewerElement.ts'),
                 'utf8',
             );
             const declared = [

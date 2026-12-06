@@ -29,8 +29,6 @@ export function resolveThumbnailResourceSrc(
     thumbnail: any,
     size = 200,
 ): string {
-    if (!thumbnail) return '';
-
     const resource = Array.isArray(thumbnail) ? thumbnail[0] : thumbnail;
     if (!resource) return '';
     if (typeof resource === 'string') return resource;

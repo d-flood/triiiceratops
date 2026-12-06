@@ -108,38 +108,17 @@ export function shouldUseAbbreviatedChoiceLabels(
 export function getCanvasNavLayout(
     viewingDirection: ViewingDirection,
 ): CanvasNavLayout {
-    if (viewingDirection === 'right-to-left') {
-        return {
-            leftButton: 'next',
-            rightButton: 'previous',
-            leftIcon: 'CaretLeft',
-            rightIcon: 'CaretRight',
-        };
-    }
-
-    if (viewingDirection === 'top-to-bottom') {
-        return {
-            leftButton: 'previous',
-            rightButton: 'next',
-            leftIcon: 'CaretUp',
-            rightIcon: 'CaretDown',
-        };
-    }
-
-    if (viewingDirection === 'bottom-to-top') {
-        return {
-            leftButton: 'next',
-            rightButton: 'previous',
-            leftIcon: 'CaretUp',
-            rightIcon: 'CaretDown',
-        };
-    }
-
+    const reversed =
+        viewingDirection === 'right-to-left' ||
+        viewingDirection === 'bottom-to-top';
+    const vertical =
+        viewingDirection === 'top-to-bottom' ||
+        viewingDirection === 'bottom-to-top';
     return {
-        leftButton: 'previous',
-        rightButton: 'next',
-        leftIcon: 'CaretLeft',
-        rightIcon: 'CaretRight',
+        leftButton: reversed ? 'next' : 'previous',
+        rightButton: reversed ? 'previous' : 'next',
+        leftIcon: vertical ? 'CaretUp' : 'CaretLeft',
+        rightIcon: vertical ? 'CaretDown' : 'CaretRight',
     };
 }
 
@@ -205,14 +184,14 @@ export function getPagedCanvasGroups(
         groups.push({
             startIndex: index,
             endIndex: shouldPair ? index + 1 : index,
-            entries: [
-                ...(firstCanvasId
-                    ? [{ canvasId: firstCanvasId, canvas: firstCanvas }]
-                    : []),
-                ...(shouldPair
-                    ? [{ canvasId: nextCanvasId, canvas: nextCanvas }]
-                    : []),
-            ],
+            entries: shouldPair
+                ? [
+                      { canvasId: firstCanvasId, canvas: firstCanvas },
+                      { canvasId: nextCanvasId, canvas: nextCanvas },
+                  ]
+                : firstCanvasId
+                  ? [{ canvasId: firstCanvasId, canvas: firstCanvas }]
+                  : [],
         });
 
         index += shouldPair ? 2 : 1;
@@ -232,28 +211,19 @@ export function getVisibleCanvasEntries({
     'viewingDirection' | 'getSelectedChoice'
 >): VisibleCanvasEntry[] {
     if (!currentCanvasId) return [];
-    if (currentCanvasIndex < 0 || currentCanvasIndex >= canvases.length)
-        return [];
-
-    const visibleCanvases: VisibleCanvasEntry[] = [];
     const currentCanvas = canvases[currentCanvasIndex];
-
-    if (!currentCanvas) return visibleCanvases;
-
+    if (!currentCanvas) return [];
     if (viewingMode !== 'paged') {
-        visibleCanvases.push({
-            canvasId: currentCanvasId,
-            canvas: currentCanvas,
-        });
-        return visibleCanvases;
+        return [{ canvasId: currentCanvasId, canvas: currentCanvas }];
     }
 
-    const group = getPagedCanvasGroups(canvases, pagedOffset).find(
-        ({ startIndex, endIndex }) =>
-            currentCanvasIndex >= startIndex && currentCanvasIndex <= endIndex,
+    return (
+        getPagedCanvasGroups(canvases, pagedOffset).find(
+            ({ startIndex, endIndex }) =>
+                currentCanvasIndex >= startIndex &&
+                currentCanvasIndex <= endIndex,
+        )?.entries ?? []
     );
-
-    return group?.entries ?? visibleCanvases;
 }
 
 export function getVisibleChoiceGroups({
@@ -273,33 +243,28 @@ export function getVisibleChoiceGroups({
         pagedOffset,
     });
 
-    if (!visibleCanvases.length) return [];
-
     const isPagedRTL =
         viewingMode === 'paged' && viewingDirection === 'right-to-left';
-    const sideByCanvasId: Record<string, 'left' | 'right'> = {};
+    const secondId =
+        viewingMode === 'paged' && visibleCanvases.length === 2
+            ? visibleCanvases[1].canvasId
+            : undefined;
 
-    if (viewingMode === 'paged' && visibleCanvases.length === 2) {
-        const [first, second] = visibleCanvases;
-        sideByCanvasId[first.canvasId] = isPagedRTL ? 'right' : 'left';
-        sideByCanvasId[second.canvasId] = isPagedRTL ? 'left' : 'right';
-    } else {
-        sideByCanvasId[visibleCanvases[0].canvasId] = isPagedRTL
-            ? 'right'
-            : 'left';
-    }
-
-    return visibleCanvases
-        .map(({ canvasId, canvas }) => {
-            const choices = getCanvasChoices(canvas);
-            if (!choices.length) return null;
-
-            return {
-                canvasId,
-                choices,
-                selectedChoiceId: getSelectedChoice(canvasId),
-                side: sideByCanvasId[canvasId] ?? 'left',
-            } satisfies ChoiceGroup;
-        })
-        .filter((group): group is ChoiceGroup => group !== null);
+    return visibleCanvases.flatMap(({ canvasId, canvas }) => {
+        const choices = getCanvasChoices(canvas);
+        if (!choices.length) return [];
+        return {
+            canvasId,
+            choices,
+            selectedChoiceId: getSelectedChoice(canvasId),
+            side:
+                canvasId === secondId
+                    ? isPagedRTL
+                        ? 'left'
+                        : 'right'
+                    : isPagedRTL
+                      ? 'right'
+                      : 'left',
+        } satisfies ChoiceGroup;
+    });
 }

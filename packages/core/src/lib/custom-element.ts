@@ -2,7 +2,7 @@
 // window.Triiiceratops (same-realm plugin exchange + curated shared Svelte runtime).
 // Third-party plugins bundle their own runtime — sharing private svelte/internal is only safe across same-release packages.
 
-import { ViewerElement } from './components/viewerElement.svelte';
+import { ViewerElement } from './views/ViewerElement';
 import { installBrowserRuntime, VIEWER_ELEMENT_TAG } from './browser-runtime';
 import { CORE_VERSION, pluginApiVersion, capabilities } from './plugin/api';
 import { SHARED_CORE_UTILS } from './shared-core-utils';

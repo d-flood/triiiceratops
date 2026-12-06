@@ -6,10 +6,15 @@
 // of the case `TriiiceratopsViewer.pluginPanelClose.svelte.test.ts` covers for a
 // plugin panel.
 
-import { mount, tick, unmount } from 'svelte';
+import {
+    mountViewer as mount,
+    tick,
+    unmountViewer as unmount,
+    reactiveProps,
+} from '../test/utils/mountTestView';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import TriiiceratopsViewer from './TriiiceratopsViewer.svelte';
+import { Viewer as TriiiceratopsViewer } from '../views/Viewer';
 import type { ViewerConfig } from '../types/config';
 import type { ViewerState } from '../state/viewer.svelte';
 
@@ -56,7 +61,7 @@ describe('core panel focus return under a docked left rail', () => {
     });
 
     it('returns focus to the rebuilt toggle for a LEFT-docked information panel', async () => {
-        const props = $state({
+        const props = reactiveProps({
             config: {
                 toolbarOpen: true,
                 information: { position: 'left' },
@@ -100,7 +105,7 @@ describe('core panel focus return under a docked left rail', () => {
     it('leaves focus on the toggle for a RIGHT-docked information panel', async () => {
         // The default side: no rail hand-off, so the toggle survives and the
         // panel has no reason to take focus.
-        const props = $state({
+        const props = reactiveProps({
             config: { toolbarOpen: true } as ViewerConfig,
         });
         const app = mount(TriiiceratopsViewer, { target, props });

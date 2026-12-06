@@ -20,28 +20,25 @@
  * leaves the first passing — the mount/cleanup lifecycle itself is unaffected.
  */
 
-import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import PluginMountHost from './PluginMountHost.svelte';
+import { mountView, pluginMountHost } from '../dom';
+import { flushSync, signal } from '../reactive';
 import { ViewerState } from '../state/viewer.svelte';
 
 describe('PluginMountHost', () => {
-    let mounted: ReturnType<typeof mount> | null = null;
+    let mounted: (() => void) | null = null;
 
     afterEach(async () => {
         if (mounted) {
-            await unmount(mounted);
+            mounted();
             mounted = null;
         }
         document.body.innerHTML = '';
     });
 
     function render(thunk: (node: HTMLElement) => () => void) {
-        mounted = mount(PluginMountHost, {
-            target: document.body,
-            props: { mount: thunk },
-        });
+        mounted = mountView(document.body, () => pluginMountHost(() => thunk));
         flushSync();
     }
 
@@ -53,7 +50,7 @@ describe('PluginMountHost', () => {
         expect(thunk).toHaveBeenCalledTimes(1);
         expect(cleanup).not.toHaveBeenCalled();
 
-        await unmount(mounted!);
+        mounted!();
         mounted = null;
         expect(cleanup).toHaveBeenCalledTimes(1);
     });
@@ -90,17 +87,16 @@ describe('PluginMountHost', () => {
         // The other half of the same seam: the thunk is read inside the tracked
         // scope on purpose, so a new thunk is a new mount. `untrack` covers what
         // the thunk reads, not the thunk.
-        const props = $state({ mount: vi.fn(() => vi.fn()) });
-        const first = props.mount;
-        mounted = mount(PluginMountHost, {
-            target: document.body,
-            props,
-        });
+        const first = vi.fn(() => vi.fn());
+        const current = signal(first);
+        mounted = mountView(document.body, () =>
+            pluginMountHost(() => current.get()),
+        );
         flushSync();
         expect(first).toHaveBeenCalledTimes(1);
 
         const second = vi.fn(() => vi.fn());
-        props.mount = second;
+        current.set(second);
         flushSync();
 
         expect(second).toHaveBeenCalledTimes(1);

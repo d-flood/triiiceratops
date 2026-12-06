@@ -2,10 +2,15 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mount, tick, unmount } from 'svelte';
+import {
+    mountViewer as mount,
+    tick,
+    unmountViewer as unmount,
+    reactiveProps,
+} from '../test/utils/mountTestView';
 
 import type { IconDescriptor } from '../types/plugin';
-import TriiiceratopsViewer from './TriiiceratopsViewer.svelte';
+import { Viewer as TriiiceratopsViewer } from '../views/Viewer';
 import { installViewerSurface } from '../test/utils/mockViewerSurface';
 
 /**
@@ -202,7 +207,7 @@ describe('a docked-chrome surface change in a mounted viewer', () => {
         for (const app of apps.splice(0)) await unmount(app);
         surface.setBox(FULL);
 
-        const props = $state({
+        const props = reactiveProps({
             manifestId: manifest.id as string,
             // A stiff programmatic ease, so that setting the reader's view up
             // costs a frame rather than seconds of exponential tail. The

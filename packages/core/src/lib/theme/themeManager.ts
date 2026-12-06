@@ -125,6 +125,34 @@ export function parseThemeConfig(json: string): ThemeConfig | null {
  * @param theme - Built-in theme name; omitted leaves the element on the defaults
  * @param config - Optional custom theme configuration to override the base theme
  */
+let noTransitions: CSSStyleSheet | undefined;
+
+/**
+ * Keep a theme change from starting a colour transition on every element: the
+ * cross-fade costs a full restyle per frame. Adopts a transition-blocking sheet
+ * until the new theme has painted once.
+ */
+export function suppressTransitionsForOneFrame(element: HTMLElement): void {
+    const root = element.getRootNode() as ShadowRoot | Document;
+    if (!root.adoptedStyleSheets || typeof CSSStyleSheet !== 'function') return;
+    if (!noTransitions) {
+        noTransitions = new CSSStyleSheet();
+        noTransitions.replaceSync(
+            '*, ::before, ::after { transition: none !important; }',
+        );
+    }
+    const sheet = noTransitions;
+    if (root.adoptedStyleSheets.includes(sheet)) return;
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+    requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+            root.adoptedStyleSheets = root.adoptedStyleSheets.filter(
+                (s) => s !== sheet,
+            );
+        }),
+    );
+}
+
 export function applyTheme(
     element: HTMLElement,
     theme: BuiltInTheme | undefined,

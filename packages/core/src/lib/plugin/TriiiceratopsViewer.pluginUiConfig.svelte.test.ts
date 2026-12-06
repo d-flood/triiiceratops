@@ -11,12 +11,17 @@
 //      the plugin between its docked-panel and anchored-flyout chrome without
 //      re-registering.
 
-import { mount, tick, unmount } from 'svelte';
+import {
+    mountViewer as mount,
+    tick,
+    unmountViewer as unmount,
+    reactiveProps,
+} from '../test/utils/mountTestView';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { definePlugin, type PluginContext } from '@triiiceratops/plugin-sdk';
 
-import TriiiceratopsViewer from '../components/TriiiceratopsViewer.svelte';
+import { Viewer as TriiiceratopsViewer } from '../views/Viewer';
 import type { SdkPlugin } from '../types/plugin';
 import type { ViewerConfig } from '../types/config';
 import type { ViewerState } from '../state/viewer.svelte';
@@ -104,7 +109,7 @@ describe('TriiiceratopsViewer × config.plugins[uiId] control + updatable target
     it('keys an SDK plugin under config.plugins by its stable uiId (visible + open)', async () => {
         const plugin = makeDouble({ name: NAME, uiId: UIID, target: 'panel' });
 
-        const props = $state({
+        const props = reactiveProps({
             plugins: [plugin],
             config: { plugins: { [UIID]: { visible: false } } } as ViewerConfig,
             viewerState: undefined as ViewerState | undefined,
@@ -136,7 +141,7 @@ describe('TriiiceratopsViewer × config.plugins[uiId] control + updatable target
         const plugin = makeDouble({ name: NAME, target: 'panel' });
         const derivedId = 'triiiceratops-plugin-cfg-double';
 
-        const props = $state({
+        const props = reactiveProps({
             plugins: [plugin],
             config: {
                 plugins: { [derivedId]: { visible: false } },
@@ -153,7 +158,7 @@ describe('TriiiceratopsViewer × config.plugins[uiId] control + updatable target
     it('renders as a panel or flyout per config.plugins[uiId].target, and switches after mount', async () => {
         const plugin = makeDouble({ name: NAME, uiId: UIID, target: 'panel' });
 
-        const props = $state({
+        const props = reactiveProps({
             plugins: [plugin],
             config: { plugins: { [UIID]: { open: true } } } as ViewerConfig,
             viewerState: undefined as ViewerState | undefined,
@@ -195,7 +200,7 @@ describe('TriiiceratopsViewer × config.plugins[uiId] control + updatable target
     it('docks the panel at config.plugins[uiId].position — left, right, bottom, and overlay — updatably after mount', async () => {
         const plugin = makeDouble({ name: NAME, uiId: UIID, target: 'panel' });
 
-        const props = $state({
+        const props = reactiveProps({
             plugins: [plugin],
             config: { plugins: { [UIID]: { open: true } } } as ViewerConfig,
             viewerState: undefined as ViewerState | undefined,

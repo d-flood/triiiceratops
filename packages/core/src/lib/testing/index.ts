@@ -35,7 +35,7 @@
  * the batched semantics a plugin sees in a real viewer.
  */
 
-import { flushSync } from 'svelte';
+import { flushSync } from '../reactive.js';
 
 // Imported from the substrate's LEAF modules, not from `framework/index.js`.
 // The barrel re-exports `registration.js`, whose `import('../triiiceratops-element.js')`

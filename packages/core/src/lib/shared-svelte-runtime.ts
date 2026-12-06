@@ -1,57 +1,108 @@
 /**
- * The values behind the **shared Svelte runtime** — see `SharedSvelteRuntime` in
- * `browser-runtime.ts` for what it is, why it exists, and the three rules that
- * keep it cheap.
+ * Zero-dependency compatibility shim for the curated shared Svelte runtime
+ * (`window.Triiiceratops.svelte` / `window.Triiiceratops.svelteInternal`).
  *
- * **This file exists separately from `browser-runtime.ts` for one reason**: it is
- * the only module in core that imports Svelte at runtime *outside* the component
- * graph, and `browser-runtime.ts` is reached by the framework substrate, which
- * `triiiceratops/react` and `triiiceratops/vue` are built from. Those subpaths
- * promise a consumer needs no `svelte` package at all —
- * `scripts/check-framework-entries.mjs` fails the build if their graphs import
- * one. Keeping the imports here means only the Web Component entries
- * (`custom-element.ts`, `element.ts`), which are Svelte to their core anyway,
- * ever pull them in, and they hand the objects to `installBrowserRuntime`.
+ * Implements the exact 3 public and 7 internal Svelte 5 client helpers that
+ * first-party plugins (`@triiiceratops/plugin-av`) call, without bundling
+ * Svelte's ~50 KB runtime into core.
  */
-
-import { getContext, mount, unmount } from 'svelte';
-// The one deliberate `svelte/internal` import in the repo: this list IS the
-// shared runtime, which exists precisely so that exactly ONE bundle imports
-// these helpers instead of every first-party plugin shipping its own copy.
-// Recorded in lint-allowlist.md.
-// eslint-disable-next-line svelte/no-svelte-internal
-import {
-    append,
-    bind_this,
-    child,
-    from_html,
-    pop,
-    push,
-    reset,
-} from 'svelte/internal/client';
 
 import type { SharedSvelteRuntime } from './browser-runtime';
 
-/**
- * The curated set, derived by compiling `@triiiceratops/plugin-av`'s real
- * components and reading the `$.<name>` references out of the output. Read
- * `SharedSvelteRuntime`'s three rules before adding to either list.
- *
- * It is curated, never `export *`: the whole namespace is ~200 exports and
- * costs core 8.8 KB gzip, because re-exporting everything defeats
- * tree-shaking. Adding a helper already reachable through core's shipped graph
- * — its own components, or the `@triiiceratops/ui` primitives
- * `packaging/inlineUi.ts` inlines into it — costs essentially nothing, because
- * nothing new is retained: the set the plugin's panel needs moves the element
- * IIFE by about ten bytes gzip either way, which is the property names in the
- * object literal below and nothing else. A helper that graph does NOT already
- * reach is a different thing entirely, and the size ratchet is what makes the
- * difference visible in review rather than silent.
- *
- * The list SHRINKS the same way it grows — by re-deriving it from the built
- * artifact, never by editing it to taste. `check:shared-runtime` in the plugin
- * fails the build the moment the two sides disagree.
- */
+interface ShimInstance {
+    ctx: Map<unknown, unknown>;
+    cleanups: (() => void)[];
+    nodes: Node[];
+}
+
+const stack: ShimInstance[] = [];
+
+function current(): ShimInstance | undefined {
+    return stack[stack.length - 1];
+}
+
+function getContext<T>(key: unknown): T {
+    return current()?.ctx.get(key) as T;
+}
+
+function mount(
+    component: (anchor: Node, props: Record<string, unknown>) => void,
+    options: {
+        target: Element;
+        props?: Record<string, unknown>;
+        context?: Map<unknown, unknown>;
+    },
+): ShimInstance {
+    const inst: ShimInstance = {
+        ctx: options.context ?? new Map(),
+        cleanups: [],
+        nodes: [],
+    };
+    const anchor = options.target.ownerDocument.createComment('');
+    options.target.appendChild(anchor);
+    inst.nodes.push(anchor);
+    stack.push(inst);
+    try {
+        component(anchor, options.props ?? {});
+    } finally {
+        stack.pop();
+    }
+    return inst;
+}
+
+function unmount(inst: ShimInstance | undefined): Promise<void> {
+    if (inst) {
+        for (let i = inst.cleanups.length - 1; i >= 0; i--) {
+            inst.cleanups[i]();
+        }
+        inst.cleanups.length = 0;
+        for (const n of inst.nodes) n.parentNode?.removeChild(n);
+        inst.nodes.length = 0;
+    }
+    return Promise.resolve();
+}
+
+function from_html(html: string): () => Node {
+    let tpl: HTMLTemplateElement | null = null;
+    return () => {
+        if (!tpl) {
+            tpl = document.createElement('template');
+            tpl.innerHTML = html;
+        }
+        return tpl.content.firstChild!.cloneNode(true);
+    };
+}
+
+function push(_props?: unknown, _runes?: boolean): void {
+    // Component frame is established by `mount`.
+}
+
+function pop(): void {
+    // Component frame is torn down by `mount`.
+}
+
+function child(node: Node): ChildNode | null {
+    return node.firstChild;
+}
+
+function reset(_node: Node): void {
+    // No-op without SSR hydration.
+}
+
+function bind_this(
+    el: Node,
+    setter: (value: unknown) => void,
+    _getter?: () => unknown,
+): void {
+    setter(el);
+    current()?.cleanups.push(() => setter(null));
+}
+
+function append(anchor: Node, node: Node): void {
+    anchor.parentNode?.insertBefore(node, anchor);
+    current()?.nodes.push(node);
+}
+
 export const SHARED_SVELTE_RUNTIME: SharedSvelteRuntime = {
     svelte: { mount, unmount, getContext },
     svelteInternal: {

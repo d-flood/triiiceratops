@@ -21,10 +21,15 @@
  * the browser spec.
  */
 
-import { mount, tick, unmount } from 'svelte';
+import {
+    mountViewer as mount,
+    tick,
+    unmountViewer as unmount,
+    reactiveProps,
+} from '../test/utils/mountTestView';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import TriiiceratopsViewer from './TriiiceratopsViewer.svelte';
+import { Viewer as TriiiceratopsViewer } from '../views/Viewer';
 import type { ViewerState } from '../state/viewer.svelte';
 
 const WRAPPER = '.plugin-overlay-layer';
@@ -50,7 +55,7 @@ describe('TriiiceratopsViewer — plugin overlay layers', () => {
      * mounted is valid").
      */
     async function mountViewer(): Promise<ViewerState> {
-        const props = $state({
+        const props = reactiveProps({
             viewerState: undefined as unknown as ViewerState,
         });
         app = mount(TriiiceratopsViewer, { target: document.body, props });

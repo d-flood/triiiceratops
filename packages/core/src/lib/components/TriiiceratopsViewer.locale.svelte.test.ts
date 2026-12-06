@@ -1,8 +1,20 @@
 import { describe, it, expect, afterEach, beforeEach, beforeAll } from 'vitest';
-import { mount, unmount, tick } from 'svelte';
+import {
+    mountViewer as mount,
+    unmountViewer as unmount,
+    tick,
+    reactiveProps,
+    flushSync,
+} from '../test/utils/mountTestView';
 
-import TriiiceratopsViewer from './TriiiceratopsViewer.svelte';
-import ActiveLocaleMessagesTestHost from './ActiveLocaleMessagesTestHost.svelte';
+import { Viewer as TriiiceratopsViewer } from '../views/Viewer';
+import { h, mountView } from '../dom';
+import { effect, withContext } from '../reactive';
+import {
+    createHostCatalogs,
+    getMessages,
+    provideActiveLocale,
+} from '../state/i18n.svelte';
 import de from '../messages/de.json';
 import { configureLogging, type LogLevel } from '../logging/logger';
 import type { ViewerError } from '../types/viewerError';
@@ -82,7 +94,7 @@ describe('TriiiceratopsViewer per-viewer active locale', () => {
         document.body.appendChild(target);
         targets.push(target);
         const merged = { viewerState: undefined as any, ...props };
-        const reactive = $state(merged);
+        const reactive = reactiveProps(merged);
         const app = mount(TriiiceratopsViewer, { target, props: reactive });
         apps.push(app);
         return { target, state: () => reactive.viewerState };
@@ -218,7 +230,7 @@ describe('TriiiceratopsViewer per-viewer active locale', () => {
         document.body.appendChild(target);
         targets.push(target);
 
-        const props = $state({
+        const props = reactiveProps({
             config: {
                 locale: 'en',
                 messages: germanMessages,
@@ -250,7 +262,7 @@ describe('TriiiceratopsViewer per-viewer active locale', () => {
         document.body.appendChild(target);
         targets.push(target);
 
-        const props = $state({
+        const props = reactiveProps({
             config: {
                 messages: germanMessages,
                 search: { open: true },
@@ -370,7 +382,7 @@ describe('TriiiceratopsViewer per-viewer active locale', () => {
         document.body.appendChild(target);
         targets.push(target);
 
-        const props = $state({
+        const props = reactiveProps({
             config: {
                 locale: 'en',
                 messages: germanMessages,
@@ -426,8 +438,38 @@ describe('per-viewer active locale message dispatch', () => {
         const target = document.createElement('div');
         document.body.appendChild(target);
         targets.push(target);
-        const props = $state({ locale, messageKey, ...extra });
-        apps.push(mount(ActiveLocaleMessagesTestHost, { target, props }));
+        const props = reactiveProps({ locale, messageKey, ...extra });
+        const unmountHost = mountView(target, () =>
+            withContext(() => {
+                const hostCatalogs = createHostCatalogs(() => ({
+                    messages: (props as any).messages,
+                    loadMessages: (props as any).loadMessages,
+                }));
+                provideActiveLocale({
+                    get current() {
+                        return props.locale;
+                    },
+                    host: hostCatalogs,
+                });
+                const m = getMessages();
+                const byName = m as unknown as Record<string, () => string>;
+                effect(() => {
+                    hostCatalogs.request(props.locale);
+                });
+                return h(
+                    'div',
+                    null,
+                    h('span', { 'data-testid': 'interpolated' }, () =>
+                        m.annotations_count({ count: 3 }),
+                    ),
+                    h('span', { 'data-testid': 'dynamic' }, () =>
+                        byName[props.messageKey](),
+                    ),
+                );
+            }),
+        );
+        flushSync();
+        apps.push({ unmount: unmountHost });
         return {
             props,
             text: (id: string) =>

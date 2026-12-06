@@ -75,9 +75,7 @@ export function segmentHighlights(text: string): HighlightSegment[] {
         if (run) segments.push({ text: decodeEntities(run), highlighted });
     };
 
-    MARK_DELIMITER.lastIndex = 0;
-    let delimiter: RegExpExecArray | null;
-    while ((delimiter = MARK_DELIMITER.exec(text)) !== null) {
+    for (const delimiter of text.matchAll(MARK_DELIMITER)) {
         push(text.slice(cursor, delimiter.index));
         cursor = delimiter.index + delimiter[0].length;
         highlighted = OPENING.has(delimiter[0]);

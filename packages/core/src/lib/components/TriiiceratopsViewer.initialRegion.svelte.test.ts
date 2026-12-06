@@ -17,9 +17,14 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mount, tick, unmount } from 'svelte';
+import {
+    mountViewer as mount,
+    tick,
+    unmountViewer as unmount,
+    reactiveProps,
+} from '../test/utils/mountTestView';
 
-import TriiiceratopsViewer from './TriiiceratopsViewer.svelte';
+import { Viewer as TriiiceratopsViewer } from '../views/Viewer';
 import { installViewerSurface } from '../test/utils/mockViewerSurface';
 import type { ViewerError } from '../types/viewerError';
 
@@ -192,7 +197,7 @@ describe('an initial canvas region in a mounted viewer', () => {
     };
 
     function mountViewer(props: Props) {
-        const state: Props = $state({
+        const state: Props = reactiveProps({
             viewerState: undefined,
             onviewererror: (error: ViewerError) => {
                 errors.push(error);

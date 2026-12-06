@@ -96,6 +96,16 @@ export function nearestRect(
     return best;
 }
 
+/** Whether two boxes overlap by more than an edge. */
+export function intersects(a: Box, b: Box): boolean {
+    return (
+        a.x < b.x + b.width &&
+        b.x < a.x + a.width &&
+        a.y < b.y + b.height &&
+        b.y < a.y + a.height
+    );
+}
+
 /** Whether a point is inside a box, used to answer `nearestRect` without a scan. */
 export function boxContains(box: Box, point: Point): boolean {
     return (

@@ -96,11 +96,6 @@ export const STATE_INVENTORY: readonly StateInventoryEntry[] = [
         notes: 'Manifest-load bookkeeping: mirrors the manifest `start` property (v3) or sequence `startCanvas` (v2) during auto-selection and is cleared as a control-flow flag. No plugin contract.',
     },
     {
-        member: 'startTemporalOffset',
-        classification: 'internal',
-        notes: 'Manifest-load bookkeeping beside startCanvasId: the media time the manifest `start` named, held until auto-selection navigates to that canvas. No plugin contract — the navigation publishes it as temporalOffset.',
-    },
-    {
         member: 'initialCanvasRegion',
         classification: 'command',
         commands: ['setInitialCanvasRegion'],
@@ -263,11 +258,6 @@ export const STATE_INVENTORY: readonly StateInventoryEntry[] = [
         classification: 'internal',
         notes: 'Private $state backing field for the viewingDirection accessor.',
     },
-    {
-        member: '_viewingModeUserConfigured',
-        classification: 'internal',
-        notes: 'Private flag: skips manifest behavior detection once the host configures a viewing mode.',
-    },
 
     // ---- Configuration & host-provided inputs --------------------------------
     {
@@ -372,46 +362,6 @@ export const STATE_INVENTORY: readonly StateInventoryEntry[] = [
 
     // ---- Viewport -------------------------------------------------------------
     {
-        member: 'rendererPort',
-        classification: 'internal',
-        notes: 'The mounted renderer’s command/query seam (attachRenderer). Core-internal and deliberately non-reactive: putting a renderer handle on the notification path would be a pass-through. `rendererReady` is the notifying signal.',
-    },
-    {
-        member: 'frameListeners',
-        classification: 'internal',
-        notes: 'Frame-cadence fan-out set behind subscribeFrame. Plain Set, not reactive: a frame tick must not wake the batched state watcher.',
-    },
-    {
-        member: 'unsubscribeFrame',
-        classification: 'internal',
-        notes: 'Live detach handle for the renderer’s animation events; non-null exactly while a port exists and someone is listening.',
-    },
-    {
-        member: 'tickingPort',
-        classification: 'internal',
-        notes: 'Which port `unsubscribeFrame` belongs to, so a renderer swap re-attaches instead of leaving the ticker on the departed one.',
-    },
-    {
-        member: 'surfaceTapListeners',
-        classification: 'internal',
-        notes: 'Surface-tap fan-out set behind subscribeSurfaceTap. Plain Set, not reactive, like frameListeners — a tap is delivered to its listeners, not published as state.',
-    },
-    {
-        member: 'unsubscribeSurfaceTap',
-        classification: 'internal',
-        notes: 'Live detach handle for the renderer’s tap events; non-null exactly while a port is attached. Not lazy like unsubscribeFrame: a tap is human-rate, so there is no idle loop to avoid.',
-    },
-    {
-        member: 'surfaceKeyListeners',
-        classification: 'internal',
-        notes: 'Surface-key fan-out set behind subscribeSurfaceKey. Plain Set, not reactive, like surfaceTapListeners — a key press is delivered to its listeners, not published as state.',
-    },
-    {
-        member: 'unsubscribeSurfaceKey',
-        classification: 'internal',
-        notes: 'Live detach handle for the renderer’s unbound-key events; non-null exactly while a port is attached, like unsubscribeSurfaceTap.',
-    },
-    {
         member: 'visibleCanvasIds',
         classification: 'observable',
         notes: 'The canvases the reader is looking at, in layout order — one canvas in individuals, the whole spread in paged, the folios the viewport meets in continuous. Only the renderer can answer it, so core writes it; the host republishes it when the SET changes rather than per frame, which is what makes an observable safe here. The annotation panel, the shape overlay and the connector all scope themselves to it (via the annotatableCanvasIds derived read).',
@@ -483,11 +433,6 @@ export const STATE_INVENTORY: readonly StateInventoryEntry[] = [
         notes: 'Bumped when a paint layer is registered or released, so the renderer host repaints a layer that arrived while the viewport was idle. Reactive, unlike the layer LIST behind it: registration happens a handful of times per session where drawing happens per frame.',
     },
     {
-        member: 'paintLayerRegistry',
-        classification: 'internal',
-        notes: 'The ordered paint-layer registry behind registerPaintLayer (`renderer/paintLayers.ts`). Held here rather than in the renderer host so a layer may be registered before a renderer mounts and survives a remount. Not reactive: it is read once per painted frame.',
-    },
-    {
         member: 'paintLayers',
         classification: 'internal',
         notes: 'The registry’s ordered snapshot, read by the renderer host once per painted frame. Internal rather than query-only: a plugin registers a layer and is called back, it does not read the list — and a per-frame read that is not viewer state would only invite polling.',
@@ -500,11 +445,6 @@ export const STATE_INVENTORY: readonly StateInventoryEntry[] = [
         notes: 'Bumped when an overlay layer is registered or disposed, so the render site places or removes its container. Deliberately the same shape as paintLayerRevision — the two registries are structurally identical so there is one idiom to learn.',
     },
     {
-        member: 'overlayLayerRegistry',
-        classification: 'internal',
-        notes: 'The overlay layer registry behind registerOverlayLayer (`renderer/overlayLayers.ts`). Held here rather than at the render site so a layer may be registered before a renderer mounts and survives a remount. Not reactive: the revision counter above is the signal.',
-    },
-    {
         member: 'overlayLayers',
         classification: 'internal',
         notes: 'The registry’s registration-ordered snapshot, read by the render site. Internal rather than command state: a plugin registers a layer and receives a dispose, it does not mutate this list. Carries no contract, exactly as paintLayers does not; a test that reads it back to prove register/release symmetry is reading an internal.',
@@ -515,11 +455,6 @@ export const STATE_INVENTORY: readonly StateInventoryEntry[] = [
         member: 'transportChromeRevision',
         classification: 'internal',
         notes: 'Bumped when transport chrome is registered or disposed, so the control bar renders or removes the playback controls. The same shape as overlayLayerRevision, for the same reason.',
-    },
-    {
-        member: 'transportChromeRegistry',
-        classification: 'internal',
-        notes: 'The transport chrome registry behind registerTransportChrome (`state/transportChrome.ts`). Held here rather than at the control bar so a claimant may register before the bar renders and survives its remount. Not reactive: the revision counter above is the signal.',
     },
     {
         member: 'transportChrome',
@@ -604,31 +539,6 @@ export const STATE_INVENTORY: readonly StateInventoryEntry[] = [
         member: 'annotationEditBus',
         classification: 'internal',
         notes: 'Transitional per-viewer edit channel shared by the annotation shape overlay and the annotation-editor plugin; mutated by direct reassignment, no stable contract yet. Promoting it, and replacing the hard-coded plugin id beside it with a declared editing claim, is deliberately deferred until a second plugin wants to make annotations editable (ADR 0021).',
-    },
-    {
-        member: 'collectionThumbnailHydrationId',
-        classification: 'internal',
-        notes: 'Private hydration race guard for collection thumbnails.',
-    },
-    {
-        member: 'eventTarget',
-        classification: 'internal',
-        notes: 'Private EventTarget for the web-component build; null under Svelte usage.',
-    },
-    {
-        member: 'pendingPreWireEvents',
-        classification: 'internal',
-        notes: 'Private replay buffer for state-channel events dispatched before the element wired its target; flushed by setEventTarget, capped so never-wired Svelte usage stays constant-size.',
-    },
-    {
-        member: 'errorReporter',
-        classification: 'internal',
-        notes: 'Private host reporter for the structured `viewererror` channel; wired by the viewer component, null in direct/test use.',
-    },
-    {
-        member: 'viewerElement',
-        classification: 'internal',
-        notes: 'Private reference to the viewer DOM element, used for fullscreen.',
     },
 ];
 

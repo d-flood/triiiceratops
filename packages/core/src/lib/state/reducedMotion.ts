@@ -22,7 +22,7 @@
  * {@link useReducedMotion} instead of starting watchers of their own.
  */
 
-import { getContext, setContext } from 'svelte';
+import { getCtx, setCtx } from '../reactive';
 
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -76,7 +76,7 @@ const REDUCED_MOTION_KEY = Symbol('triiiceratops:reducedMotion');
  * at the viewer root, over its own {@link watchReducedMotion} subscription.
  */
 export function provideReducedMotion(source: ReducedMotionSource): void {
-    setContext(REDUCED_MOTION_KEY, source);
+    setCtx(REDUCED_MOTION_KEY, source);
 }
 
 /**
@@ -86,7 +86,7 @@ export function provideReducedMotion(source: ReducedMotionSource): void {
  */
 export function useReducedMotion(): ReducedMotionSource {
     return (
-        getContext<ReducedMotionSource | undefined>(REDUCED_MOTION_KEY) ?? {
+        getCtx<ReducedMotionSource>(REDUCED_MOTION_KEY) ?? {
             current: false,
         }
     );

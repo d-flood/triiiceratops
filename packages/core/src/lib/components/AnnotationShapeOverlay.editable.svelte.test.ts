@@ -19,10 +19,15 @@
  * this is the cheap, exhaustive half.
  */
 
-import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import AnnotationShapeOverlayTestHost from './AnnotationShapeOverlayTestHost.svelte';
+import {
+    flushSync,
+    mount,
+    unmount,
+} from '../test/utils/annotationShapeTestHost';
+
+const AnnotationShapeOverlayTestHost = null;
 
 /** One commenting annotation on a known canvas-space box. */
 const RECTANGLE = {

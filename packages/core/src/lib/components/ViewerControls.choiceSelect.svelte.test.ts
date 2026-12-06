@@ -1,7 +1,7 @@
-import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import ViewerControlsTestHost from './ViewerControlsTestHost.svelte';
+import { ViewerControls } from '../views/ViewerControls';
+import { flushSync, mountTestView } from '../test/utils/mountTestView';
 import { manifestsState } from '../state/manifests.svelte';
 import { ViewerState } from '../state/viewer.svelte';
 
@@ -49,7 +49,7 @@ const manifestWith = (layers: string[]) => ({
 const manifest = manifestWith(LAYERS);
 
 describe('ViewerControls choice select', () => {
-    let mounted: ReturnType<typeof mount>;
+    let mounted: () => void;
     let state: ViewerState;
     const select = () => document.querySelector('select')!;
 
@@ -63,15 +63,11 @@ describe('ViewerControls choice select', () => {
         );
         state = new ViewerState();
         await state.setManifestData(MANIFEST, manifest);
-        mounted = mount(ViewerControlsTestHost, {
-            target: document.body,
-            props: { viewerState: state },
-        });
-        flushSync();
+        mounted = mountTestView(document.body, state, () => ViewerControls());
     });
 
     afterEach(async () => {
-        await unmount(mounted);
+        mounted();
         manifestsState.clearManifest(MANIFEST);
         document.body.innerHTML = '';
         vi.unstubAllGlobals();

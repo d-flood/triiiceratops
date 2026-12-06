@@ -1,20 +1,28 @@
-import { flushSync, mount, unmount, type ComponentProps } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import Icon from './Icon.svelte';
-import { icons } from '../generated/icons';
+import { icon, mountView } from '../dom';
+import { flushSync } from '../reactive';
+import { icons, type IconName, type IconWeight } from '../generated/icons';
 
-let mounted: ReturnType<typeof mount> | null = null;
+let mounted: (() => void) | null = null;
 
-function render(props: ComponentProps<typeof Icon>) {
-    mounted = mount(Icon, { target: document.body, props });
+function render(props: {
+    name: IconName;
+    weight?: IconWeight;
+    size?: number | string;
+    color?: string;
+    class?: string;
+    label?: string;
+}) {
+    const { name, ...opts } = props;
+    mounted = mountView(document.body, () => icon(name, opts));
     flushSync();
     return document.body.querySelector('svg')!;
 }
 
 afterEach(async () => {
     if (mounted) {
-        await unmount(mounted);
+        mounted();
         mounted = null;
     }
     document.body.innerHTML = '';

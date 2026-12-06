@@ -11,10 +11,10 @@
  * would be worse than one that never hid anything.
  */
 
-import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import ViewerControlsTestHost from './ViewerControlsTestHost.svelte';
+import { ViewerControls } from '../views/ViewerControls';
+import { flushSync, mountTestView } from '../test/utils/mountTestView';
 import { IDLE_CHROME_DELAY_MS } from './viewerControls';
 import { ViewerState } from '../state/viewer.svelte';
 import type { TransportChromeView } from '../state/transportChrome';
@@ -83,7 +83,7 @@ function waitOutTheDelay() {
 }
 
 describe('ViewerControls idle chrome', () => {
-    let mounted: ReturnType<typeof mount> | null = null;
+    let mounted: (() => void) | null = null;
     let state: ViewerState;
 
     beforeEach(() => {
@@ -101,7 +101,7 @@ describe('ViewerControls idle chrome', () => {
 
     afterEach(async () => {
         if (mounted) {
-            await unmount(mounted);
+            mounted();
             mounted = null;
         }
         document.body.innerHTML = '';
@@ -147,11 +147,7 @@ describe('ViewerControls idle chrome', () => {
     }
 
     function render() {
-        mounted = mount(ViewerControlsTestHost, {
-            target: document.body,
-            props: { viewerState: state },
-        });
-        flushSync();
+        mounted = mountTestView(document.body, state, () => ViewerControls());
     }
 
     /** Playing, and left alone long enough to have hidden. */

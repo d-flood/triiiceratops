@@ -15,9 +15,14 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, unmount, tick } from 'svelte';
+import {
+    mountViewer as mount,
+    unmountViewer as unmount,
+    tick,
+    reactiveProps,
+} from '../test/utils/mountTestView';
 
-import TriiiceratopsViewer from './TriiiceratopsViewer.svelte';
+import { Viewer as TriiiceratopsViewer } from '../views/Viewer';
 import type { ViewerError } from '../types/viewerError';
 
 const MANIFEST_ID = 'https://example.org/iiif/book/manifest';
@@ -240,7 +245,7 @@ describe('content-state ingestion through the viewer inputs', () => {
     };
 
     function mountViewer(props: Props) {
-        const state: Props = $state({
+        const state: Props = reactiveProps({
             viewerState: undefined,
             onviewererror: (error: ViewerError) => {
                 errors.push(error);

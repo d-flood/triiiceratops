@@ -37,34 +37,21 @@ export function resolveAllLanguageValues(
     // v2 JSON-LD value object or v3 language map
     if (typeof value === 'object' && !Array.isArray(value)) {
         const map = value as Record<string, unknown>;
-
-        if ('@value' in map) {
-            const entry = map['@value'];
-            if (Array.isArray(entry)) return entry.map(String);
-            return entry === undefined ? [] : [String(entry)];
-        }
-
-        const keys = Object.keys(map);
-
-        const getValues = (key: string): string[] | undefined => {
-            const entry = map[key];
+        const valuesOf = (entry: unknown): string[] | undefined => {
             if (entry === undefined) return undefined;
-            if (Array.isArray(entry)) return entry.map(String);
-            return [String(entry)];
+            return Array.isArray(entry) ? entry.map(String) : [String(entry)];
         };
 
-        if (preferredLocale) {
-            const result = getValues(preferredLocale);
-            if (result) return result;
-        }
+        if ('@value' in map) return valuesOf(map['@value']) ?? [];
 
-        for (const fallback of ['en', 'none']) {
-            const result = getValues(fallback);
+        for (const key of [
+            preferredLocale || 'en',
+            'en',
+            'none',
+            ...Object.keys(map).slice(0, 1),
+        ]) {
+            const result = valuesOf(map[key]);
             if (result) return result;
-        }
-
-        if (keys.length > 0) {
-            return getValues(keys[0]) ?? [];
         }
 
         return [];
@@ -83,23 +70,13 @@ export function resolveAllLanguageValues(
             '@language'?: string;
         }>;
 
-        const filterByLocale = (locale: string) =>
-            items
-                .filter((x) => x['@language'] === locale)
+        // An entry with no `@language` matches the final `''`.
+        for (const locale of [preferredLocale || 'en', 'en', '']) {
+            const result = items
+                .filter((x) => (x['@language'] || '') === locale)
                 .map((x) => x['@value'] ?? '');
-
-        if (preferredLocale) {
-            const result = filterByLocale(preferredLocale);
             if (result.length) return result;
         }
-
-        const enResult = filterByLocale('en');
-        if (enResult.length) return enResult;
-
-        const noneResult = items
-            .filter((x) => !x['@language'])
-            .map((x) => x['@value'] ?? '');
-        if (noneResult.length) return noneResult;
 
         return items.map((x) => x['@value'] ?? '');
     }

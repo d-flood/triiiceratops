@@ -200,22 +200,14 @@ function parseImageApiRegionValue(
     };
 }
 
-function parseImageApiSelectorRegion(
-    resource: any,
-    resourceDimensions: { width: number | null; height: number | null },
-): RegionRect | null {
-    return parseImageApiRegionValue(
-        asArray(resource?.selector).find(
-            (selector) => selector?.type === 'ImageApiSelector',
-        )?.region ?? null,
-        resourceDimensions,
+function findImageApiSelector(resource: any): any {
+    return asArray(resource?.selector).find(
+        (selector) => selector?.type === 'ImageApiSelector',
     );
 }
 
 function parseImageApiSelectorRotation(resource: any): ImageApiRotation | null {
-    const raw = asArray(resource?.selector).find(
-        (selector) => selector?.type === 'ImageApiSelector',
-    )?.rotation;
+    const raw = findImageApiSelector(resource)?.rotation;
     if (raw == null) {
         return null;
     }
@@ -242,50 +234,15 @@ export function getRegionString(region: RegionRect): string {
         .join(',');
 }
 
-function normalizeProfile(profile: unknown): string | null {
-    if (typeof profile === 'string') {
-        return profile || null;
-    }
-
-    if (Array.isArray(profile)) {
-        const firstString = profile.find(
-            (item): item is string => typeof item === 'string',
-        );
-        return firstString || null;
-    }
-
-    return null;
-}
-
 function getImageLabel(resource: any, annotation: any): string | null {
-    for (const candidate of [resource, annotation]) {
-        if (!candidate) continue;
-
-        // `label` is spelled the same in v2 and v3; `resolveLanguageValue`
-        // reads the v2 bare string and `[{"@value"}]` array as well as the v3
-        // language map.
-        const rawLabel = candidate.label;
-        if (rawLabel) {
-            const resolved = resolveLanguageValue(rawLabel);
-            if (resolved) return resolved;
-        }
-    }
-
-    return null;
-}
-
-function getImageServiceDetails(resource: any): {
-    serviceId: string | null;
-    serviceProfile: string | null;
-} {
-    const service = getImageService(resource);
-    const serviceId = getResourceId(service);
-    const rawProfile = service ? service.profile || '' : null;
-
-    return {
-        serviceId: serviceId ? normalizeServiceId(serviceId) : null,
-        serviceProfile: normalizeProfile(rawProfile),
-    };
+    // `label` is spelled the same in v2 and v3; `resolveLanguageValue` reads
+    // the v2 bare string and `[{"@value"}]` array as well as the v3 language
+    // map.
+    return (
+        resolveLanguageValue(resource?.label) ||
+        resolveLanguageValue(annotation?.label) ||
+        null
+    );
 }
 
 /**
@@ -345,8 +302,7 @@ export function resolveCanvasImage(
     canvas: any,
     options: ResolveCanvasImageOptions = {},
 ): ResolvedCanvasImage | null {
-    const allResolved = resolveAllCanvasImages(canvas, options);
-    return allResolved[0] || null;
+    return resolveAllCanvasImages(canvas, options)[0] || null;
 }
 
 export function resolveAllCanvasImages(
@@ -359,20 +315,13 @@ export function resolveAllCanvasImages(
     }
 
     const canvasDimensions =
-        getDeclaredCanvasDimensions(canvas) ??
-        options.fallbackCanvasDimensions ??
-        null;
+        getDeclaredCanvasDimensions(canvas) ?? options.fallbackCanvasDimensions;
     if (!canvasDimensions) {
         return [];
     }
 
-    const annotations = getPaintingAnnotations(canvas);
-    if (!annotations.length) {
-        return [];
-    }
-
-    return annotations
-        .map((annotation): ResolvedCanvasImage | null => {
+    return getPaintingAnnotations(canvas).flatMap(
+        (annotation): ResolvedCanvasImage[] => {
             // The classifier is the gate (`utils/paintingBodies`): a `Video`,
             // `Sound` or `TextualBody` body answers `null` and therefore never
             // reaches `getHeuristicServiceId`, the source descriptors, the
@@ -388,54 +337,62 @@ export function resolveAllCanvasImages(
             const resource = unwrapSpecificResource(rawResource);
 
             if (!resource) {
-                return null;
+                return [];
             }
 
             const resourceId = getResourceId(resource);
             const resourceDimensions = getResourceDimensions(resource);
-            const serviceDetails = getImageServiceDetails(resource);
-            const serviceId =
-                serviceDetails.serviceId || getHeuristicServiceId(resourceId);
+            const service = getImageService(resource);
+            const declaredServiceId = getResourceId(service);
             const region = parseTargetRegion(annotation, canvasDimensions);
-            const imageApiRegion = parseImageApiSelectorRegion(
-                rawResource,
+            const imageApiRegion = parseImageApiRegionValue(
+                findImageApiSelector(rawResource)?.region,
                 resourceDimensions,
             );
 
-            return {
-                canvasId,
-                annotation,
-                resource,
-                resourceId,
-                label: getImageLabel(resource, annotation),
-                canvasWidth: canvasDimensions.width,
-                canvasHeight: canvasDimensions.height,
-                resourceWidth:
-                    imageApiRegion?.width || resourceDimensions.width,
-                resourceHeight:
-                    imageApiRegion?.height || resourceDimensions.height,
-                serviceId,
-                serviceProfile: serviceDetails.serviceProfile,
-                imageApiRegion,
-                sourceWidth: resourceDimensions.width,
-                sourceHeight: resourceDimensions.height,
-                imageApiRotation: parseImageApiSelectorRotation(rawResource),
-                x: region ? region.x / canvasDimensions.width : 0,
-                // This world normalizes BOTH axes by the Canvas's width (aspect
-                // ratio preserved: 1 vertical unit = 1 horizontal unit = the
-                // Canvas's width). So the y offset is divided by width, exactly
-                // like x and width — not by height. The rule outlived the
-                // renderer that introduced it: it is the normalized world the
-                // export path still lays out in (see `components/canvasLayout`,
-                // whose `canvasBoxWidth` is 1 unit wide for the same reason).
-                y: region ? region.y / canvasDimensions.width : 0,
-                width: region ? region.width / canvasDimensions.width : 1,
-                height: region
-                    ? region.height / canvasDimensions.width
-                    : canvasDimensions.height / canvasDimensions.width,
-            } satisfies ResolvedCanvasImage;
-        })
-        .filter((result): result is ResolvedCanvasImage => result !== null);
+            return [
+                {
+                    canvasId,
+                    annotation,
+                    resource,
+                    resourceId,
+                    label: getImageLabel(resource, annotation),
+                    canvasWidth: canvasDimensions.width,
+                    canvasHeight: canvasDimensions.height,
+                    resourceWidth:
+                        imageApiRegion?.width || resourceDimensions.width,
+                    resourceHeight:
+                        imageApiRegion?.height || resourceDimensions.height,
+                    serviceId:
+                        (declaredServiceId &&
+                            normalizeServiceId(declaredServiceId)) ||
+                        getHeuristicServiceId(resourceId),
+                    serviceProfile:
+                        asArray(service?.profile).find(
+                            (item) => typeof item === 'string',
+                        ) || null,
+                    imageApiRegion,
+                    sourceWidth: resourceDimensions.width,
+                    sourceHeight: resourceDimensions.height,
+                    imageApiRotation:
+                        parseImageApiSelectorRotation(rawResource),
+                    x: region ? region.x / canvasDimensions.width : 0,
+                    // This world normalizes BOTH axes by the Canvas's width (aspect
+                    // ratio preserved: 1 vertical unit = 1 horizontal unit = the
+                    // Canvas's width). So the y offset is divided by width, exactly
+                    // like x and width — not by height. The rule outlived the
+                    // renderer that introduced it: it is the normalized world the
+                    // export path still lays out in (see `components/canvasLayout`,
+                    // whose `canvasBoxWidth` is 1 unit wide for the same reason).
+                    y: region ? region.y / canvasDimensions.width : 0,
+                    width: region ? region.width / canvasDimensions.width : 1,
+                    height: region
+                        ? region.height / canvasDimensions.width
+                        : canvasDimensions.height / canvasDimensions.width,
+                } satisfies ResolvedCanvasImage,
+            ];
+        },
+    );
 }
 
 /**

@@ -1,7 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, unmount, tick } from 'svelte';
-
-import TriiiceratopsViewer from './TriiiceratopsViewer.svelte';
+import {
+    mountViewer as mount,
+    unmountViewer as unmount,
+    tick,
+    reactiveProps,
+} from '../test/utils/mountTestView';
+import { effect, effectRoot } from '../reactive';
+import { Viewer as TriiiceratopsViewer } from '../views/Viewer';
 
 /**
  * Regression tests for loading a manifest with a requested canvas
@@ -104,7 +109,7 @@ describe('TriiiceratopsViewer canvasId prop on manifest load', () => {
     });
 
     it('shows the requested canvas when manifestId and canvasId are set together', async () => {
-        const props = $state({
+        const props = reactiveProps({
             manifestId: MANIFEST_ID,
             canvasId: REQUESTED_CANVAS,
             viewerState: undefined as any,
@@ -120,7 +125,7 @@ describe('TriiiceratopsViewer canvasId prop on manifest load', () => {
 
     it('starts the manifest request before the mount effect, and issues it once', async () => {
         mockFetch.mockClear();
-        const props = $state({
+        const props = reactiveProps({
             manifestId: MANIFEST_ID,
             viewerState: undefined as any,
         });
@@ -139,7 +144,7 @@ describe('TriiiceratopsViewer canvasId prop on manifest load', () => {
     });
 
     it('shows the requested canvas when the consumer mirrors viewer state back into the prop', async () => {
-        const props = $state({
+        const props = reactiveProps({
             manifestId: MANIFEST_ID,
             canvasId: REQUESTED_CANVAS,
             viewerState: undefined as any,
@@ -147,8 +152,8 @@ describe('TriiiceratopsViewer canvasId prop on manifest load', () => {
 
         // Mirror of the demo's "sync canvas ID back" effect (Demo.svelte)
         const echoed: string[] = [];
-        const cleanup = $effect.root(() => {
-            $effect(() => {
+        const cleanup = effectRoot(() => {
+            effect(() => {
                 if (
                     props.viewerState?.canvasId &&
                     props.viewerState.canvasId !== props.canvasId
@@ -172,7 +177,7 @@ describe('TriiiceratopsViewer canvasId prop on manifest load', () => {
     });
 
     it('lands on the target canvas when manifestId and canvasId props change together mid-session', async () => {
-        const props = $state({
+        const props = reactiveProps({
             manifestId: MANIFEST_ID,
             canvasId: '',
             viewerState: undefined as any,
@@ -193,7 +198,7 @@ describe('TriiiceratopsViewer canvasId prop on manifest load', () => {
     });
 
     it('lands on the target canvas when manifestJson and canvasId props change together mid-session', async () => {
-        const props = $state({
+        const props = reactiveProps({
             manifestId: MANIFEST_ID,
             manifestJson: manifestJson as any,
             canvasId: '',

@@ -1,4 +1,5 @@
-import { getContext, setContext } from 'svelte';
+/* eslint-disable svelte/prefer-svelte-reactivity */
+import { computed, getCtx, setCtx, signal } from '../reactive';
 
 import en from '../messages/en.json';
 import { logger } from '../logging/logger';
@@ -60,38 +61,20 @@ function documentLocale(): string {
     return declared || FALLBACK_LOCALE;
 }
 
-let currentLocale = $state(documentLocale());
+const currentLocale = signal(documentLocale());
 
-/**
- * Held for the life of the module rather than created inline. happy-dom keeps a
- * mutation listener's callback in a `WeakRef` reachable only from the observer
- * (fixed in happy-dom 20.11.6, which `package.json` therefore floors), so an
- * unreferenced observer silently stops delivering records once the collector
- * runs — which under a full suite is after some other test has mounted
- * something heavy, not at a reproducible point.
- */
-const langObserver =
-    typeof document === 'undefined'
-        ? null
-        : new MutationObserver(() => {
-              currentLocale = documentLocale();
-          });
+if (typeof document !== 'undefined') {
+    new MutationObserver(() => {
+        currentLocale.set(documentLocale());
+    }).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['lang'],
+    });
+}
 
-langObserver?.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['lang'],
-});
-
-/**
- * The page-global (application) locale, tracking the document's declared
- * language. This is the page default a viewer falls back to when it has no
- * configured `config.locale` — not, by itself, any single viewer's active locale
- * (a viewer with `config.locale` set ignores it). See CONTEXT.md **Active
- * locale**.
- */
 export const language = {
     get current() {
-        return currentLocale;
+        return currentLocale.get();
     },
 };
 
@@ -124,29 +107,26 @@ export interface HostCatalogs {
 export function createHostCatalogs(
     config: () => HostCatalogConfig,
 ): HostCatalogs {
-    let loaded = $state.raw<LocaleCatalog>({});
-    // The loader gate, deliberately outside reactivity: it records what has
-    // already been asked for so nothing asks twice, and no render depends on it.
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    const loaded = signal<LocaleCatalog>({});
     const attempted = new Set<string>();
 
-    const catalog = $derived(
-        mergeCatalogs(coreCatalogs, config().messages, loaded),
+    const catalog = computed(() =>
+        mergeCatalogs(coreCatalogs, config().messages, loaded.get()),
     );
 
     return {
         get catalog() {
-            return catalog;
+            return catalog.get();
         },
         request(locale) {
             const load = config().loadMessages;
             if (!load || attempted.has(locale)) return;
-            if (Object.hasOwn(catalog, locale)) return;
+            if (Object.hasOwn(catalog.get(), locale)) return;
             attempted.add(locale);
             void load(locale).then(
                 (messages) => {
                     if (messages && Object.keys(messages).length > 0) {
-                        loaded = { ...loaded, [locale]: messages };
+                        loaded.set({ ...loaded.peek(), [locale]: messages });
                         return;
                     }
                     logger.warn(`loadMessages("${locale}"): no catalog.`);
@@ -192,33 +172,16 @@ const ACTIVE_LOCALE_KEY = Symbol('triiiceratops:activeLocale');
  * the viewer root. Descendant components pick it up through {@link getMessages}.
  */
 export function provideActiveLocale(source: ActiveLocaleSource): void {
-    setContext(ACTIVE_LOCALE_KEY, source);
+    setCtx(ACTIVE_LOCALE_KEY, source);
 }
 
-/** The active-locale source from context, or null outside any viewer subtree. */
-function useActiveLocaleSource(): ActiveLocaleSource | null {
-    return (
-        getContext<ActiveLocaleSource | undefined>(ACTIVE_LOCALE_KEY) ?? null
-    );
-}
-
-/**
- * The locale a chrome message renders in: the first tag `catalog` covers out of
- * the requested one, its primary subtag (`de-AT` → `de`), the page's, and the
- * page's primary subtag — else English.
- *
- * A viewer's active locale is a *content* locale: the language picker offers
- * whatever the manifest is authored in, which is routinely a language no chrome
- * catalog covers. The page's language is the better stand-in than English there,
- * so chrome stays in the surrounding application's language rather than snapping
- * to the base locale.
- */
 function chromeLocale(catalog: LocaleCatalog, requested: string): string {
+    const pageLocale = currentLocale.get();
     const candidates = [
         requested,
         primarySubtag(requested),
-        currentLocale,
-        primarySubtag(currentLocale),
+        pageLocale,
+        primarySubtag(pageLocale),
     ];
     for (const candidate of candidates) {
         if (candidate && Object.hasOwn(catalog, candidate)) return candidate;
@@ -226,28 +189,16 @@ function chromeLocale(catalog: LocaleCatalog, requested: string): string {
     return FALLBACK_LOCALE;
 }
 
-/**
- * Build a message namespace whose every call renders in the locale and catalogs
- * `source` resolves to at call time.
- *
- * A Proxy rather than 68 closures: the namespace is built once per component
- * initialization, and every key would otherwise be allocated whether or not
- * that component renders it. `has` reports the catalog's keys so `in` checks
- * and enumeration reflect the real message set.
- */
-function createLocalizedMessages(
-    source: () => ActiveLocaleSource | null,
-): Messages {
+function createLocalizedMessages(active?: ActiveLocaleSource): Messages {
     return new Proxy({} as Messages, {
         get(_target, prop) {
             const key = prop as string;
             if (!Object.hasOwn(en, key)) return undefined;
             return (inputs?: Record<string, string | number>) => {
-                const active = source();
                 const catalog = active?.host?.catalog ?? coreCatalogs;
                 const locale = chromeLocale(
                     catalog,
-                    active?.current ?? currentLocale,
+                    active?.current ?? currentLocale.get(),
                 );
                 return interpolate(
                     resolveMessage(catalog, locale, key),
@@ -267,7 +218,7 @@ function createLocalizedMessages(
  * {@link getMessages} instead, so this serves only callers with no viewer
  * subtree to read from — and therefore no host catalogs either.
  */
-export const m: Messages = createLocalizedMessages(() => null);
+export const m: Messages = createLocalizedMessages();
 
 /**
  * The chrome-facing message accessor. Returns a namespace whose calls render in
@@ -278,11 +229,12 @@ export const m: Messages = createLocalizedMessages(() => null);
  * as before.
  */
 export function getMessages(): Messages {
-    // Read from context HERE, during initialization, and close over the result:
-    // `getContext` is only legal while a component is initializing, and a
-    // message call happens whenever the chrome renders.
-    const source = useActiveLocaleSource();
-    return createLocalizedMessages(() => source);
+    // Read context HERE, during initialization: it is only available while a
+    // component is initializing, and a message call happens whenever the
+    // chrome renders.
+    return createLocalizedMessages(
+        getCtx<ActiveLocaleSource>(ACTIVE_LOCALE_KEY),
+    );
 }
 
 /**

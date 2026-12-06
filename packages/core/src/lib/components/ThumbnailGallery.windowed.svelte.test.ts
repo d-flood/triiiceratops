@@ -1,7 +1,7 @@
-import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import ThumbnailGallery from './ThumbnailGallery.svelte';
+import { ThumbnailGallery } from '../views/ThumbnailGallery';
+import { flushSync, mountTestView } from '../test/utils/mountTestView';
 import { getPagedCanvasGroups } from './viewerControls';
 import {
     GALLERY_EXPANDED_MOUNT_ALL,
@@ -9,7 +9,7 @@ import {
     getGalleryThumbSize,
 } from './galleryGeometry';
 import { manifestsState } from '../state/manifests.svelte';
-import { VIEWER_STATE_KEY, ViewerState } from '../state/viewer.svelte';
+import { ViewerState } from '../state/viewer.svelte';
 
 /**
  * The gallery mounts only the thumbnails near its viewport, however long the
@@ -49,7 +49,7 @@ const manifest = manifestOf(MANIFEST, COUNT);
 describe('windowed thumbnail gallery', () => {
     let state: ViewerState;
     let target: HTMLElement;
-    let app: ReturnType<typeof mount>;
+    let app: () => void;
 
     beforeEach(async () => {
         state = new ViewerState();
@@ -58,15 +58,11 @@ describe('windowed thumbnail gallery', () => {
         state.showThumbnailGallery = true;
         target = document.createElement('div');
         document.body.appendChild(target);
-        app = mount(ThumbnailGallery, {
-            target,
-            context: new Map([[VIEWER_STATE_KEY, state]]),
-        });
-        flushSync();
+        app = mountTestView(target, state, () => ThumbnailGallery());
     });
 
     afterEach(async () => {
-        await unmount(app);
+        app();
         manifestsState.clearManifest(MANIFEST);
         target.remove();
         vi.restoreAllMocks();
@@ -94,13 +90,9 @@ describe('windowed thumbnail gallery', () => {
     }
 
     async function remountExpanded() {
-        await unmount(app);
+        app();
         state.galleryExpanded = true;
-        app = mount(ThumbnailGallery, {
-            target,
-            context: new Map([[VIEWER_STATE_KEY, state]]),
-        });
-        flushSync();
+        app = mountTestView(target, state, () => ThumbnailGallery());
     }
 
     it('keeps the strip at its scroll offset when the thumbnail size changes', () => {
@@ -214,7 +206,7 @@ describe('expanded gallery cutoff', () => {
     const LARGE = 'https://example.org/cutoff/large';
     let state: ViewerState;
     let target: HTMLElement;
-    let app: ReturnType<typeof mount> | undefined;
+    let app: (() => void) | undefined;
 
     beforeEach(() => {
         state = new ViewerState();
@@ -223,7 +215,7 @@ describe('expanded gallery cutoff', () => {
     });
 
     afterEach(async () => {
-        if (app) await unmount(app);
+        if (app) app();
         app = undefined;
         manifestsState.clearManifest(SMALL);
         manifestsState.clearManifest(LARGE);
@@ -239,11 +231,7 @@ describe('expanded gallery cutoff', () => {
         state.viewingMode = mode;
         state.showThumbnailGallery = true;
         state.galleryExpanded = expanded;
-        app = mount(ThumbnailGallery, {
-            target,
-            context: new Map([[VIEWER_STATE_KEY, state]]),
-        });
-        flushSync();
+        app = mountTestView(target, state, () => ThumbnailGallery());
     }
 
     const items = () => target.querySelectorAll('.thumb-item');
