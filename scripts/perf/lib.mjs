@@ -246,7 +246,7 @@ export function esmEntryGraphSize(entryFile) {
 
 const SVELTE_CONSUMER_APP = join(PERF_DIR, 'svelte-consumer');
 
-/** Initial JS + CSS of a Vite app built against `root`'s own core build. */
+/** Downloaded JS + CSS of a Vite app built against `root`'s own core build: initial graph plus JS assets it loads. */
 export async function svelteConsumerSizes(root) {
     const core = resolve(root, 'packages/core');
     if (!existsSync(join(core, 'dist/svelte.js'))) return {};
@@ -278,6 +278,9 @@ export async function svelteConsumerSizes(root) {
             if (files.has(chunk.file)) return;
             files.add(chunk.file);
             for (const css of chunk.css ?? []) files.add(css);
+            // The wrapper loads the prebuilt element as a JS asset; it is downloaded, so it counts.
+            for (const asset of chunk.assets ?? [])
+                if (asset.endsWith('.js')) files.add(asset);
             for (const dep of chunk.imports ?? []) visit(dep);
         };
         visit('index.html');

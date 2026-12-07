@@ -108,8 +108,8 @@ describe('the shared-runtime skew gate', () => {
     });
 
     it('names the missing helper when a newer core renamed one', () => {
-        // The skew this gate exists for: a core on a later Svelte whose internals
-        // moved. Everything else is present, so only the renamed helper is named.
+        // The skew this gate exists for: a core whose shim renamed or dropped a
+        // helper. Everything else is present, so only the renamed helper is named.
         const runtime = sharedRuntime({ coreVersion: '2.0.0' });
         delete (runtime.svelteInternal as Record<string, unknown>).from_html;
         (runtime.svelteInternal as Record<string, unknown>).fromHtml = () => {};

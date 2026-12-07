@@ -218,7 +218,7 @@
         min-height: 0;
         position: relative;
     }
-    .viewer-pane :global(.viewer-root) {
+    .viewer-pane :global(triiiceratops-viewer) {
         position: absolute;
         inset: 0;
     }

@@ -4,19 +4,19 @@
  * "sc:Range"` with `canvases` / `ranges` arrays.
  */
 
-import type { CanvasRegion } from './contentState';
-import { resolveThumbnailResourceSrc } from './getThumbnailSrc';
-import { getReferenceId, getResourceId } from './iiifIds';
-import { getContainerType, toBehaviorList } from './iiifParsing';
+import type { CanvasRegion } from './contentState.js';
+import { resolveThumbnailResourceSrc } from './getThumbnailSrc.js';
+import { getReferenceId, getResourceId } from './iiifIds.js';
+import { getContainerType, toBehaviorList } from './iiifParsing.js';
 import {
     normalizeIiifTargets,
     parseIiifSelectorTime,
     parseIiifTime,
     toCanvasRegion,
     type NormalizedIiifTarget,
-} from './iiifTargets';
-import type { IiifTemporalFragment } from './iiifTime';
-import { resolveLanguageValue } from './languageMap';
+} from './iiifTargets.js';
+import type { IiifTemporalFragment } from './iiifTime.js';
+import { resolveLanguageValue } from './languageMap.js';
 
 export interface StructureNode {
     /** Range id */

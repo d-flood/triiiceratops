@@ -29,12 +29,11 @@ import {
     vi,
 } from 'vitest';
 
-import type { ViewerStateSnapshot } from '../state/viewer.svelte.js';
+import type { ViewerStateSnapshot } from '../state/viewer.js';
 import { TriiiceratopsViewer } from './viewer.js';
 
 const {
     defineRealViewerElement,
-    installInertAnimations,
     isRealViewerElementDefined,
     settle,
     VIEWER_TAG,
@@ -44,7 +43,6 @@ let container: HTMLDivElement;
 let app: App | null = null;
 
 beforeAll(() => {
-    installInertAnimations();
     vi.stubGlobal(
         'fetch',
         vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) })),

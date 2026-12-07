@@ -539,7 +539,7 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "Load the self-contained IIFE from a CDN or a copied file, with no install or build step. It bundles the element, the Svelte runtime, the image renderer, and all styles:"
+					"text": "Load the self-contained IIFE from a CDN or a copied file, with no install or build step. It bundles the element, the image renderer, and all styles:"
 				}
 			],
 			"attrs": {

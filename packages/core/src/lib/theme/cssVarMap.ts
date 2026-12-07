@@ -4,7 +4,7 @@
  * (to apply configs) and `introspection.ts` (to enumerate tokens), so adding a token
  * here automatically flows to both.
  */
-import type { ThemeConfig } from './types';
+import type { ThemeConfig } from './types.js';
 
 type ThemeKey = Exclude<keyof ThemeConfig, 'cssVars'>;
 

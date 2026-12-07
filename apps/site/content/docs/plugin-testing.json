@@ -29,7 +29,7 @@
 				},
 				{
 					"type": "text",
-					"text": ": a real, compiled "
+					"text": ": a real "
 				},
 				{
 					"type": "text",
@@ -54,7 +54,7 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "The kit runs in a plain Vitest project with no Svelte tooling, because the headless state comes from core's compiled "
+					"text": "The kit runs in a plain Vitest project with no Svelte tooling, because viewer state is plain TypeScript with no Svelte dependency, and the kit loads it from core's "
 				},
 				{
 					"type": "text",

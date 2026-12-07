@@ -1,10 +1,10 @@
-import { h, svg } from '../dom';
-import { computed, effect, getCtx, onCleanup } from '../reactive';
-import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.svelte';
-import { isFullCanvasAnnotation } from '../utils/annotationAdapter';
-import { isAnnotationEditorOpen } from '../utils/annotationEditing';
-import { collectCanvasAnnotations } from '../utils/canvasAnnotations';
-import { getAnnotationId } from '../utils/iiifIds';
+import { h, svg } from '../dom.js';
+import { computed, effect, getCtx, onCleanup } from '../reactive.js';
+import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.js';
+import { isFullCanvasAnnotation } from '../utils/annotationAdapter.js';
+import { isAnnotationEditorOpen } from '../utils/annotationEditing.js';
+import { collectCanvasAnnotations } from '../utils/canvasAnnotations.js';
+import { getAnnotationId } from '../utils/iiifIds.js';
 
 export function AnnotationOverlay(opts: {
     showConnectors?: () => boolean;

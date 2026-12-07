@@ -2,7 +2,7 @@
     "name": "@triiiceratops/ui",
     "version": "0.0.0",
     "type": "module",
-    "description": "Internal, unpublished themed UI primitives shared as Svelte source between the triiiceratops core viewer and its first-party plugins. Not published; bundled into each consumer at build time.",
+    "description": "Internal, unpublished themed UI primitives shared as Svelte source by the triiiceratops first-party plugins. Not published; bundled into each consumer at build time.",
     "license": "MIT",
     "author": "David Flood",
     "repository": {

@@ -512,7 +512,7 @@
 							"content": [
 								{
 									"type": "text",
-									"text": "<script>\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n    import 'triiiceratops/style.css';\n    import { AnnotationEditorPlugin } from '@triiiceratops/plugin-annotation-editor';\n</script>\n\n<TriiiceratopsViewer\n    manifestId=\"https://example.org/manifest.json\"\n    plugins={[AnnotationEditorPlugin]}\n/>"
+									"text": "<script>\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n    import { AnnotationEditorPlugin } from '@triiiceratops/plugin-annotation-editor';\n</script>\n\n<TriiiceratopsViewer\n    manifestId=\"https://example.org/manifest.json\"\n    plugins={[AnnotationEditorPlugin]}\n/>"
 								}
 							]
 						}

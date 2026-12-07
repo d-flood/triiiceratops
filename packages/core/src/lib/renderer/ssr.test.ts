@@ -23,7 +23,7 @@ describe('renderer module evaluation', () => {
                 import('./paintScene'),
                 import('./viewportMath'),
                 import('./canvasDescriptors'),
-                import('./canvasRenderer.svelte'),
+                import('./canvasRenderer'),
                 import('../views/CanvasHost'),
             ]);
 

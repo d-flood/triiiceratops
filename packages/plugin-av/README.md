@@ -75,8 +75,9 @@ and no registration — not a broken page.
 
 The shared runtime is a **first-party arrangement, not a pattern to copy**:
 `svelte/internal` is private, unversioned API, and it is only safe here because
-core and this plugin are built and released from one repository at one Svelte
-version. The plugin holds `coreRange` to the 1.x line to say so, and
+core's shim of those helpers is parity-tested against the Svelte this repository
+compiles its plugins with, and `check-shared-runtime.mjs` fails the plugin build
+if its IIFE needs a helper the shim lacks. The plugin holds `coreRange` to the 1.x line to say so, and
 refuses to activate against anything else. If you are writing your own plugin,
 [bundle your own Svelte runtime](https://triiiceratops.org/docs/plugin-authoring/).
 

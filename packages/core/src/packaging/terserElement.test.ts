@@ -45,7 +45,7 @@ describe('ELEMENT_TERSER_OPTIONS', () => {
     });
 
     it('assumes nothing about property reads being pure', () => {
-        // A Svelte 5 `$derived` is subscribed to by being READ, so an effect
+        // A `computed` is subscribed to by being READ, so an effect
         // that names a dependency as a bare read has a statement terser would
         // call dead under `pure_getters`. Deleting it leaves the effect
         // compiling, registering, and never running again for that dependency
@@ -178,8 +178,8 @@ describe('minifyElementChunk', () => {
         // `compress.module` turns on cross-statement compression, and the
         // reactive-read idiom this whole artifact depends on is exactly the
         // kind of statement it could decide is dead. It must not: reading a
-        // Svelte 5 signal is how an effect subscribes to it. See the module
-        // header for what deleting one costs.
+        // signal is how an effect subscribes to it. See the module header for
+        // what deleting one costs.
         const code = 'globalThis.run=(o)=>{void o.paintedGeometry;o.refit()};';
         const out = await minifyElementChunk(code, 'es');
         expect(out).toContain('paintedGeometry');

@@ -18,7 +18,6 @@
 
     onMount(() => {
         const start = async () => {
-            await import('triiiceratops/style.css');
             const [module, av, image] = await Promise.all([
                 import('triiiceratops/svelte'),
                 import('@triiiceratops/plugin-av'),

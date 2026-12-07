@@ -4,12 +4,9 @@
  * caption-track list.
  *
  * Global rather than component-scoped for the same reason as tooltip.css:
- * Svelte scopes a component's <style> to that component's own markup, and each
- * of these selectors is rendered by the component that owns the control. A
- * `@triiiceratops/ui` component cannot hold them either — the toolbar places
- * its flyouts with CSS anchor positioning, from rules that have to match the
- * panel element itself, which a caller cannot write against an element a child
- * component renders. One global layer is what lets the selectors share a look.
+ * each of these selectors is rendered by the view that owns the control, and
+ * the toolbar places its flyouts with CSS anchor positioning, from rules that
+ * have to match the panel element itself. One global layer is what lets the selectors share a look.
  *
  * A selector is `.tri-menu` (layout and type) plus, when it floats over the
  * canvas, `.tri-menu-surface` (glass, border, shadow). Its rows are

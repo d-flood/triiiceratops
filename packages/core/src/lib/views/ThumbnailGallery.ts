@@ -1,4 +1,4 @@
-import { cx, h, icon, list, show, svg } from '../dom';
+import { cx, h, icon, list, show, svg } from '../dom.js';
 import {
     afterFlush,
     computed,
@@ -6,14 +6,14 @@ import {
     getCtx,
     signal,
     untrack,
-} from '../reactive';
-import type { IconName } from '../generated/icons';
-import { getMessages } from '../state/i18n.svelte';
-import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.svelte';
-import { getCanvasLabel } from '../utils/canvasLabels';
-import { getThumbnailSrc } from '../utils/getThumbnailSrc';
-import { getCanvasChoices } from '../utils/iiifParsing';
-import { isUnsupportedCanvasFor } from '../utils/paintingBodies';
+} from '../reactive.js';
+import type { IconName } from '../generated/icons.js';
+import { getMessages } from '../state/i18n.js';
+import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.js';
+import { getCanvasLabel } from '../utils/canvasLabels.js';
+import { getThumbnailSrc } from '../utils/getThumbnailSrc.js';
+import { getCanvasChoices } from '../utils/iiifParsing.js';
+import { isUnsupportedCanvasFor } from '../utils/paintingBodies.js';
 import {
     GALLERY_EXPANDED_MOUNT_ALL,
     GALLERY_THUMB_VARS,
@@ -26,11 +26,11 @@ import {
     getGalleryThumbSize,
     getGalleryWindow,
     type GalleryLayout,
-} from '../components/galleryGeometry';
+} from '../components/galleryGeometry.js';
 import {
     getCanvasId,
     getPagedCanvasGroups,
-} from '../components/viewerControls';
+} from '../components/viewerControls.js';
 
 type Edge = 'top' | 'bottom' | 'left' | 'right';
 type Thumb = {
@@ -43,7 +43,7 @@ type Thumb = {
 };
 type Group = { id: string; i: number; t: Thumb[]; c: boolean };
 
-const EDGES: Record<Edge, [Edge, IconName, IconName]> = {
+const EDGES: Partial<Record<string, [Edge, IconName, IconName]>> = {
     top: ['bottom', 'CaretDown', 'CaretUp'],
     bottom: ['top', 'CaretUp', 'CaretDown'],
     left: ['right', 'CaretRight', 'CaretLeft'],
@@ -285,7 +285,7 @@ export function ThumbnailGallery(): Node {
                             'gallery-root',
                             ex ? 'expanded' : 'docked',
                             !ex && (v ? 'dock-vertical' : 'dock-horizontal'),
-                            `caret-${EDGES[ds()][0]}`,
+                            EDGES[ds()] && `caret-${EDGES[ds()]![0]}`,
                             v && 'constrain-width',
                         );
                     },
@@ -296,7 +296,7 @@ export function ThumbnailGallery(): Node {
                     'span',
                     {
                         class: () =>
-                            `tooltip place-${exp() ? ds() : EDGES[ds()][0]} toggle-anchor`,
+                            `tooltip place-${exp() ? ds() : EDGES[ds()]?.[0]} toggle-anchor`,
                         'data-tip': tipLbl,
                     },
                     h(
@@ -307,7 +307,9 @@ export function ThumbnailGallery(): Node {
                             'aria-label': tipLbl,
                             'aria-expanded': () => String(exp()),
                         },
-                        icon(() => EDGES[ds()][exp() ? 2 : 1], { size: 12 }),
+                        icon(() => EDGES[ds()]?.[exp() ? 2 : 1] as IconName, {
+                            size: 12,
+                        }),
                     ),
                 ),
                 h(

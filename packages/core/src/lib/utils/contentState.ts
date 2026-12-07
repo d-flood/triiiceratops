@@ -5,23 +5,23 @@
  * is driven by. Never throws, never fetches (ADR 0006).
  */
 
-import { logger } from '../logging/logger';
-import { distanceToBox } from '../renderer/layoutQueries';
-import type { ViewerState } from '../state/viewer.svelte';
+import { logger } from '../logging/logger.js';
+import { distanceToBox } from '../renderer/layoutQueries.js';
+import type { ViewerState } from '../state/viewer.js';
 import {
     findCanvasById,
     getCanvasId,
     getResourceId,
     resolvedId,
     sameCanvasId,
-} from './iiifIds';
+} from './iiifIds.js';
 import {
     asArray,
     getChoiceAlternatives,
     getPaintingAnnotations,
     getPaintingBody,
     isChoiceBody,
-} from './iiifParsing';
+} from './iiifParsing.js';
 import {
     extractIiifTargetId,
     getIiifCanvasId,
@@ -30,8 +30,8 @@ import {
     parseIiifTime,
     parseIiifXywh,
     toCanvasRegion,
-} from './iiifTargets';
-import type { IiifTemporalFragment } from './iiifTime';
+} from './iiifTargets.js';
+import type { IiifTemporalFragment } from './iiifTime.js';
 
 export type CanvasRegion = {
     x: number;

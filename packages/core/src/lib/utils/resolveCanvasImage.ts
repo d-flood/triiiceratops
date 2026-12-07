@@ -1,17 +1,17 @@
-import { getVisibleCanvasEntries } from '../components/viewerControls';
-import { isLevel0Profile } from '../renderer/sizeLadder';
-import { getCanvasLabel } from './canvasLabels';
-import { getCanvasId, getResourceId } from './iiifIds';
-import { iiifImageRequestUrl, normalizeServiceId } from './iiifImageRequest';
-import { asArray, getPaintingAnnotations } from './iiifParsing';
+import { getVisibleCanvasEntries } from '../components/viewerControls.js';
+import { isLevel0Profile } from '../renderer/sizeLadder.js';
+import { getCanvasLabel } from './canvasLabels.js';
+import { getCanvasId, getResourceId } from './iiifIds.js';
+import { iiifImageRequestUrl, normalizeServiceId } from './iiifImageRequest.js';
+import { asArray, getPaintingAnnotations } from './iiifParsing.js';
 import {
     findImageBody,
     getImageService,
     unwrapSpecificResource,
-} from './paintingBodies';
-import { normalizeIiifTargets, toCanvasRegion } from './iiifTargets';
-import { resolveLanguageValue } from './languageMap';
-import { isPositiveFinite } from './numbers';
+} from './paintingBodies.js';
+import { normalizeIiifTargets, toCanvasRegion } from './iiifTargets.js';
+import { resolveLanguageValue } from './languageMap.js';
+import { isPositiveFinite } from './numbers.js';
 
 /**
  * Where a canvas's pixels come from.

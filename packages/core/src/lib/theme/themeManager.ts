@@ -2,9 +2,9 @@
  * Theme manager for applying built-in themes and custom theme configurations.
  */
 
-import type { ThemeConfig, BuiltInTheme } from './types';
-import { BUILTIN_THEMES } from './types';
-import { CSS_VAR_MAP } from './cssVarMap';
+import type { ThemeConfig, BuiltInTheme } from './types.js';
+import { BUILTIN_THEMES } from './types.js';
+import { CSS_VAR_MAP } from './cssVarMap.js';
 
 /**
  * Attribute used to record the raw CSS variables a `cssVars` config applied, so a
@@ -134,16 +134,17 @@ let noTransitions: CSSStyleSheet | undefined;
  */
 export function suppressTransitionsForOneFrame(element: HTMLElement): void {
     const root = element.getRootNode() as ShadowRoot | Document;
-    if (!root.adoptedStyleSheets || typeof CSSStyleSheet !== 'function') return;
+    const sheets = root.adoptedStyleSheets;
+    if (!sheets) return;
     if (!noTransitions) {
         noTransitions = new CSSStyleSheet();
         noTransitions.replaceSync(
-            '*, ::before, ::after { transition: none !important; }',
+            '*,::before,::after{transition:none!important}',
         );
     }
     const sheet = noTransitions;
-    if (root.adoptedStyleSheets.includes(sheet)) return;
-    root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+    if (sheets.includes(sheet)) return;
+    root.adoptedStyleSheets = [...sheets, sheet];
     requestAnimationFrame(() =>
         requestAnimationFrame(() => {
             root.adoptedStyleSheets = root.adoptedStyleSheets.filter(

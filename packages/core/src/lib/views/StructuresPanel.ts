@@ -1,11 +1,11 @@
-import { cx, h, icon, list, show, uiButton } from '../dom';
-import { computed, getCtx, signal, TrackedSet } from '../reactive';
-import { getMessages } from '../state/i18n.svelte';
-import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.svelte';
-import { getCanvasLabel } from '../utils/canvasLabels';
-import { findCanvasIndexById } from '../utils/iiifIds';
-import { formatMediaTime } from '../utils/iiifTime';
-import type { StructureNode } from '../utils/structures';
+import { cx, h, icon, list, show, uiButton } from '../dom.js';
+import { computed, getCtx, signal, TrackedSet } from '../reactive.js';
+import { getMessages } from '../state/i18n.js';
+import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.js';
+import { getCanvasLabel } from '../utils/canvasLabels.js';
+import { findCanvasIndexById } from '../utils/iiifIds.js';
+import { formatMediaTime } from '../utils/iiifTime.js';
+import type { StructureNode } from '../utils/structures.js';
 
 const anyTimed = (ns: StructureNode[]): boolean =>
     ns.some(

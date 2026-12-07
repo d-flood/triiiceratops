@@ -8,9 +8,9 @@
  * and/or `collections` arrays.
  */
 
-import { getResourceId } from './iiifIds';
-import { resolveLanguageValue } from './languageMap';
-import { resolveThumbnailResourceSrc } from './getThumbnailSrc';
+import { getResourceId } from './iiifIds.js';
+import { resolveLanguageValue } from './languageMap.js';
+import { resolveThumbnailResourceSrc } from './getThumbnailSrc.js';
 
 export interface CollectionItem {
     /** The manifest or collection id (URI) */

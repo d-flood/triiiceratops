@@ -592,7 +592,7 @@ existing mechanism that accepts a Scene ID and a published Scene-aware contract:
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Enumeration       | [`getCanvasesForSequence`](../packages/core/src/lib/utils/iiifParsing.ts) enumerates manifest items without requiring `type: Canvas`. The earlier research measured the simplest Scene surviving registration. The plugin can discover it through `viewerState.canvases`, despite that member's Canvas-oriented name.                                       |
 | Honest baseline   | [`paintingBodies.ts`](../packages/core/src/lib/utils/paintingBodies.ts) classifies the typed Model as non-image. [`toPlannerCanvas`](../packages/core/src/lib/renderer/canvasDescriptors.ts) retains a non-image-only item with an empty image list and nullable dimensions. Core therefore already has an unsupported presentation for the simplest Scene. |
-| Ownership         | [`claimCanvas`](../packages/core/src/lib/state/viewer.svelte.ts) validates the ID and activation owner, not the IIIF resource class. It can mechanically claim a Scene ID today. This suppresses the unsupported presentation; it grants neither a 3D camera nor input ownership.                                                                           |
+| Ownership         | [`claimCanvas`](../packages/core/src/lib/state/viewer.ts) validates the ID and activation owner, not the IIIF resource class. It can mechanically claim a Scene ID today. This suppresses the unsupported presentation; it grants neither a 3D camera nor input ownership.                                                                                  |
 | Rendering surface | [`registerOverlayLayer`](../packages/core/src/lib/renderer/overlayLayers.ts) supplies a plugin-owned DOM mount beside the renderer. A plugin can put its own WebGL canvas and accessible DOM controls there. The core paint hook's 2D context is not the appropriate rendering surface.                                                                     |
 | Host integration  | [ADR 0018](../docs/adr/0018-published-plugin-state.md) supplies the published-state pattern. Camera commands, loading/error facts, and later selected annotations should be reached through `viewerState.getPluginState(pluginId)`, with types supplied by the plugin.                                                                                      |
 | Distribution      | [`plugin-av/vite.config.ts`](../packages/plugin-av/vite.config.ts) already demonstrates optional chunks used by both ESM and script-tag entrypoints. Three.js and its loader belong in the 3D plugin's on-demand chunk, with no engine import in core.                                                                                                      |
@@ -641,7 +641,7 @@ importing a rendering engine is the easier part.
 ### Input is not solved by a canvas claim
 
 The existing event topology narrows what actually needs changing. In
-[`canvasRenderer.svelte.ts`](../packages/core/src/lib/renderer/canvasRenderer.svelte.ts):
+[`canvasRenderer.ts`](../packages/core/src/lib/renderer/canvasRenderer.ts):
 
 - Pointer gestures are attached to the renderer surface; an overlay is its
   sibling. The AV plugin deliberately forwards a pointer-down to that surface

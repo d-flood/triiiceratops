@@ -25,9 +25,9 @@
  * `createImageBitmap` and asserts all of it.
  */
 
-import type { StaticImageDraw } from './types';
-import { decodeImage } from './decodeImage';
-import { staticImageFailures } from './staticImageFailures';
+import type { StaticImageDraw } from './types.js';
+import { decodeImage } from './decodeImage.js';
+import { staticImageFailures } from './staticImageFailures.js';
 
 /** A decoded image the painter can draw. */
 export type DecodedImage = ImageBitmap | HTMLImageElement;

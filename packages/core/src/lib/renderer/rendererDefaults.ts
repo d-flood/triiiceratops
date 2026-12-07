@@ -8,7 +8,7 @@
  * proves.
  */
 
-import type { PlannerBudgets } from './types';
+import type { PlannerBudgets } from './types.js';
 
 /**
  * Ceiling, in bytes, on everything the tile scheduler holds decoded — the

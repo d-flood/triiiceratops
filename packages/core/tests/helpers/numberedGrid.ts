@@ -293,8 +293,7 @@ export async function openRendererManifest(
      * A parameter because the 800-canvas fixture is genuinely slower to BOOT
      * than the others, and not for a renderer reason: the viewer chrome — the
      * canvas list, the thumbnail gallery, the label lookups — walks every
-     * canvas in the manifest, and on the dev server it does it through Svelte's
-     * deep `$state` proxies. The renderer's network and memory behavior is
+     * canvas in the manifest. The renderer's network and memory behavior is
      * asserted by counters elsewhere, not by this wait.
      */
     timeout = 20_000,

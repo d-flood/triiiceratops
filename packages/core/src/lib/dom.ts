@@ -2,9 +2,10 @@
  * Compact reactive DOM builder & core UI primitives.
  */
 
-import { icons, type IconName, type IconWeight } from './generated/icons';
+import { icons, type IconName, type IconWeight } from './generated/icons.js';
 import {
     captureContext,
+    computed,
     effect,
     effectRoot,
     onCleanup,
@@ -13,9 +14,9 @@ import {
     syncEffect,
     untrack,
     type Signal,
-} from './reactive';
-import { renderIiifRichText } from './utils/sanitizeHtml';
-import type { IconDescriptor, PluginMountThunk } from './types/plugin';
+} from './reactive.js';
+import { renderIiifRichText } from './utils/sanitizeHtml.js';
+import type { IconDescriptor, PluginMountThunk } from './types/plugin.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -403,8 +404,9 @@ export function sanitizedHtml(opts: {
 
 export function pluginMountHost(getThunk: () => PluginMountThunk): HTMLElement {
     const host = h('div', 'plugin-mount');
+    const current = computed(getThunk);
     effect(() => {
-        const thunk = getThunk();
+        const thunk = current.get();
         const cleanup = untrack(() => thunk(host));
         return () => {
             if (typeof cleanup === 'function') cleanup();
@@ -455,8 +457,10 @@ export function pluginIcon(
         'aria-hidden': opts?.label ? undefined : 'true',
         focusable: 'false',
     });
+    let inner: string | undefined;
     syncEffect(() => {
-        node.innerHTML = resolve(desc)?.inner ?? '';
+        const next = resolve(desc)?.inner ?? '';
+        if (next !== inner) node.innerHTML = inner = next;
     });
     return node;
 }

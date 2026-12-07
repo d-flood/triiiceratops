@@ -11,15 +11,18 @@
  * `installBrowserRuntime`.
  */
 
-import type { SharedCoreUtils } from './browser-runtime';
-import { companionPaintable } from './renderer/companionCanvases';
-import { getContainerType, getPaintingAnnotations } from './utils/iiifParsing';
-import { formatMediaTime, parseIiifTime } from './utils/iiifTime';
+import type { SharedCoreUtils } from './browser-runtime.js';
+import { companionPaintable } from './renderer/companionCanvases.js';
+import {
+    getContainerType,
+    getPaintingAnnotations,
+} from './utils/iiifParsing.js';
+import { formatMediaTime, parseIiifTime } from './utils/iiifTime.js';
 import {
     isImageBody,
     isUnsupportedCanvasFor,
     paintingBodyAlternatives,
-} from './utils/paintingBodies';
+} from './utils/paintingBodies.js';
 
 /**
  * The curated set: exactly the utilities `@triiiceratops/plugin-av`'s IIFE

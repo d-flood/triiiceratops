@@ -27,8 +27,7 @@ interface ElementProps {
 
 /**
  * The custom element's state bridge and its property-only `searchProvider`
- * input, observed through the BUILT element rather than a native Svelte
- * component.
+ * input, observed through the BUILT element rather than its source.
  */
 interface StateBridge {
     availabilityEvents: Array<{
@@ -211,7 +210,7 @@ test.describe('Web Component ESM/IIFE parity', () => {
  * The other half of parity, and the half no source-loaded test can reach: what
  * the MINIFIER did to each artifact.
  *
- * `CanvasHost.svelte`'s refit effect names its dependency as a read of
+ * `CanvasHost.ts`'s refit effect names its dependency as a read of
  * `renderer.paintedGeometry`, and the overlay/paint render sites name theirs as
  * a read of a revision counter. Both are expression statements whose value is
  * discarded, so a minifier told that property reads are pure deletes them — and

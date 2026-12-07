@@ -1,6 +1,6 @@
 /**
  * Swapping the manifest while a transport control holds focus. Chromium fires
- * `focusout` as it removes the focused button, from inside Svelte's teardown,
+ * `focusout` as it removes the focused button, from inside the view's teardown,
  * so only a real browser exercises it.
  *
  * Core loads from source on the bare harness; the AV plugin from its built

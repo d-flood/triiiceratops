@@ -12,10 +12,10 @@
  * Test-only: `src/lib/test/**` is removed from `dist` by `pruneDist`.
  */
 
-import { tick } from 'svelte';
+import { tick } from './tick';
 
 import { ViewerElement } from '../../views/ViewerElement';
-import type { ViewerState } from '../../state/viewer.svelte';
+import type { ViewerState } from '../../state/viewer';
 
 /** The tag both Web Component entries register. */
 export const VIEWER_TAG = 'triiiceratops-viewer';
@@ -35,29 +35,6 @@ export interface RealViewerElement extends HTMLElement {
     initialCanvasRegion?: unknown;
     plugins?: unknown;
     searchProvider?: unknown;
-}
-
-/**
- * happy-dom ships an incomplete Web Animations API; Svelte transitions call
- * `element.animate()` and the missing pieces throw mid-flush, aborting effects
- * scheduled after the throw. A no-op animation keeps transitions inert.
- */
-export function installInertAnimations(): void {
-    Element.prototype.animate = function () {
-        return {
-            onfinish: null,
-            oncancel: null,
-            cancel() {},
-            finish() {},
-            play() {},
-            pause() {},
-            addEventListener() {},
-            removeEventListener() {},
-            finished: Promise.resolve(),
-            currentTime: 0,
-            playState: 'finished',
-        } as unknown as Animation;
-    };
 }
 
 let definedTag: string | null = null;

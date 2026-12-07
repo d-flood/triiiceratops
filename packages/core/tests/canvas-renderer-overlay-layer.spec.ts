@@ -336,7 +336,7 @@ test('registering a second layer does not re-associate the first with a differen
     expect((await readReport(page, LAYER_ID)).mounts).toBe(1);
 
     // And disposing the FIRST must not hand the survivor a different node, which
-    // is what positional reuse in an unkeyed `{#each}` would do.
+    // is what positional reuse in an unkeyed list would do.
     await disposeLayer(page, LAYER_ID);
     await expect(page.locator(WRAPPER)).toHaveCount(1);
 

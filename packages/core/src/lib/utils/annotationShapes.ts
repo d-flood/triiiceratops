@@ -2,7 +2,7 @@
  * Where an annotation's shape lands on screen, and what is under the pointer.
  *
  * The arithmetic half of the annotation shape overlay
- * (`components/AnnotationShapeOverlay.svelte`), split out for the reason every
+ * (`views/AnnotationShapeOverlay.ts`), split out for the reason every
  * other renderer split in this codebase is: a projection is a pure function of a
  * geometry, an image-space scale, and a point mapping, so it can be asserted
  * exhaustively with no browser — while the component around it is markup,
@@ -28,12 +28,12 @@
  * projected from one geometry, which is why they cannot disagree.
  */
 
-import type { ParsedAnnotation } from './annotationAdapter';
+import type { ParsedAnnotation } from './annotationAdapter.js';
 import {
     imagePointToCanvasPoint,
     imageRectToCanvasRect,
     type CanvasImageSpaceDimensions,
-} from './canvasImageSpace';
+} from './canvasImageSpace.js';
 
 export interface ScreenPoint {
     x: number;

@@ -20,14 +20,14 @@
  *
  * A bundler-provided DEV flag would have been the obvious gate and is not
  * available: `distribution-cleanup.guard.test.ts` bans build-time environment
- * conditionals from shipped source, so the published Svelte compiles under a
+ * conditionals from shipped source, so published source compiles under a
  * consumer bundler that defines none.
  */
-import type { CanvasErrorKind } from './canvasErrors';
-import type { RendererPort } from './rendererPort';
-import type { StaticImages } from './staticImages';
-import type { TileScheduler } from './tileScheduler';
-import type { Point, ResidencyTier, Viewport } from './types';
+import type { CanvasErrorKind } from './canvasErrors.js';
+import type { RendererPort } from './rendererPort.js';
+import type { StaticImages } from './staticImages.js';
+import type { TileScheduler } from './tileScheduler.js';
+import type { Point, ResidencyTier, Viewport } from './types.js';
 
 /** The renderer internals the instrumentation is built from. */
 export interface RendererInternals {

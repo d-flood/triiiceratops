@@ -1,8 +1,8 @@
-import type { CanvasRegion } from './contentState';
-import { getResourceId } from './iiifIds';
-import { parseIiifTime, type IiifTemporalFragment } from './iiifTime';
+import type { CanvasRegion } from './contentState.js';
+import { getResourceId } from './iiifIds.js';
+import { parseIiifTime, type IiifTemporalFragment } from './iiifTime.js';
 
-export { parseIiifTime } from './iiifTime';
+export { parseIiifTime } from './iiifTime.js';
 
 export type IiifTargetBounds = [number, number, number, number];
 

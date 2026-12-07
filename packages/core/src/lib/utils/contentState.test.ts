@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { configureLogging } from '../logging/logger';
-import type { ViewerState } from '../state/viewer.svelte';
+import type { ViewerState } from '../state/viewer';
 import {
     contentStateFixtures,
     RESOLUTION_TABLE_ROWS,

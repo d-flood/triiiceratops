@@ -9,8 +9,8 @@
  * model. A canvas is the Canvas JSON as the manifest authored it.
  */
 
-import { logger } from '../logging/logger';
-import { getResourceId } from './iiifIds';
+import { logger } from '../logging/logger.js';
+import { getResourceId } from './iiifIds.js';
 
 /**
  * Coerce a field that should be an array into one.

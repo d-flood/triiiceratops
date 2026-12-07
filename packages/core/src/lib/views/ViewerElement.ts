@@ -1,28 +1,32 @@
 import styles from '../../app.css?inline';
-import { h, mountView } from '../dom';
+import { h, mountView } from '../dom.js';
 import {
     computed,
     flushSync,
+    setReadHook,
     signal,
     syncEffect,
     type Computed,
     type Signal,
-} from '../reactive';
-import { logger } from '../logging/logger';
+} from '../reactive.js';
+import { logger } from '../logging/logger.js';
 import {
     cspNonceMeta,
     discoverNonce,
     supportsConstructable,
-} from '../plugin/styleService';
-import type { ViewerState } from '../state/viewer.svelte';
-import { isBuiltInTheme } from '../theme/themeManager';
-import type { BuiltInTheme, ThemeConfig } from '../theme/types';
-import type { SearchProvider, ViewerConfig } from '../types/config';
-import type { LocaleCatalog } from '../types/plugin';
-import { VIEWER_STATE_AVAILABLE_EVENT } from '../types/viewerElement';
-import type { CanvasRegion } from '../utils/contentState';
-import { parseJsonProp } from '../utils/jsonProp';
-import { Viewer, type ViewerProps } from './Viewer';
+} from '../plugin/styleService.js';
+import type { ViewerState } from '../state/viewer.js';
+import { isBuiltInTheme } from '../theme/themeManager.js';
+import type { BuiltInTheme, ThemeConfig } from '../theme/types.js';
+import type { SearchProvider, ViewerConfig } from '../types/config.js';
+import type { LocaleCatalog } from '../types/plugin.js';
+import {
+    VIEWER_READ_HOOK,
+    VIEWER_STATE_AVAILABLE_EVENT,
+} from '../types/viewerElement.js';
+import type { CanvasRegion } from '../utils/contentState.js';
+import { parseJsonProp } from '../utils/jsonProp.js';
+import { Viewer, type ViewerProps } from './Viewer.js';
 
 const css = `${styles}.te-root{width:100%;height:100%}`;
 const sheets = new WeakMap<Document, CSSStyleSheet>();
@@ -358,3 +362,5 @@ export class ViewerElement extends HTMLElement {
         });
     }
 }
+
+Object.defineProperty(ViewerElement, VIEWER_READ_HOOK, { value: setReadHook });

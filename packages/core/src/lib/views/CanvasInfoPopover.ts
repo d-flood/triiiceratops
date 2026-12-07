@@ -1,23 +1,25 @@
 import {
     attachAction,
+    cx,
     h,
     icon,
     list,
     sanitizedHtml,
     show,
     uiButton,
-} from '../dom';
-import { computed, effect, getCtx, signal } from '../reactive';
-import { getMessages } from '../state/i18n.svelte';
-import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.svelte';
-import { dismissible } from '../utils/dismissible';
+} from '../dom.js';
+import { computed, effect, getCtx, signal } from '../reactive.js';
+import { getMessages } from '../state/i18n.js';
+import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.js';
+import { dismissible } from '../utils/dismissible.js';
 import {
     hasDescriptiveDetail,
     normalizeDescriptiveMetadata,
-} from '../utils/metadataNormalization';
+} from '../utils/metadataNormalization.js';
 
 export function CanvasInfoPopover(opts: {
     tooltipPlacement: () => string;
+    tooltipEdgeClass?: () => string;
 }): Node {
     const vs = getCtx<ViewerState>(VIEWER_STATE_KEY)!;
     const m = getMessages();
@@ -46,7 +48,11 @@ export function CanvasInfoPopover(opts: {
                         size: 'xs',
                         ghost: true,
                         class: () =>
-                            `trigger tooltip ${opts.tooltipPlacement()}`,
+                            cx(
+                                'trigger tooltip',
+                                opts.tooltipPlacement(),
+                                opts.tooltipEdgeClass?.(),
+                            ),
                         'data-tip': m.canvas_info_tooltip,
                         'aria-label': m.canvas_info_tooltip,
                         onclick: () => {

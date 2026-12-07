@@ -8,12 +8,19 @@ import {
     uiButton,
     uiSpinner,
     uiTextInput,
-} from '../dom';
-import { computed, effect, getCtx, signal, TrackedSet } from '../reactive';
-import { getMessages } from '../state/i18n.svelte';
-import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.svelte';
-import { segmentHighlights } from '../utils/highlightSegments';
-import { getCanvasId } from '../components/viewerControls';
+} from '../dom.js';
+import {
+    afterFlush,
+    computed,
+    effect,
+    getCtx,
+    signal,
+    TrackedSet,
+} from '../reactive.js';
+import { getMessages } from '../state/i18n.js';
+import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.js';
+import { segmentHighlights } from '../utils/highlightSegments.js';
+import { getCanvasId } from '../components/viewerControls.js';
 
 const excerpt = (text: string, cls: string | null = null) =>
     h(
@@ -55,14 +62,16 @@ export function SearchPanel(): Node {
                     vs.currentCanvasIndex < 0
                 )
                     return;
-                resultsEl
-                    .querySelector(
-                        `[data-canvas-index="${vs.currentCanvasIndex}"]`,
-                    )
-                    ?.scrollIntoView?.({
-                        behavior: 'smooth',
-                        block: 'nearest',
-                    });
+                const idx = vs.currentCanvasIndex;
+                // The results list may re-mount later in this same flush.
+                afterFlush(() =>
+                    resultsEl
+                        ?.querySelector(`[data-canvas-index="${idx}"]`)
+                        ?.scrollIntoView?.({
+                            behavior: 'smooth',
+                            block: 'nearest',
+                        }),
+                );
             });
 
             return h(
@@ -210,14 +219,20 @@ export function SearchPanel(): Node {
                                                         },
                                                     ),
                                                 ),
-                                                h('div', 'excerpts', () => {
-                                                    const g = gg();
-                                                    const k = g.canvasIndex;
-                                                    const exp = expanded.has(k);
-                                                    return [
-                                                        (exp
-                                                            ? g.hits
-                                                            : g.hits.slice(0, 2)
+                                                h(
+                                                    'div',
+                                                    'excerpts',
+                                                    () => {
+                                                        const g = gg();
+                                                        return (
+                                                            expanded.has(
+                                                                g.canvasIndex,
+                                                            )
+                                                                ? g.hits
+                                                                : g.hits.slice(
+                                                                      0,
+                                                                      2,
+                                                                  )
                                                         ).map((hit, i) => [
                                                             i > 0 &&
                                                                 h(
@@ -243,8 +258,13 @@ export function SearchPanel(): Node {
                                                                 : excerpt(
                                                                       hit.match,
                                                                   ),
-                                                        ]),
-                                                        g.hits.length > 2 &&
+                                                        ]);
+                                                    },
+                                                    show(
+                                                        () =>
+                                                            gg().hits.length >
+                                                            2,
+                                                        () =>
                                                             uiButton(
                                                                 {
                                                                     ghost: true,
@@ -254,6 +274,9 @@ export function SearchPanel(): Node {
                                                                         e: MouseEvent,
                                                                     ) => {
                                                                         e.stopPropagation();
+                                                                        const k =
+                                                                            gg()
+                                                                                .canvasIndex;
                                                                         if (
                                                                             !expanded.delete(
                                                                                 k,
@@ -264,12 +287,16 @@ export function SearchPanel(): Node {
                                                                             );
                                                                     },
                                                                 },
-                                                                exp
-                                                                    ? 'Show less'
-                                                                    : `+${g.hits.length - 2} more`,
+                                                                () =>
+                                                                    expanded.has(
+                                                                        gg()
+                                                                            .canvasIndex,
+                                                                    )
+                                                                        ? 'Show less'
+                                                                        : `+${gg().hits.length - 2} more`,
                                                             ),
-                                                    ];
-                                                }),
+                                                    ),
+                                                ),
                                             ),
                                     ),
                                 ],

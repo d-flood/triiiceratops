@@ -1,4 +1,4 @@
-import type { PluginMenuButton } from '../types/plugin';
+import type { PluginMenuButton } from '../types/plugin.js';
 
 /**
  * Whether the annotation editor is open, read from the plugin's toolbar button

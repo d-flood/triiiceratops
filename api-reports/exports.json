@@ -13,14 +13,14 @@
         "exports": {
             ".": {
                 "types": "./dist/index.d.ts",
-                "style": "./dist/triiiceratops.css",
-                "import": "./dist/index.js"
+                "import": "./dist/index.js",
+                "style": "./dist/triiiceratops.css"
             },
             "./svelte": {
                 "types": "./dist/svelte.d.ts",
-                "style": "./dist/triiiceratops.css",
                 "svelte": "./dist/svelte.js",
-                "import": "./dist/svelte.js"
+                "import": "./dist/svelte.js",
+                "style": "./dist/triiiceratops.css"
             },
             "./react": {
                 "types": "./dist/react.d.ts",

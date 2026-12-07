@@ -8,20 +8,20 @@ import {
     pluginMountHost,
     show,
     uiButton,
-} from '../dom';
-import { computed, effect, getCtx, signal } from '../reactive';
-import type { IconName } from '../generated/icons';
-import { getMessages, resolveChromeName } from '../state/i18n.svelte';
-import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.svelte';
-import type { BarMenu } from '../types/config';
-import type { IconDescriptor } from '../types/plugin';
-import { dismissible, panelToggleSelector } from '../utils/dismissible';
+} from '../dom.js';
+import { computed, effect, getCtx, signal } from '../reactive.js';
+import type { IconName } from '../generated/icons.js';
+import { getMessages, resolveChromeName } from '../state/i18n.js';
+import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.js';
+import type { BarMenu } from '../types/config.js';
+import type { IconDescriptor } from '../types/plugin.js';
+import { dismissible, panelToggleSelector } from '../utils/dismissible.js';
 import {
     FOCUS_MEMORY_KEY,
     focusIsOrphaned,
     type FocusMemory,
-} from '../utils/focusMemory';
-import { nextRovingIndex } from '../utils/roving';
+} from '../utils/focusMemory.js';
+import { nextRovingIndex } from '../utils/roving.js';
 
 const TOOLBAR_MENUS = [
     'gallery',

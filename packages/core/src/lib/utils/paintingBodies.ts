@@ -11,14 +11,14 @@
  * thumbnail fallback all ask this module rather than re-deriving it.
  */
 
-import { getCanvasId, getResourceId } from './iiifIds';
+import { getCanvasId, getResourceId } from './iiifIds.js';
 import {
     asArray,
     getChoiceAlternatives,
     getPaintingAnnotations,
     getPaintingBody,
     isChoiceBody,
-} from './iiifParsing';
+} from './iiifParsing.js';
 
 function isIiifImageProfile(profile: unknown): boolean {
     if (typeof profile === 'string') {

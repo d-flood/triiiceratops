@@ -1,17 +1,16 @@
 /**
  * Root-aware plugin style service.
  *
- * Installs a plugin's global CSS into the owning viewer's style root — the
- * `Document` for a light-DOM Svelte viewer, the shadow root for the Web
- * Component (CONTEXT.md **Active locale** is the sibling per-viewer contract).
+ * Installs a plugin's global CSS into the owning viewer's style root — its
+ * shadow root, or the `Document` for a viewer mounted without one (CONTEXT.md
+ * **Active locale** is the sibling per-viewer contract).
  * Required behavior:
  *
  * - **Package-qualified keys.** Each install is keyed `<pluginName>:<id>`, so
  *   two plugins can use the same local `id` without colliding.
  * - **Dedupe + refcount across a shared root.** The registry is module-level and
- *   keyed by the *root node*, so multiple activations/viewers that share a root
- *   (e.g. two Svelte viewers in one document) install one sheet and share a
- *   reference count. The sheet is removed only when the last reference releases.
+ *   keyed by the *root node*, so multiple activations that share a root install
+ *   one sheet and share a reference count. The sheet is removed only when the last reference releases.
  * - **Constructable stylesheets, with a nonce-aware `<style>` fallback.** Where
  *   `adoptedStyleSheets` + `CSSStyleSheet.replaceSync` are available the sheet is
  *   constructable (no inline `<style>`, CSP-friendly by default); otherwise a
@@ -22,8 +21,8 @@
  * held when the activation is torn down.
  */
 
-import { once } from '../utils/once';
-import type { PluginStyleService } from '../types/plugin';
+import { once } from '../utils/once.js';
+import type { PluginStyleService } from '../types/plugin.js';
 
 /** A `<meta property="csp-nonce">`, whose nonce may be on the IDL property. */
 type CspNonceMeta = HTMLElement & { nonce?: string };

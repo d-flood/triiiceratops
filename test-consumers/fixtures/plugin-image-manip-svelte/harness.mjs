@@ -41,9 +41,11 @@ export default {
             .poll(
                 () =>
                     page.evaluate(() => {
-                        const canvases = document.querySelectorAll(
-                            '#triiiceratops-viewer canvas',
-                        );
+                        const canvases = document
+                            .querySelector('triiiceratops-viewer')
+                            .shadowRoot.querySelectorAll(
+                                '#triiiceratops-viewer canvas',
+                            );
                         return [...canvases].some((c) =>
                             (c.style.filter || '').includes('brightness'),
                         );
@@ -53,9 +55,9 @@ export default {
             .toBe(true);
 
         const filter = await page.evaluate(() => {
-            const canvases = document.querySelectorAll(
-                '#triiiceratops-viewer canvas',
-            );
+            const canvases = document
+                .querySelector('triiiceratops-viewer')
+                .shadowRoot.querySelectorAll('#triiiceratops-viewer canvas');
             const filtered = [...canvases].find((c) =>
                 (c.style.filter || '').includes('brightness'),
             );

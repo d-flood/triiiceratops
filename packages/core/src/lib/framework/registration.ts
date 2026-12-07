@@ -158,11 +158,28 @@ export function assertViewerElementCompatible(
  * `scripts/check-element-artifact.mjs` asserts at build time that the artifact
  * this specifier points at actually exists.
  */
+const importElementModule = () =>
+    // @ts-expect-error - built by `build:element`, which runs after the
+    // step that compiles this module, so the artifact is absent from src/.
+    import('../triiiceratops-element.js');
+
 const ensureDefaultRegistration = createViewerElementRegistrar({
-    load: () =>
-        // @ts-expect-error - built by `build:element`, which runs after the
-        // step that compiles this module, so the artifact is absent from src/.
-        import('../triiiceratops-element.js'),
+    load: () => {
+        // Served from source or from Vite's pre-bundle cache, this module has no built bundle beside it.
+        if (/\/\.vite\/|\.ts(\?|$)/.test(import.meta.url))
+            return importElementModule();
+        // Loaded as an asset so a consumer's bundler neither re-minifies nor downlevels the prebuilt bundle.
+        return import(
+            /* @vite-ignore */ /* webpackIgnore: true */ new URL(
+                '../triiiceratops-element.js',
+                import.meta.url,
+            ).href
+        ).catch((error: unknown) => {
+            // A bundle that loaded and then threw has claimed the tag; only a failed fetch falls back.
+            if (globalThis.customElements?.get(VIEWER_ELEMENT_TAG)) throw error;
+            return importElementModule();
+        });
+    },
 });
 
 /**

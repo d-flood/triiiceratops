@@ -146,7 +146,7 @@ function contentStateProps(
     return props.map((prop) => pad + prop);
 }
 
-/* Core first: AV reads the Svelte runtime off `window.Triiiceratops`. */
+/* Core first: AV reads core's shared Svelte-helper shim off `window.Triiiceratops`. */
 const pluginScripts = (plugins: readonly BuilderPlugin[]) =>
     plugins.map(
         (plugin) =>
@@ -289,8 +289,6 @@ function svelte({
     return `<script lang="ts">
 ${lines(
     `    import { TriiiceratopsViewer } from '${PACKAGE_NAME}/svelte';`,
-    `    // The design tokens and themes, imported once anywhere in your app.`,
-    `    import '${PACKAGE_NAME}/style.css';`,
     ...pluginImports(plugins, '    '),
     declared ? '' : null,
     isSet(config) ? `    const config = ${literal(config, 4)};` : null,

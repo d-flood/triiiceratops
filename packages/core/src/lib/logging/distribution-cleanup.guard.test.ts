@@ -1,6 +1,6 @@
 // Distribution-cleanup regression guard.
 //
-// The published Svelte source must stay bundler-neutral and quiet:
+// The published source must stay bundler-neutral and quiet:
 //   1. ZERO `import.meta.env` in `src/lib` — a consumer bundler without a
 //      Vite-style `define` must be able to compile the source.
 //   2. NO bare `console.*` in `src/lib` outside the sanctioned logger module —
@@ -12,7 +12,7 @@
 // lint rule so the guarantee holds regardless of the consumer's toolchain.
 //
 // To verify the guard once: add `console.log('x')` to any scanned file (e.g.
-// `state/viewer.svelte.ts`) or an `import.meta.env.DEV` reference, run this
+// `state/viewer.ts`) or an `import.meta.env.DEV` reference, run this
 // test, watch it fail, then remove it.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';

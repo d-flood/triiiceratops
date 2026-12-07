@@ -6,9 +6,9 @@
  * `append_styles` — a `<style>` element appended to the document head with **no
  * CSP nonce**. Under a strict `style-src` policy the browser blocks it, so any
  * `@triiiceratops/ui` component (or plugin component) that carries a `<style>`
- * block would silently lose its styling. Core avoids this because it either
- * extracts CSS to a linked stylesheet or scopes it into the Web Component's
- * shadow root; plugins render into the live light DOM and do neither.
+ * block would silently lose its styling. Core ships no Svelte CSS. Plugins
+ * render inside the viewer's shadow root, where Svelte's head-injected
+ * `<style>` never reaches.
  *
  * This Vite plugin lets plugins keep **idiomatic, Svelte-scoped `<style>` blocks**
  * while staying CSP-safe. Pair it with `emitCss: true` (+ `cssCodeSplit: false`):

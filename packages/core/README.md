@@ -56,7 +56,6 @@ import { TriiiceratopsViewer } from 'triiiceratops/vue';
 ```svelte
 <script lang="ts">
     import { TriiiceratopsViewer } from 'triiiceratops/svelte';
-    import 'triiiceratops/style.css';
 </script>
 
 <div style="height: 600px;">
@@ -64,8 +63,8 @@ import { TriiiceratopsViewer } from 'triiiceratops/vue';
 </div>
 ```
 
-The React and Vue wrappers render the same custom element, so every host gets
-the same viewer. See the [React](https://triiiceratops.org/docs/react/),
+The React, Vue and Svelte wrappers render the same custom element, so every
+host gets the same viewer. See the [React](https://triiiceratops.org/docs/react/),
 [Vue](https://triiiceratops.org/docs/vue/) and
 [Svelte](https://triiiceratops.org/docs/svelte/) guides for state, events and
 controlled inputs.

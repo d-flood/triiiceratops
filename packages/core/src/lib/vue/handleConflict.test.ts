@@ -37,7 +37,7 @@ import { TriiiceratopsHandleConflictError } from '../framework/index.js';
 import type { TriiiceratopsViewerInstance } from './handle.js';
 import { TriiiceratopsViewer } from './viewer.js';
 
-const { defineRealViewerElement, installInertAnimations, settle, VIEWER_TAG } =
+const { defineRealViewerElement, settle, VIEWER_TAG } =
     await import('../test/utils/realViewerElement.js');
 
 let container: HTMLDivElement;
@@ -45,7 +45,6 @@ let app: App | null = null;
 let captured: unknown[] = [];
 
 beforeAll(() => {
-    installInertAnimations();
     defineRealViewerElement();
     vi.stubGlobal(
         'fetch',

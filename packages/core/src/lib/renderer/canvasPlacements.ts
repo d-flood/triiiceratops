@@ -9,8 +9,8 @@
  * the DOM. The geometry is here so they cannot drift apart.
  */
 
-import type { LayoutRect, Viewport } from './types';
-import { turnExtent, worldToScreen } from './viewportMath';
+import type { LayoutRect, Viewport } from './types.js';
+import { turnExtent, worldToScreen } from './viewportMath.js';
 
 /**
  * The smallest label box worth putting words in, in CSS pixels.

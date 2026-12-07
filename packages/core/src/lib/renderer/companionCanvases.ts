@@ -11,16 +11,16 @@
  *
  * Pure, like the rest of the renderer's planning modules. Degradations are
  * returned as {@link CompanionCanvases.warnings} rather than logged, so this
- * stays callable from a `$derived` and the host decides when to say each one
+ * stays callable from a `computed` and the host decides when to say each one
  * once — the same division `ScenePlan.unresolvedThumbnails` already uses.
  */
 
-import { toPlannerCanvas } from './canvasDescriptors';
-import type { PlannerCanvas, PlannerImage } from './types';
-import type { ChoiceSelection } from '../utils/paintingBodies';
-import { getDeclaredCanvasDimensions } from '../utils/resolveCanvasImage';
+import { toPlannerCanvas } from './canvasDescriptors.js';
+import type { PlannerCanvas, PlannerImage } from './types.js';
+import type { ChoiceSelection } from '../utils/paintingBodies.js';
+import { getDeclaredCanvasDimensions } from '../utils/resolveCanvasImage.js';
 
-import type { CompanionPhase } from '../state/viewer.svelte';
+import type { CompanionPhase } from '../state/viewer.js';
 
 type SelectedChoiceLookup = (canvasId: string) => string | undefined;
 

@@ -2,8 +2,7 @@
  * Core-owned plugin surface service.
  *
  * A plugin's own panel/flyout chrome, handed to it as `PluginContext.surface`.
- * This supplies the open/close awareness a Svelte component's mount/destroy
- * lifecycle used to give for free: core mounts an SDK plugin ONCE
+ * This supplies open/close awareness: core mounts an SDK plugin ONCE
  * into a content element it re-parents in and out of the open surface, so
  * `view.mount` is not re-run on open/close and the plugin needs an observable
  * instead of a lifecycle hook.
@@ -21,8 +20,8 @@
  * mutable state, so there is nothing to release on deactivation.
  */
 
-import type { ViewerState } from '../state/viewer.svelte';
-import type { PluginSurface, PluginUiTarget } from '../types/plugin';
+import type { ViewerState } from '../state/viewer.js';
+import type { PluginSurface, PluginUiTarget } from '../types/plugin.js';
 
 /**
  * Create a plugin's surface, bound to one viewer and one chrome id.

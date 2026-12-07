@@ -1861,10 +1861,7 @@ test.describe('point and whole-canvas tools', () => {
     });
 
     /**
-     * The computed values of `props`, once two consecutive reads agree. Core's
-     * marker transitions its colours over 0.15s
-     * (`AnnotationShapeOverlay.svelte`), so a single read taken just after a
-     * click can catch a colour mid-interpolation.
+     * The computed values of `props`, once two consecutive reads agree.
      */
     async function settledStyle(
         locator: Locator,

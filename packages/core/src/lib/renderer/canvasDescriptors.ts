@@ -11,17 +11,17 @@
  * win permanently for geometry so nothing shifts when tiles arrive later.
  */
 
-import { getCanvasId, getResourceId } from '../utils/iiifIds';
-import { isPositiveFinite } from '../utils/numbers';
-import { isUnsupportedCanvasFor } from '../utils/paintingBodies';
+import { getCanvasId, getResourceId } from '../utils/iiifIds.js';
+import { isPositiveFinite } from '../utils/numbers.js';
+import { isUnsupportedCanvasFor } from '../utils/paintingBodies.js';
 import {
     getDeclaredCanvasDimensions,
     resolveAllCanvasImages,
     toImageSource,
-} from '../utils/resolveCanvasImage';
+} from '../utils/resolveCanvasImage.js';
 
-import { UNSIZED_CANVAS_PLACEHOLDER } from './rendererDefaults';
-import type { PlannerCanvas, PlannerImage } from './types';
+import { UNSIZED_CANVAS_PLACEHOLDER } from './rendererDefaults.js';
+import type { PlannerCanvas, PlannerImage } from './types.js';
 
 type SelectedChoiceLookup = (canvasId: string) => string | undefined;
 

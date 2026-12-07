@@ -22,7 +22,7 @@
  * {@link useReducedMotion} instead of starting watchers of their own.
  */
 
-import { getCtx, setCtx } from '../reactive';
+import { getCtx, setCtx } from '../reactive.js';
 
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -90,4 +90,15 @@ export function useReducedMotion(): ReducedMotionSource {
             current: false,
         }
     );
+}
+
+const BOOTED_KEY = Symbol('triiiceratops:booted');
+
+/** Chrome created after the viewer's first render animates in; chrome present at first render does not. */
+export function provideBooted(booted: () => boolean): void {
+    setCtx(BOOTED_KEY, booted);
+}
+
+export function useBooted(): () => boolean {
+    return getCtx<() => boolean>(BOOTED_KEY) ?? (() => false);
 }

@@ -132,8 +132,6 @@ async function settled(page: Page, menu: string): Promise<Settled> {
                     h: two(b.height),
                 };
             };
-            const scoped = (el: Element) =>
-                [...el.classList].filter((c) => !c.startsWith('svelte-'));
             const actions = root.querySelector('.actions')!;
             const buttons = [
                 ...actions.querySelectorAll(':scope > li > button'),
@@ -147,7 +145,7 @@ async function settled(page: Page, menu: string): Promise<Settled> {
             return {
                 actions: {
                     ...box(actions),
-                    classes: scoped(actions).sort(),
+                    classes: [...actions.classList].sort(),
                     flexDirection: actionsStyle.flexDirection,
                     flexWrap: actionsStyle.flexWrap,
                     buttons: buttons.length,
@@ -162,7 +160,7 @@ async function settled(page: Page, menu: string): Promise<Settled> {
                 panel: {
                     ...box(panel),
                     stable: rect(panel),
-                    classes: scoped(panel).sort(),
+                    classes: [...panel.classList].sort(),
                     position: panelStyle.position,
                     display: panelStyle.display,
                     flexDirection: panelStyle.flexDirection,

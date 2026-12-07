@@ -116,7 +116,7 @@ function emitStateInventory(): void {
                 observable: entries.filter(
                     (e) => e.classification === 'observable',
                 ).length,
-                internal: entries.filter((e) => e.classification === 'internal')
+                passive: entries.filter((e) => e.classification === 'passive')
                     .length,
                 'query-only': entries.filter(
                     (e) => e.classification === 'query-only',
@@ -217,18 +217,13 @@ function emitBrowserRuntime(): void {
 // ── Custom-element properties / methods / events ──
 function emitCustomElement(): void {
     const elSrc = readFileSync(
-        resolve(CORE_SRC, 'lib/components/TriiiceratopsViewerElement.svelte'),
+        resolve(CORE_SRC, 'lib/views/ViewerElement.ts'),
         'utf8',
     );
-
-    const tableSrc = readFileSync(
-        resolve(CORE_SRC, 'lib/components/viewerElement.svelte.ts'),
-        'utf8',
-    );
-    const tableStart = tableSrc.indexOf('ELEMENT_PROPS');
-    const propsBlock = tableSrc.slice(
+    const tableStart = elSrc.indexOf('export const ELEMENT_PROPS');
+    const propsBlock = elSrc.slice(
         tableStart,
-        tableSrc.indexOf('\n};', tableStart),
+        elSrc.indexOf('\n};', tableStart),
     );
     const callbackProps = ['onpluginerror', 'onviewererror'].filter((p) =>
         elSrc.includes(p),
@@ -267,13 +262,13 @@ function emitCustomElement(): void {
     }
 
     const readonlyProps: string[] = [];
-    const exportRe = /export\s*\{\s*\w+\s+as\s+(\w+)\s*\}/g;
-    while ((m = exportRe.exec(elSrc))) {
+    const getterRe = /^ {4}get (\w+)\(\)/gm;
+    while ((m = getterRe.exec(elSrc))) {
         readonlyProps.push(m[1]);
     }
 
     const viewerSrc = readFileSync(
-        resolve(CORE_SRC, 'lib/state/viewer.svelte.ts'),
+        resolve(CORE_SRC, 'lib/state/viewer.ts'),
         'utf8',
     );
     const stateEvents = new Set<string>();

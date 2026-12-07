@@ -1,8 +1,8 @@
 import type {
     SelectorSource,
     SourceSelectors,
-} from '../state/selectors/runtime';
-import type { ViewerState } from '../state/viewer.svelte';
+} from '../state/selectors/runtime.js';
+import type { ViewerState } from '../state/viewer.js';
 
 /**
  * Where a plugin renders its UI.
@@ -292,9 +292,8 @@ export interface PluginUiService {
  *
  * Core mounts an SDK plugin exactly once, into a content element it re-parents
  * into and out of the open surface, so `view.mount` is NOT re-run on open/close
- * (deliberate: Activation state survives close→reopen). This is the replacement
- * for the open/close signal a Svelte component's mount/destroy lifecycle used
- * to provide: a plugin observes {@link isOpen} to start and pause work that
+ * (deliberate: Activation state survives close→reopen). A plugin observes
+ * {@link isOpen} to start and pause work that
  * only matters while the user can see it.
  *
  * Every member reads through the live `ViewerState`, so `isOpen`/`target` are

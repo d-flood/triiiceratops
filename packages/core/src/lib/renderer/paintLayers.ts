@@ -14,10 +14,10 @@
  *
  * **That argument is about event-driven repositioning, and only that.** It is
  * false of a layer repositioned on the `frame` cadence: the frame listener runs
- * inside the renderer's own animation-frame callback and Svelte flushes on the
+ * inside the renderer's own animation-frame callback and the engine flushes on the
  * microtask that follows it, before the browser composites — which is why core's
  * own annotation shape overlay is not a frame behind (see
- * `components/AnnotationShapeOverlay.svelte`). So a frame-cadence DOM layer is
+ * `views/AnnotationShapeOverlay.ts`). So a frame-cadence DOM layer is
  * not structurally late, and DOM is a legitimate substrate for things over the
  * image; `ViewerState.registerOverlayLayer` and `renderer/overlayLayers.ts` are
  * that API.
@@ -35,7 +35,7 @@
  * Everything here is DOM-free arithmetic and bookkeeping: which layers exist, in
  * what order they are called, and what happens when one of them throws. The
  * context, the transform, and the frame loop belong to the renderer host
- * (`components/CanvasHost.svelte`); the public registration surface belongs to
+ * (`renderer/canvasRenderer.ts`); the public registration surface belongs to
  * `ViewerState.registerPaintLayer`. Neither of those can be unit-tested without
  * a browser, and both are thin over this.
  *

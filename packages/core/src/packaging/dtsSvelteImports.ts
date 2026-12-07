@@ -278,7 +278,7 @@ function collectModuleSpecifiers(sourceFile: ts.SourceFile): string[] {
  * to a `*.svelte.ts` rune module?
  *
  * Both emit `<name>.svelte.d.ts`, so the extension alone cannot tell them apart
- * — and that mattered: `state/viewer.svelte.d.ts` is a rune module reachable
+ * — and that mattered: `state/viewer.d.ts` is a rune module reachable
  * from the Svelte-free `./selectors` and framework subpaths, and an
  * extension-based allowance let a `svelte` type import slip through it.
  *

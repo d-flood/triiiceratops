@@ -12,9 +12,9 @@ import {
     createHostCatalogs,
     language,
     provideActiveLocale,
-} from '../../state/i18n.svelte';
+} from '../../state/i18n';
 import { provideReducedMotion } from '../../state/reducedMotion';
-import { VIEWER_STATE_KEY, type ViewerState } from '../../state/viewer.svelte';
+import { VIEWER_STATE_KEY, type ViewerState } from '../../state/viewer';
 import { createFocusMemory, FOCUS_MEMORY_KEY } from '../../utils/focusMemory';
 import { Viewer, type ViewerProps } from '../../views/Viewer';
 
@@ -171,9 +171,6 @@ export async function unmountViewer(app: {
     app.unmount();
 }
 
-export async function tick(): Promise<void> {
-    flushSync();
-    await Promise.resolve();
-}
+export { tick } from './tick.js';
 
 export { flushSync };

@@ -1,30 +1,25 @@
 {
-    "count": 90,
+    "count": 72,
     "byClassification": {
         "command": 38,
         "observable": 16,
-        "internal": 32,
+        "passive": 14,
         "query-only": 4
     },
     "entries": [
         {
             "member": "_localeOverride",
-            "classification": "internal",
+            "classification": "passive",
             "commands": null
         },
         {
             "member": "_viewingDirection",
-            "classification": "internal",
+            "classification": "passive",
             "commands": null
         },
         {
             "member": "_viewingMode",
-            "classification": "internal",
-            "commands": null
-        },
-        {
-            "member": "_viewingModeUserConfigured",
-            "classification": "internal",
+            "classification": "passive",
             "commands": null
         },
         {
@@ -44,7 +39,7 @@
         },
         {
             "member": "annotationEditBus",
-            "classification": "internal",
+            "classification": "passive",
             "commands": null
         },
         {
@@ -99,13 +94,8 @@
             "commands": null
         },
         {
-            "member": "collectionThumbnailHydrationId",
-            "classification": "internal",
-            "commands": null
-        },
-        {
             "member": "companionPhases",
-            "classification": "internal",
+            "classification": "passive",
             "commands": null
         },
         {
@@ -126,21 +116,6 @@
             "commands": [
                 "setDockSide"
             ]
-        },
-        {
-            "member": "errorReporter",
-            "classification": "internal",
-            "commands": null
-        },
-        {
-            "member": "eventTarget",
-            "classification": "internal",
-            "commands": null
-        },
-        {
-            "member": "frameListeners",
-            "classification": "internal",
-            "commands": null
         },
         {
             "member": "galleryExpanded",
@@ -215,7 +190,7 @@
         },
         {
             "member": "navigationRegion",
-            "classification": "internal",
+            "classification": "passive",
             "commands": null
         },
         {
@@ -227,18 +202,13 @@
             ]
         },
         {
-            "member": "overlayLayerRegistry",
-            "classification": "internal",
-            "commands": null
-        },
-        {
             "member": "overlayLayerRevision",
-            "classification": "internal",
+            "classification": "passive",
             "commands": null
         },
         {
             "member": "overlayLayers",
-            "classification": "internal",
+            "classification": "passive",
             "commands": null
         },
         {
@@ -249,28 +219,18 @@
             ]
         },
         {
-            "member": "paintLayerRegistry",
-            "classification": "internal",
-            "commands": null
-        },
-        {
             "member": "paintLayerRevision",
-            "classification": "internal",
+            "classification": "passive",
             "commands": null
         },
         {
             "member": "paintLayers",
-            "classification": "internal",
-            "commands": null
-        },
-        {
-            "member": "pendingPreWireEvents",
-            "classification": "internal",
+            "classification": "passive",
             "commands": null
         },
         {
             "member": "pendingSearchQuery",
-            "classification": "internal",
+            "classification": "passive",
             "commands": null
         },
         {
@@ -325,11 +285,6 @@
                 "unregisterPlugin",
                 "destroyAllPlugins"
             ]
-        },
-        {
-            "member": "rendererPort",
-            "classification": "internal",
-            "commands": null
         },
         {
             "member": "rendererReady",
@@ -426,32 +381,12 @@
         },
         {
             "member": "startCanvasId",
-            "classification": "internal",
-            "commands": null
-        },
-        {
-            "member": "startTemporalOffset",
-            "classification": "internal",
-            "commands": null
-        },
-        {
-            "member": "surfaceKeyListeners",
-            "classification": "internal",
-            "commands": null
-        },
-        {
-            "member": "surfaceTapListeners",
-            "classification": "internal",
+            "classification": "passive",
             "commands": null
         },
         {
             "member": "temporalOffset",
             "classification": "observable",
-            "commands": null
-        },
-        {
-            "member": "tickingPort",
-            "classification": "internal",
             "commands": null
         },
         {
@@ -468,32 +403,12 @@
         },
         {
             "member": "transportChrome",
-            "classification": "internal",
-            "commands": null
-        },
-        {
-            "member": "transportChromeRegistry",
-            "classification": "internal",
+            "classification": "passive",
             "commands": null
         },
         {
             "member": "transportChromeRevision",
-            "classification": "internal",
-            "commands": null
-        },
-        {
-            "member": "unsubscribeFrame",
-            "classification": "internal",
-            "commands": null
-        },
-        {
-            "member": "unsubscribeSurfaceKey",
-            "classification": "internal",
-            "commands": null
-        },
-        {
-            "member": "unsubscribeSurfaceTap",
-            "classification": "internal",
+            "classification": "passive",
             "commands": null
         },
         {
@@ -503,11 +418,6 @@
                 "setUserAnnotations",
                 "clearUserAnnotations"
             ]
-        },
-        {
-            "member": "viewerElement",
-            "classification": "internal",
-            "commands": null
         },
         {
             "member": "viewingDirection",

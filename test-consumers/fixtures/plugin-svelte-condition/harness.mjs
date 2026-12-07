@@ -108,8 +108,21 @@ export default {
 
         const files = jsFiles(serveRoot);
         const element = files.filter((f) => ELEMENT_CHUNK.test(f.name));
-        expect(element.length, 'element artifact is its own chunk').toBe(1);
-        expect(count(element[0].text), 'element bundles its runtime').toBe(1);
+        const elementSource = readFileSync(
+            join(
+                fixtureDir,
+                'node_modules/triiiceratops/dist/triiiceratops-element.js',
+            ),
+            'utf8',
+        );
+        expect(
+            element.some((f) => f.text === elementSource),
+            'element artifact ships unmodified',
+        ).toBe(true);
+        expect(
+            element.reduce((sum, f) => sum + count(f.text), 0),
+            'element bundles no Svelte runtime',
+        ).toBe(0);
         const app = files.filter((f) => !ELEMENT_CHUNK.test(f.name));
         expect(
             app.reduce((sum, f) => sum + count(f.text), 0),
@@ -120,7 +133,7 @@ export default {
         await page.goto(`${baseURL}/`, { waitUntil: 'load' });
 
         const component = page.locator('#component-host');
-        const custom = page.locator('triiiceratops-viewer');
+        const custom = page.locator('#component-host ~ triiiceratops-viewer');
         for (const host of [component, custom]) {
             await expect(
                 host.locator('#triiiceratops-viewer canvas').first(),
@@ -137,8 +150,9 @@ export default {
                     page.evaluate(() =>
                         [
                             window.__componentViewerState,
-                            document.querySelector('triiiceratops-viewer')
-                                .viewerState,
+                            document.querySelector(
+                                '#component-host ~ triiiceratops-viewer',
+                            ).viewerState,
                         ].map((state) => state?.getPluginState('av') != null),
                     ),
                 { message: `${AV} mounts in both hosts` },

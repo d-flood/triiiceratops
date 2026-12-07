@@ -1,6 +1,6 @@
 <script>
-    // Consume ONLY packed tarballs: the light-DOM viewer + its stylesheet from
-    // `triiiceratops`, and real plugins whose CSS installs through the SDK style
+    // Consume ONLY packed tarballs: the viewer (and its now-optional stylesheet)
+    // from `triiiceratops`, and real plugins whose CSS installs through the SDK style
     // service — under a strict CSP its install takes the nonce-aware `<style>`
     // fallback (driven by the page's <meta property="csp-nonce">).
     //

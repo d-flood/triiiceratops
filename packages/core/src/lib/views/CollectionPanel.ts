@@ -1,8 +1,8 @@
-import { cx, h, icon, list, show } from '../dom';
-import { computed, getCtx } from '../reactive';
-import { getMessages } from '../state/i18n.svelte';
-import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.svelte';
-import { sortCollectionItems } from '../utils/collections';
+import { cx, h, icon, list, show } from '../dom.js';
+import { computed, getCtx } from '../reactive.js';
+import { getMessages } from '../state/i18n.js';
+import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.js';
+import { sortCollectionItems } from '../utils/collections.js';
 
 const fmtDate = (v: string) => {
     try {

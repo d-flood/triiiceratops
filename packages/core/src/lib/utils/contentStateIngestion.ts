@@ -12,14 +12,14 @@
  * and reports on the `content-state` {@link ViewerErrorScope}.
  */
 
-import { manifestsState } from '../state/manifests.svelte';
-import type { RequestConfig } from '../types/config';
-import type { ViewerError } from '../types/viewerError';
+import { manifestsState } from '../state/manifests.js';
+import type { RequestConfig } from '../types/config.js';
+import type { ViewerError } from '../types/viewerError.js';
 import {
     isManifestDocument,
     parseContentState,
     type ContentStateTarget,
-} from './contentState';
+} from './contentState.js';
 
 export interface ContentStateIngestionOptions {
     /** The same request configuration the manifest path uses. */

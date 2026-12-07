@@ -52,28 +52,14 @@ function elementArtifactStub() {
 
 // https://vite.dev/config/
 export default defineConfig({
-    plugins: [
-        elementArtifactStub(),
-        iiifFixture(),
-        mediaFixture(),
-        svelte({
-            // Keep scoped component CSS in the JS bundle (injected at runtime via
-            // Svelte's append_styles → getRootNode()) so it reaches the
-            // <triiiceratops-viewer> shadow root in dev/e2e. A per-file
-            // compilerOptions *function* silently disables emitCss:false, so use a
-            // static object.
-            emitCss: false,
-            compilerOptions: { customElement: false },
-        }),
-    ],
+    plugins: [elementArtifactStub(), iiifFixture(), mediaFixture(), svelte()],
     resolve: {
         // In tests, force the browser condition so Svelte resolves correctly.
         ...(process.env.VITEST ? { conditions: ['browser'] } : {}),
         alias: {
             // The internal, unpublished shared UI primitives and the
             // SDK resolve to SOURCE so the dev server and core's tests compile
-            // them from `.svelte`/`.ts` with HMR. In the published `build:lib`
-            // path the UI is inlined into dist by src/packaging/inlineUi.ts.
+            // them from `.svelte`/`.ts` with HMR.
             '@triiiceratops/ui': fileURLToPath(
                 new URL('../ui/src/index.ts', import.meta.url),
             ),

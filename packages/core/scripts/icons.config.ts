@@ -4,14 +4,14 @@
  * this file, pulls the matching raw SVGs from the dependency-free
  * `@phosphor-icons/core` devDependency, and emits
  * `src/lib/generated/icons.ts` (gitignored) — a module of `<path>` data strings
- * rendered by `src/lib/components/Icon.svelte`.
+ * rendered by `icon()` in `src/lib/dom.ts`.
  *
  * Only `CORE_ICONS` is generated, and only at the weights each glyph declares.
- * `Icon.svelte` indexes the table dynamically (`icons[weight]?.[name]`), so a
+ * `icon()` indexes the table dynamically (`icons[weight]?.[name]`), so a
  * glyph nothing renders can never be tree-shaken out of the element bundle —
  * every surplus entry is shipped bytes. The table is therefore SPARSE: a glyph
  * appears under `bold`/`fill` only where the chrome actually asks for it, and
- * `Icon.svelte`'s `?? icons.regular[name]` fallback keeps an unlisted weight
+ * `icon()`'s `?? icons.regular[name]` fallback keeps an unlisted weight
  * rendering the regular glyph instead of nothing.
  *
  * Sparseness fails silently — a missing entry is a blank square at runtime, not

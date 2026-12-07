@@ -1,4 +1,4 @@
-import type { GalleryConfig } from './gallery';
+import type { GalleryConfig } from './gallery.js';
 import type {
     AnnotationsConfig,
     CollectionConfig,
@@ -6,10 +6,10 @@ import type {
     PluginUiConfig,
     SearchConfig,
     StructuresConfig,
-} from './panels';
-import type { LocaleCatalog } from '../plugin';
-import type { RequestConfig } from './requests';
-import type { ToolbarConfig } from './toolbar';
+} from './panels.js';
+import type { LocaleCatalog } from '../plugin.js';
+import type { RequestConfig } from './requests.js';
+import type { ToolbarConfig } from './toolbar.js';
 
 /**
  * The viewer chrome layout is configured by a few independent knobs, each of
@@ -25,7 +25,7 @@ import type { ToolbarConfig } from './toolbar';
  * The toolbar rail and the nav bar both compete for the top edge. Rather than
  * try to fit both, the toolbar owns the top: if the rail is top-anchored
  * (`toolbar.anchor === 'top'`) while `nav.edge === 'top'`, the nav yields to the
- * bottom edge (see the resolver in `TriiiceratopsViewer.svelte`).
+ * bottom edge (see `navEdge` in `views/Viewer.ts`).
  */
 
 /**

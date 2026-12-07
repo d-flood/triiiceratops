@@ -7,7 +7,7 @@
  * Svelte's ~50 KB runtime into core.
  */
 
-import type { SharedSvelteRuntime } from './browser-runtime';
+import type { SharedSvelteRuntime } from './browser-runtime.js';
 
 interface ShimInstance {
     ctx: Map<unknown, unknown>;

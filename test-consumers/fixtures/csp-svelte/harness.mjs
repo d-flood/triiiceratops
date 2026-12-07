@@ -4,7 +4,7 @@ import { collectCspViolations, formatViolations } from '../../shared/csp.mjs';
 
 const NONCE = 'tri-csp-lightdom';
 
-// csp-svelte: light-DOM consumer under strict CSP, zero violations, every engine.
+// csp-svelte: Svelte consumer under strict CSP, zero violations, every engine.
 export default {
     name: 'csp-svelte',
     buildScript: 'build',
@@ -30,12 +30,13 @@ export default {
         ).toBeVisible({ timeout: 30_000 });
 
         const bg = await page.evaluate(() => {
-            const el = document.querySelector('#triiiceratops-viewer');
-            return getComputedStyle(el).backgroundColor;
+            const el = document
+                .querySelector('triiiceratops-viewer')
+                ?.shadowRoot?.querySelector('#triiiceratops-viewer');
+            return el ? getComputedStyle(el).backgroundColor : null;
         });
-        expect(bg, 'viewer root should be styled under CSP').not.toBe(
-            'rgba(0, 0, 0, 0)',
-        );
+        expect(bg, 'viewer root should be styled under CSP').not.toBeNull();
+        expect(bg).not.toBe('rgba(0, 0, 0, 0)');
 
         // Accessible name is the display title, not the package name.
         await expect(
@@ -48,9 +49,11 @@ export default {
 
         // Nonce `<style>` fallback, carrying the page nonce.
         const pluginStyle = await page.evaluate(() => {
-            const el = document.querySelector(
-                'style[data-triiiceratops-plugin-style]',
-            );
+            const el = document
+                .querySelector('triiiceratops-viewer')
+                ?.shadowRoot?.querySelector(
+                    'style[data-triiiceratops-plugin-style]',
+                );
             return el
                 ? { present: true, nonce: el.nonce || el.getAttribute('nonce') }
                 : { present: false, nonce: null };
@@ -71,9 +74,11 @@ export default {
         await pdfButton.click();
 
         const bundledStyle = await page.evaluate(() => {
-            const el = document.querySelector(
-                'style[data-triiiceratops-plugin-style="@triiiceratops/plugin-pdf-export:bundled"]',
-            );
+            const el = document
+                .querySelector('triiiceratops-viewer')
+                ?.shadowRoot?.querySelector(
+                    'style[data-triiiceratops-plugin-style="@triiiceratops/plugin-pdf-export:bundled"]',
+                );
             return el
                 ? {
                       present: true,

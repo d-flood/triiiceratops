@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { manifestsState } from './manifests.svelte';
-import { ViewerState } from './viewer.svelte';
+import { manifestsState } from './manifests';
+import { ViewerState } from './viewer';
 import {
     manifestV2WithSearch,
     manifestV2WithoutSearch,

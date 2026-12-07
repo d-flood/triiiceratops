@@ -27,7 +27,7 @@
  * the host, which owns the transform.
  */
 
-import type { Point } from './types';
+import type { Point } from './types.js';
 
 /** Who owns the current gesture. */
 export type GestureOwner = 'none' | 'pan' | 'pinch';

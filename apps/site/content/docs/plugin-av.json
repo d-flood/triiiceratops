@@ -427,7 +427,7 @@
 							"content": [
 								{
 									"type": "text",
-									"text": "<script>\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n    import 'triiiceratops/style.css';\n    import { AvPlugin } from '@triiiceratops/plugin-av';\n</script>\n\n<TriiiceratopsViewer\n    manifestId=\"https://example.org/manifest.json\"\n    plugins={[AvPlugin]}\n/>"
+									"text": "<script>\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n    import { AvPlugin } from '@triiiceratops/plugin-av';\n</script>\n\n<TriiiceratopsViewer\n    manifestId=\"https://example.org/manifest.json\"\n    plugins={[AvPlugin]}\n/>"
 								}
 							]
 						}
@@ -569,7 +569,7 @@
 				},
 				{
 					"type": "text",
-					"text": " Unlike other plugins, this one does not bundle a Svelte runtime; it reads core's off "
+					"text": " Unlike other plugins, this one does not bundle a Svelte runtime; it reads core's shared Svelte-helper shim off "
 				},
 				{
 					"type": "text",
@@ -649,7 +649,20 @@
 				},
 				{
 					"type": "text",
-					"text": " is private, unversioned API, and it is only safe here because core and this plugin are built and released from one repository at one Svelte version. The plugin pins "
+					"text": " is private, unversioned API, and it is only safe here because core's shim of those helpers is parity-tested against the Svelte this repository compiles its plugins with, and "
+				},
+				{
+					"type": "text",
+					"text": "check-shared-runtime.mjs",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " fails the plugin build if its IIFE needs a helper the shim lacks. The plugin pins "
 				},
 				{
 					"type": "text",

@@ -1,6 +1,9 @@
-import { getResourceId } from './iiifIds';
-import { asArray } from './iiifParsing';
-import { resolveAllLanguageValues, resolveLanguageValue } from './languageMap';
+import { getResourceId } from './iiifIds.js';
+import { asArray } from './iiifParsing.js';
+import {
+    resolveAllLanguageValues,
+    resolveLanguageValue,
+} from './languageMap.js';
 
 export type NormalizedLink = {
     id: string;

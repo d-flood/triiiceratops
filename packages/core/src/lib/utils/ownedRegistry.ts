@@ -72,7 +72,7 @@ export interface OwnedRegistryOptions<Input, Record extends OwnedRecord> {
 export function createOwnedRegistry<Input, Record extends OwnedRecord>(
     options: OwnedRegistryOptions<Input, Record>,
 ): OwnedRegistry<Input, Record> {
-    // A plain Set, deliberately not a `SvelteSet`: the reactive signal is the
+    // A plain Set, deliberately not a `TrackedSet`: the reactive signal is the
     // `onChange` callback, which viewer state turns into exactly one state
     // write. A reactive collection here would additionally wake the batched
     // state watcher for every internal read a rebuild does.

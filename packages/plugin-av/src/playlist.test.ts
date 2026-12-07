@@ -138,7 +138,7 @@ async function mount(options: MountOptions = {}): Promise<{
     await flush();
 
     // Core's render site: the overlay layer the stages live in has to be in the
-    // document, exactly as `TriiiceratopsViewer.svelte` puts it there.
+    // document, exactly as `views/Viewer.ts` puts it there.
     const root = document.createElement('div');
     document.body.append(root);
     const layers = tc.viewerState.overlayLayers.map((layer) => {

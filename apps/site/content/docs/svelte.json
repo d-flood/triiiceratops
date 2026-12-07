@@ -16,20 +16,20 @@
 				},
 				{
 					"type": "text",
-					"text": " is the "
+					"text": " is a thin Svelte 5 component around the "
 				},
 				{
 					"type": "text",
-					"text": "native",
+					"text": "<triiiceratops-viewer>",
 					"marks": [
 						{
-							"type": "bold"
+							"type": "code"
 						}
 					]
 				},
 				{
 					"type": "text",
-					"text": " Svelte 5 component, with no custom element or wrapper layer. Core ships the viewer as a source-distributed component, so your application compiles it inside its own Svelte runtime: it tree-shakes normally and never bundles a second copy of Svelte."
+					"text": " element, the same viewer every other host gets. The component itself is a few kilobytes; the viewer loads when it mounts, as the prebuilt file, so it never weighs on your initial bundle or your Svelte compile."
 				}
 			],
 			"attrs": {
@@ -186,7 +186,7 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "<script lang=\"ts\">\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n    // Import the design tokens + themes exactly once, anywhere in your app.\n    import 'triiiceratops/style.css';\n</script>\n\n<!-- The container must have a height; the viewer fills it. -->\n<div style=\"height: 600px;\">\n    <TriiiceratopsViewer manifestId=\"https://example.org/manifest.json\" />\n</div>"
+					"text": "<script lang=\"ts\">\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n</script>\n\n<!-- The container must have a height; the viewer fills it. -->\n<div style=\"height: 600px;\">\n    <TriiiceratopsViewer manifestId=\"https://example.org/manifest.json\" />\n</div>"
 				}
 			]
 		},
@@ -203,20 +203,20 @@
 					"content": [
 						{
 							"type": "text",
-							"text": "Importing the component adds "
+							"text": "The viewer renders in its own shadow root with its own styles, so it needs no stylesheet import and cannot restyle your host page. Customize it through themes and the public "
 						},
 						{
 							"type": "text",
-							"text": "no",
+							"text": "--tri-*",
 							"marks": [
 								{
-									"type": "bold"
+									"type": "code"
 								}
 							]
 						},
 						{
 							"type": "text",
-							"text": " global CSS side effects. Styling comes from the one "
+							"text": " tokens. An existing "
 						},
 						{
 							"type": "text",
@@ -229,7 +229,7 @@
 						},
 						{
 							"type": "text",
-							"text": ". Every rule in that stylesheet is scoped to the viewer root, so it cannot restyle your host page."
+							"text": " is deprecated: the file ships empty and goes away in the next major version, so remove the import."
 						}
 					],
 					"attrs": {
@@ -251,11 +251,11 @@
 					"content": [
 						{
 							"type": "text",
-							"text": "The component is bundler-neutral (no "
+							"text": "The component is SSR-safe: the server renders the "
 						},
 						{
 							"type": "text",
-							"text": "import.meta.env",
+							"text": "<triiiceratops-viewer>",
 							"marks": [
 								{
 									"type": "code"
@@ -264,20 +264,7 @@
 						},
 						{
 							"type": "text",
-							"text": " reliance) and SSR-safe. Core server-renders cleanly and initializes the browser-only image renderer only on the client, so it hydrates without mismatch warnings. You do "
-						},
-						{
-							"type": "text",
-							"text": "not",
-							"marks": [
-								{
-									"type": "bold"
-								}
-							]
-						},
-						{
-							"type": "text",
-							"text": " need "
+							"text": " element and the viewer starts on the client, so it hydrates without mismatch warnings. You do not need "
 						},
 						{
 							"type": "text",
@@ -290,11 +277,11 @@
 						},
 						{
 							"type": "text",
-							"text": " or a browser-only guard. Import the stylesheet once in your root "
+							"text": " or a browser-only guard. It works with any bundler; where the bundler supports "
 						},
 						{
 							"type": "text",
-							"text": "+layout.svelte",
+							"text": "new URL(…, import.meta.url)",
 							"marks": [
 								{
 									"type": "code"
@@ -303,7 +290,7 @@
 						},
 						{
 							"type": "text",
-							"text": "."
+							"text": " assets, as Vite does, the viewer ships byte-for-byte as built."
 						}
 					],
 					"attrs": {
@@ -344,7 +331,7 @@
 				},
 				{
 					"type": "text",
-					"text": " is a rune class, so its members are already reactive: read them in your markup or in a "
+					"text": "'s members are reactive in Svelte: read them in your markup or in a "
 				},
 				{
 					"type": "text",
@@ -357,35 +344,24 @@
 				},
 				{
 					"type": "text",
-					"text": " and Svelte tracks the dependency for you. There are two ways to get the instance."
-				}
-			],
-			"attrs": {
-				"id": "b53d8f4c-744d-4839-bad3-451178f75dd0"
-			}
-		},
-		{
-			"type": "paragraph",
-			"content": [
+					"text": " and Svelte tracks exactly the members you read. Get the instance with "
+				},
 				{
 					"type": "text",
 					"text": "bind:viewerState",
 					"marks": [
 						{
 							"type": "code"
-						},
-						{
-							"type": "bold"
 						}
 					]
 				},
 				{
 					"type": "text",
-					"text": ", when the state belongs to this component:"
+					"text": ":"
 				}
 			],
 			"attrs": {
-				"id": "d56260e4-9899-4ee8-a5e1-9551921dfe1b"
+				"id": "b53d8f4c-744d-4839-bad3-451178f75dd0"
 			}
 		},
 		{
@@ -397,54 +373,13 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "<script lang=\"ts\">\n    import { TriiiceratopsViewer, type ViewerState } from 'triiiceratops/svelte';\n    import 'triiiceratops/style.css';\n\n    let viewerState = $state<ViewerState | undefined>();\n\n    // Reactive: recomputes when the viewer navigates.\n    const canvasId = $derived(viewerState?.canvasId ?? 'No canvas yet');\n</script>\n\n<p>{canvasId}</p>\n<button onclick={() => viewerState?.nextCanvas()}>Next canvas</button>\n\n<div style=\"height: 600px;\">\n    <TriiiceratopsViewer\n        bind:viewerState\n        manifestId=\"https://example.org/manifest.json\"\n    />\n</div>"
+					"text": "<script lang=\"ts\">\n    import { TriiiceratopsViewer, type ViewerState } from 'triiiceratops/svelte';\n\n    let viewerState = $state<ViewerState | undefined>();\n\n    // Reactive: recomputes when the viewer navigates.\n    const canvasId = $derived(viewerState?.canvasId ?? 'No canvas yet');\n</script>\n\n<p>{canvasId}</p>\n<button onclick={() => viewerState?.nextCanvas()}>Next canvas</button>\n\n<div style=\"height: 600px;\">\n    <TriiiceratopsViewer\n        bind:viewerState\n        manifestId=\"https://example.org/manifest.json\"\n    />\n</div>"
 				}
 			]
 		},
 		{
 			"type": "paragraph",
 			"content": [
-				{
-					"type": "text",
-					"text": "getContext(VIEWER_STATE_KEY)",
-					"marks": [
-						{
-							"type": "code"
-						},
-						{
-							"type": "bold"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ", inside any descendant, with no prop threading:"
-				}
-			],
-			"attrs": {
-				"id": "b1718cad-27b7-486b-95c5-f592545443dd"
-			}
-		},
-		{
-			"type": "codeBlock",
-			"attrs": {
-				"language": "html",
-				"id": "6753bc7c-39d4-4083-a68d-6ee52ba247a8"
-			},
-			"content": [
-				{
-					"type": "text",
-					"text": "<script lang=\"ts\">\n    import { getContext } from 'svelte';\n    import { VIEWER_STATE_KEY, type ViewerState } from 'triiiceratops/svelte';\n\n    const state = getContext<ViewerState>(VIEWER_STATE_KEY);\n</script>\n\n<span>{state.currentCanvasIndex + 1} / {state.sequenceCount}</span>"
-				}
-			]
-		},
-		{
-			"type": "paragraph",
-			"content": [
-				{
-					"type": "text",
-					"text": "The component sets that context, so this is the same instance "
-				},
 				{
 					"type": "text",
 					"text": "bind:viewerState",
@@ -456,7 +391,7 @@
 				},
 				{
 					"type": "text",
-					"text": " exposes, and the one the plugin SDK and every other host read. "
+					"text": " exposes the same instance the plugin SDK and every other host read. "
 				},
 				{
 					"type": "text",
@@ -1843,7 +1778,7 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "<script lang=\"ts\">\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n    import 'triiiceratops/style.css';\n</script>\n\n<TriiiceratopsViewer\n    manifestId=\"https://example.org/manifest.json\"\n    onpluginerror={(error) => console.warn(error.pluginName, error.phase)}\n    onviewererror={(error) => console.error(error.code, error.message)}\n/>"
+					"text": "<script lang=\"ts\">\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n</script>\n\n<TriiiceratopsViewer\n    manifestId=\"https://example.org/manifest.json\"\n    onpluginerror={(error) => console.warn(error.pluginName, error.phase)}\n    onviewererror={(error) => console.error(error.code, error.message)}\n/>"
 				}
 			]
 		},
@@ -1961,36 +1896,11 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "The Svelte example",
-					"marks": [
-						{
-							"type": "link",
-							"attrs": {
-								"href": "/examples/svelte/"
-							}
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " is a Vite + Svelte 5 application that imports "
+					"text": "The Svelte example is a Vite + Svelte 5 application that imports "
 				},
 				{
 					"type": "text",
 					"text": "triiiceratops/svelte",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " and "
-				},
-				{
-					"type": "text",
-					"text": "triiiceratops/style.css",
 					"marks": [
 						{
 							"type": "code"
@@ -2232,7 +2142,7 @@
 								},
 								{
 									"type": "text",
-									"text": ": Svelte hosts use the light-DOM recipe, whose component styles are nonce-addressable."
+									"text": ": Svelte hosts use the same policy as the element; the viewer's shadow-root styles carry the advertised nonce."
 								}
 							],
 							"attrs": {
@@ -2281,7 +2191,20 @@
 				},
 				{
 					"type": "text",
-					"text": " (the native component under Vite) and "
+					"text": " (the component under Vite), "
+				},
+				{
+					"type": "text",
+					"text": "csp-svelte",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " (under a strict Content Security Policy) and "
 				},
 				{
 					"type": "text",
@@ -2305,6 +2228,6 @@
 	"meta": {
 		"title": "Svelte",
 		"shortTitle": "Svelte",
-		"intro": "Use Triiiceratops in Svelte 5 as a native component \\u2014 no custom element and no wrapper layer, source-distributed and driven by runes."
+		"intro": "Use Triiiceratops in Svelte 5 through a thin component around the viewer element, with fully reactive viewer state."
 	}
 }

@@ -10,10 +10,9 @@ import {
 } from 'vitest';
 
 import TriiiceratopsViewer from './TriiiceratopsViewer.svelte';
-import type { ViewerState } from '../state/viewer.svelte';
+import type { ViewerState } from '../state/viewer';
 import {
     defineRealViewerElement,
-    installInertAnimations,
     settle,
     VIEWER_TAG,
 } from '../test/utils/realViewerElement';
@@ -36,7 +35,6 @@ describe('TriiiceratopsViewer thin Svelte 5 wrapper', () => {
     let target: HTMLElement;
 
     beforeAll(() => {
-        installInertAnimations();
         defineRealViewerElement();
     });
 
@@ -93,5 +91,77 @@ describe('TriiiceratopsViewer thin Svelte 5 wrapper', () => {
         stop();
         await unmount(app);
         expect(props.viewerState).toBeUndefined();
+    });
+
+    it('preloads the manifest only while a first-loaded element is pending', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => ({ ok: true, json: async () => MANIFEST_JSON })),
+        );
+        const preload = () =>
+            document.head.querySelector(
+                `link[rel="preload"][href="${MANIFEST_ID}"]`,
+            );
+        const props = $state<{ manifestId: string; viewerState?: ViewerState }>(
+            { manifestId: MANIFEST_ID, viewerState: undefined },
+        );
+
+        vi.spyOn(customElements, 'get').mockReturnValueOnce(undefined);
+        const first = mount(TriiiceratopsViewer, { target, props });
+        flushSync();
+        expect(preload()?.getAttribute('as')).toBe('fetch');
+        expect(preload()?.getAttribute('crossorigin')).toBe('anonymous');
+        await settle();
+        expect(props.viewerState).toBeDefined();
+        expect(preload()).toBeNull();
+        await unmount(first);
+
+        const again = mount(TriiiceratopsViewer, {
+            target,
+            props: { manifestId: MANIFEST_ID },
+        });
+        flushSync();
+        expect(preload()).toBeNull();
+        await unmount(again);
+        vi.unstubAllGlobals();
+    });
+
+    it('binds the instance the element exposes, with fine-grained reactivity on every member', async () => {
+        const props = $state<{
+            manifestJson: any;
+            viewerState?: ViewerState;
+        }>({ manifestJson: MANIFEST_JSON, viewerState: undefined });
+
+        const canvasReads: Array<string | null> = [];
+        const pendingReads: Array<string | null> = [];
+        const stop = $effect.root(() => {
+            $effect(() => {
+                if (props.viewerState)
+                    canvasReads.push(props.viewerState.canvasId);
+            });
+            $effect(() => {
+                if (props.viewerState)
+                    pendingReads.push(props.viewerState.pendingSearchQuery);
+            });
+        });
+
+        const app = mount(TriiiceratopsViewer, { target, props });
+        await settle();
+        const el = target.querySelector(VIEWER_TAG) as HTMLElement & {
+            viewerState?: ViewerState;
+        };
+        expect(props.viewerState).toBe(el.viewerState);
+        const canvasRuns = canvasReads.length;
+
+        // A passive member never notifies subscribe(), yet its signal is tracked.
+        props.viewerState!.pendingSearchQuery = 'later';
+        await settle();
+        flushSync();
+
+        expect(pendingReads.at(-1)).toBe('later');
+        expect(canvasReads.length).toBe(canvasRuns);
+
+        stop();
+        await unmount(app);
     });
 });

@@ -1,17 +1,13 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
-import { svelte } from '@sveltejs/vite-plugin-svelte';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 /*
- * Dependency policy for this entry: EVERYTHING is bundled — notably Svelte and
- * its transitive deps (`esm-env`, `clsx`) and `#client/*` internal imports — so
- * the chunk is self-contained and runs in a project that installed only the
- * tarball + vitest, with no Svelte tooling or runtime required. There is no
- * heavy browser-only runtime dependency left to externalize: core has no runtime
- * dependencies at all, and the renderer is first-party.
+ * Dependency policy for this entry: EVERYTHING is bundled, so the chunk is
+ * self-contained and runs in a project that installed only the tarball +
+ * vitest. Core has no runtime dependencies, and the renderer is first-party.
  *
  * The one exception is module IDENTITY, below, which is a different question.
  */
@@ -43,8 +39,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  * Both specifiers are relative and `dist/testing/index.js` sits at the same
  * depth as the copies `svelte-package` emits, so rollup can preserve them
  * verbatim and they resolve inside `dist/`. Both modules are dependency-free
- * plain JS (no Svelte, no runes), so keeping them external costs the entry
- * nothing it was built to avoid.
+ * plain JS, so keeping them external costs the entry nothing.
  */
 const SHARED_MODULE_IDENTITY = [
     {
@@ -65,23 +60,20 @@ const SHARED_SPECIFIERS: readonly string[] = SHARED_MODULE_IDENTITY.map(
 /**
  * Build the compiled headless `triiiceratops/testing` entry.
  *
- * `svelte-package` (in `build:lib`) copies `src/lib/testing/index.ts` to
- * `dist/testing/index.js` UNCOMPILED — importing the runes module
- * `state/viewer.svelte.js`, which a consumer without a Svelte compiler cannot
- * run. This build runs AFTER `svelte-package` and OVERWRITES that `.js` with a
- * Svelte-compiled, self-contained chunk while leaving `svelte-package`'s
- * `dist/testing/index.d.ts` (the correct types) in place.
+ * Runs AFTER `svelte-package` (in `build:lib`) and OVERWRITES its copy of
+ * `dist/testing/index.js` with a self-contained chunk, leaving
+ * `svelte-package`'s `dist/testing/index.d.ts` (the correct types) in place.
+ * That copy keeps the source's extensionless relative imports, which Node's
+ * ESM loader cannot resolve, and vitest loads an installed package through it.
  *
- * Dependency policy: see the note at the top of this file. Svelte is bundled so
- * the entry runs in a plain vitest project that installed ONLY the tarball; the
- * only externals are the shared-identity modules. This is what the packed
- * `vitest-kit` fixture verifies.
+ * Dependency policy: see the note at the top of this file. The only externals
+ * are the shared-identity modules. This is what the packed `vitest-kit` fixture
+ * verifies.
  */
 export default defineConfig({
     // Never copy demo dev-server static assets into the published dist.
     publicDir: false,
     plugins: [
-        svelte({ compilerOptions: { customElement: false } }),
         {
             // Emit the shared-identity import with the specifier the PUBLISHED
             // layout needs. Rollup's own relativization of a relative external
@@ -116,8 +108,7 @@ export default defineConfig({
             // The shared-identity specifiers above are already the exact
             // strings the artifact must contain; leave them alone.
             makeAbsoluteExternalsRelative: false,
-            // Externalize ONLY the shared-identity modules; bundle Svelte and
-            // its transitive closure so no Svelte tooling/runtime is required.
+            // Externalize ONLY the shared-identity modules.
             external: (id) => SHARED_SPECIFIERS.includes(id),
             output: {
                 // Single self-contained file: any lazy import in the headless

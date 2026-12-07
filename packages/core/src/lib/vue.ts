@@ -43,7 +43,7 @@ export {
 
 export type { SelectorCadence } from './state/selectors/index.js';
 
-export type { ViewerStateSnapshot } from './state/viewer.svelte.js';
+export type { ViewerStateSnapshot } from './state/viewer.js';
 export type {
     SearchHit,
     SearchProvider,

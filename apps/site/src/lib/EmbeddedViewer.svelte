@@ -64,7 +64,6 @@
 
     async function start() {
         const module = await import('triiiceratops/svelte');
-        await import('triiiceratops/style.css');
         Viewer = module.TriiiceratopsViewer;
     }
 

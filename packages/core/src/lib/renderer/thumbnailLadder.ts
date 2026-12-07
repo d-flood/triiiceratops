@@ -69,20 +69,20 @@ import {
     complianceLevel,
     isLevel0Profile,
     profileVersion,
-} from './sizeLadder';
+} from './sizeLadder.js';
 import {
     buildPyramid,
     chooseLevel,
     exceedsDecodedPixelCap,
     tileRequest,
     type TilePyramid,
-} from './tilePyramid';
+} from './tilePyramid.js';
 import {
     iiifSizeParameter,
     iiifWholeImageRequest,
-} from '../utils/iiifImageRequest';
-import { isPositiveFinite } from '../utils/numbers';
-import type { ImageServiceFacts, SourceDescriptor } from './types';
+} from '../utils/iiifImageRequest.js';
+import { isPositiveFinite } from '../utils/numbers.js';
+import type { ImageServiceFacts, SourceDescriptor } from './types.js';
 
 /**
  * The quantization ladder, in **device** pixels of requested width.

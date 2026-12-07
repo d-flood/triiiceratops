@@ -2,12 +2,12 @@ import {
     extractIiifTargetId,
     getIiifCanvasId,
     normalizeIiifTargets,
-} from './iiifTargets';
-import { getAnnotationId, getReferenceId } from './iiifIds';
-import { resolveLanguageValue } from './languageMap';
-import { isHttpUrl } from './sanitizeHtml';
-import { asArray, getChoiceAlternatives, isChoiceBody } from './iiifParsing';
-import { logger } from '../logging/logger';
+} from './iiifTargets.js';
+import { getAnnotationId, getReferenceId } from './iiifIds.js';
+import { resolveLanguageValue } from './languageMap.js';
+import { isHttpUrl } from './sanitizeHtml.js';
+import { asArray, getChoiceAlternatives, isChoiceBody } from './iiifParsing.js';
+import { logger } from '../logging/logger.js';
 
 /**
  * One rendered annotation body.

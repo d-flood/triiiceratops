@@ -1,5 +1,5 @@
-import type { ThemeConfig } from './types';
-import { CSS_VAR_MAP } from './cssVarMap';
+import type { ThemeConfig } from './types.js';
+import { CSS_VAR_MAP } from './cssVarMap.js';
 
 export function getThemeCssVariables(): string[] {
     return Object.values(CSS_VAR_MAP)

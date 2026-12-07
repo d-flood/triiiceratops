@@ -4,29 +4,29 @@
  * budgets, it returns a scene plan for `paintScene` to draw.
  */
 
-import { layoutCanvasGeometry, median } from '../components/canvasLayout';
-import { isPositiveFinite } from '../utils/numbers';
+import { layoutCanvasGeometry, median } from '../components/canvasLayout.js';
+import { isPositiveFinite } from '../utils/numbers.js';
 import {
     DURATION_ONLY_CANVAS_ASPECT,
     DURATION_ONLY_CANVAS_WIDTH,
     UNSIZED_CANVAS_PLACEHOLDER,
-} from './rendererDefaults';
-import { viewportBox } from './viewportMath';
+} from './rendererDefaults.js';
+import { viewportBox } from './viewportMath.js';
 import {
     boxContains,
     distanceToBox,
     intersects,
     nearestRect,
     worldBounds,
-} from './layoutQueries';
-import { buildSizeLadder, isLevel0Profile } from './sizeLadder';
+} from './layoutQueries.js';
+import { buildSizeLadder, isLevel0Profile } from './sizeLadder.js';
 import {
     quantizeRung,
     resolveThumbnail,
     THUMBNAIL_BASE_RUNG,
     THUMBNAIL_RUNGS,
     type ThumbnailSource,
-} from './thumbnailLadder';
+} from './thumbnailLadder.js';
 import {
     buildPyramid,
     chooseLevel,
@@ -37,7 +37,7 @@ import {
     tilesIntersecting,
     type Box,
     type TilePyramid,
-} from './tilePyramid';
+} from './tilePyramid.js';
 import type {
     ImageServiceFacts,
     LayoutRect,
@@ -55,7 +55,7 @@ import type {
     PlannedWorld,
     TileRequest,
     Viewport,
-} from './types';
+} from './types.js';
 
 /**
  * Whether a canvas can be planned at all: it can be named.

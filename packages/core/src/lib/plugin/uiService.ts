@@ -5,8 +5,8 @@
  * owning dimensions, `currentColor`, focusability, and accessibility.
  */
 
-import { pluginIcon } from '../dom';
-import type { IconDescriptor, PluginUiService } from '../types/plugin';
+import { pluginIcon } from '../dom.js';
+import type { IconDescriptor, PluginUiService } from '../types/plugin.js';
 
 /** Create a per-activation UI service. */
 export function createPluginUiService(): PluginUiService {

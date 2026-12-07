@@ -11,14 +11,14 @@ import { KEY_PAN_SPEED } from '../src/lib/renderer/rendererDefaults';
 /*
  * Explicit keyboard-operability journeys. These assert behaviors
  * axe cannot: tab reachability, panel/flyout/dialog open-operate-close by
- * keyboard, Escape closing with focus return to the invoker, listbox arrow
- * operation, and aria-activedescendant. Serial (single worker) so the shared
+ * keyboard, Escape closing with focus return to the invoker, and arrow-key
+ * navigation. Serial (single worker) so the shared
  * dev server isn't overwhelmed; CI runs workers=1 regardless.
  */
 
 test.describe.configure({ mode: 'serial' });
 
-// Desktop viewer only (the Select journey uses the desktop settings sidebar).
+// Desktop viewer only: these journeys drive the desktop toolbar and panels.
 test.beforeEach(({ isMobile }) => {
     test.skip(!!isMobile, 'a11y suite targets the desktop viewer (chromium)');
 });

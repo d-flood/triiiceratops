@@ -13,8 +13,8 @@ export default {
         const html = await res.text();
         expect(
             html,
-            'SSR HTML must contain the server-rendered viewer root',
-        ).toContain('id="triiiceratops-viewer"');
+            'SSR HTML must contain the server-rendered viewer element',
+        ).toContain('<triiiceratops-viewer');
 
         await page.goto(`${baseURL}/`, { waitUntil: 'load' });
         await expect(

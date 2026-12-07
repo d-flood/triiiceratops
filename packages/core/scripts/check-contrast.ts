@@ -147,7 +147,7 @@ export const PAIRINGS: Pairing[] = [
      * The connector line from an annotation's panel row to its shape crosses the
      * same unknown pixels and answers it the same way: the ink in
      * `--tri-color-primary-text` over a wider casing in `--tri-viewer-bg`
-     * (`AnnotationOverlay.svelte`). It is a non-text indicator too, so 3:1 is its
+     * (`views/AnnotationOverlay.ts`). It is a non-text indicator too, so 3:1 is its
      * threshold as well.
      */
     { fg: '--tri-color-primary-text', bg: '--tri-viewer-bg', min: AA_NON_TEXT },

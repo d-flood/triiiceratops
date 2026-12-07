@@ -22,7 +22,7 @@ import { createViewerPropApplier } from './applier.js';
 import { viewerElementAttributes } from './props.js';
 import type { TriiiceratopsViewerElement } from './types.js';
 
-const { defineRealViewerElement, installInertAnimations, settle, VIEWER_TAG } =
+const { defineRealViewerElement, settle, VIEWER_TAG } =
     await import('../test/utils/realViewerElement.js');
 
 type Element = TriiiceratopsViewerElement & Record<string, unknown>;
@@ -31,7 +31,6 @@ const mounted: HTMLElement[] = [];
 
 /** jsdom lacks the handful of browser APIs the viewer reads while mounting. */
 function installJsdomShims(): void {
-    installInertAnimations();
     window.matchMedia = ((query: string) => ({
         matches: false,
         media: query,
@@ -60,7 +59,7 @@ beforeAll(() => {
 });
 
 // Every mounted element must be disconnected before the file ends. A viewer
-// left in the document keeps its Svelte effects alive, and their teardown then
+// left in the document keeps its effects alive, and their teardown then
 // runs against a jsdom window vitest has already torn down — surfacing as an
 // unhandled `dom.removeEventListener is not a function` that arrives after the
 // tests pass and fails the run. Removing lets `disconnectedCallback` destroy
@@ -130,7 +129,7 @@ describe('a real upgrade of an element the applier already wrote to', () => {
         await settle();
 
         for (const prop of ['manifestJson', 'plugins', 'searchProvider']) {
-            // Svelte's porting loop moved the value into the component's props
+            // The element's porting loop moved the value into its props record
             // and deleted the own property shadowing its accessor.
             expect(
                 Object.getOwnPropertyDescriptor(element, prop),

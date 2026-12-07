@@ -23,12 +23,22 @@ function pluginBundledCss(): Plugin {
 
 /** Serve-only aliases to workspace source; dev never exercises package exports. */
 function workspaceSource(): Plugin {
+    const elementSource = fileURLToPath(
+        new URL('../../packages/core/src/lib/element.ts', import.meta.url),
+    );
     return {
         name: 'triiiceratops:workspace-source',
         apply: 'serve',
         config: () => ({
             resolve: { alias: workspaceSourceAliases(REPO_ROOT) },
         }),
+        // The wrappers lazy-load the built element bundle, which source has no copy of.
+        resolveId(source, importer) {
+            return source === '../triiiceratops-element.js' &&
+                importer?.includes('/packages/core/src/lib/framework/')
+                ? elementSource
+                : null;
+        },
     };
 }
 

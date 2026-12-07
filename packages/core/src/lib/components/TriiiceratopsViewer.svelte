@@ -1,24 +1,60 @@
-<script lang="ts">
+<script module lang="ts">
     import { createSubscriber } from 'svelte/reactivity';
+    import { VIEWER_ELEMENT_TAG } from '../framework/registration.js';
+    import { VIEWER_READ_HOOK } from '../types/viewerElement.js';
+
+    type WatchSource = (source: object, onChange: () => void) => () => void;
+    type ReadHookInstaller = (hook: (source: object) => void) => WatchSource;
+
+    const subscribers = new WeakMap<object, () => void>();
+    let bridged = false;
+
+    /** Makes every signal-backed viewer-state read in Svelte markup or a `$derived` reactive. */
+    function bridgeReactivity(): void {
+        if (bridged) return;
+        const owner = customElements.get(VIEWER_ELEMENT_TAG) as
+            | Partial<Record<symbol, ReadHookInstaller>>
+            | undefined;
+        const install = owner?.[VIEWER_READ_HOOK];
+        if (!install) return;
+        bridged = true;
+        const watch: WatchSource = install((source) => {
+            let subscribe = subscribers.get(source);
+            if (!subscribe) {
+                subscribe = createSubscriber((update) => watch(source, update));
+                subscribers.set(source, subscribe);
+            }
+            subscribe();
+        });
+    }
+</script>
+
+<script lang="ts">
+    import { untrack } from 'svelte';
     import {
-        createViewerBinding,
-        createViewerHandleSlot,
         createViewerPropApplier,
-        VIEWER_ELEMENT_TAG,
-        viewerElementAttributes,
-        type TriiiceratopsViewerElement,
         type ViewerPropApplier,
-    } from '../framework/index.js';
-    import type { BuiltInTheme, ThemeConfig } from '../theme/types';
-    import type { SearchProvider, ViewerConfig } from '../types/config';
+    } from '../framework/applier.js';
+    import { viewerElementAttributes } from '../framework/props.js';
+    import { ensureViewerElementRegistered } from '../framework/registration.js';
+    import { logger } from '../logging/logger.js';
+    import type { BuiltInTheme, ThemeConfig } from '../theme/types.js';
+    import type { SearchProvider, ViewerConfig } from '../types/config.js';
     import {
         PLUGIN_ERROR_EVENT,
         type PluginError,
         type SdkPlugin,
-    } from '../types/plugin';
-    import { VIEWER_ERROR_EVENT, type ViewerError } from '../types/viewerError';
-    import type { ViewerState } from '../state/viewer.svelte';
-    import type { CanvasRegion } from '../utils/contentState';
+    } from '../types/plugin.js';
+    import {
+        VIEWER_STATE_AVAILABLE_EVENT,
+        type TriiiceratopsViewerElement,
+    } from '../types/viewerElement.js';
+    import {
+        VIEWER_ERROR_EVENT,
+        type ViewerError,
+    } from '../types/viewerError.js';
+    import type { ViewerState } from '../state/viewer.js';
+    import type { CanvasRegion } from '../utils/contentState.js';
 
     interface Props {
         manifestId?: string;
@@ -65,21 +101,21 @@
         style,
     }: Props = $props();
 
-    let host: TriiiceratopsViewerElement | undefined = $state();
+    let host: HTMLElement | undefined = $state();
 
-    function wrapReactiveState(raw: ViewerState): ViewerState {
-        const subscribe = createSubscriber((update) => raw.subscribe(update));
-        return new Proxy(raw, {
-            get(target, prop) {
-                subscribe();
-                const value = Reflect.get(target, prop, target);
-                return typeof value === 'function' ? value.bind(target) : value;
-            },
-            set(target, prop, value) {
-                return Reflect.set(target, prop, value, target);
-            },
-        });
-    }
+    // Starts the manifest request while the element bundle is still downloading, instead of after it.
+    const elementPending =
+        typeof customElements === 'undefined' ||
+        !customElements.get(VIEWER_ELEMENT_TAG);
+    const preloadManifest = $derived(
+        elementPending &&
+            !viewerState &&
+            !!manifestId &&
+            !manifestJson &&
+            !contentState &&
+            !readContentStateFromUrl &&
+            !config?.requests?.headers,
+    );
 
     const attributes = $derived(
         viewerElementAttributes({
@@ -100,45 +136,63 @@
             : 'display:block;width:100%;height:100%',
     );
 
-    let applierEntry: {
-        el: TriiiceratopsViewerElement;
-        applier: ViewerPropApplier;
-    } | null = null;
-
     $effect.pre(() => {
-        const el = host;
+        const el = host as TriiiceratopsViewerElement | undefined;
         if (!el) return;
-        const slot = createViewerHandleSlot();
-        const controller = createViewerBinding({ handle: slot });
-        const syncState = () => {
-            const h = slot.get();
-            viewerState = h
-                ? wrapReactiveState(h.state as ViewerState)
-                : undefined;
+        const adopt = (state: ViewerState) => {
+            bridgeReactivity();
+            viewerState = state;
         };
-        const unsubscribe = slot.subscribe(syncState);
-        controller.attach(el);
-        syncState();
+        const onAvailable = (event: Event) => {
+            const state = (event as CustomEvent<ViewerState>).detail;
+            if (state) adopt(state);
+        };
+        el.addEventListener(VIEWER_STATE_AVAILABLE_EVENT, onAvailable);
+        ensureViewerElementRegistered().catch((error: unknown) =>
+            logger.error('registration failed', error),
+        );
+        const existing = untrack(() => el.viewerState);
+        if (existing) adopt(existing);
         return () => {
-            unsubscribe();
-            controller.destroy();
+            el.removeEventListener(VIEWER_STATE_AVAILABLE_EVENT, onAvailable);
             viewerState = undefined;
         };
     });
 
+    let appliedAttributes: Record<string, string> = {};
     $effect.pre(() => {
         const el = host;
+        const next = attributes;
         if (!el) return;
-        if (!applierEntry || applierEntry.el !== el) {
-            applierEntry = { el, applier: createViewerPropApplier(el) };
-        }
-        applierEntry.applier.apply({
+        for (const name in appliedAttributes)
+            if (!(name in next)) el.removeAttribute(name);
+        for (const name in next)
+            if (appliedAttributes[name] !== next[name])
+                el.setAttribute(name, next[name]);
+        appliedAttributes = next;
+    });
+
+    let applierEntry: {
+        el: HTMLElement;
+        applier: ViewerPropApplier;
+    } | null = null;
+
+    $effect.pre(() => {
+        const el = host as TriiiceratopsViewerElement | undefined;
+        if (!el) return;
+        const props = {
             manifestJson,
             themeConfig,
             config,
             initialCanvasRegion: initialCanvasRegion ?? undefined,
             plugins: Array.isArray(plugins) ? plugins : undefined,
             searchProvider,
+        };
+        untrack(() => {
+            if (!applierEntry || applierEntry.el !== el) {
+                applierEntry = { el, applier: createViewerPropApplier(el) };
+            }
+            applierEntry.applier.apply(props);
         });
     });
 
@@ -164,10 +218,18 @@
     });
 </script>
 
-<svelte:element
-    this={VIEWER_ELEMENT_TAG}
-    bind:this={host}
-    class={className}
-    style={hostStyle}
-    {...attributes}
-></svelte:element>
+<svelte:head>
+    {#if preloadManifest}
+        <link
+            rel="preload"
+            as="fetch"
+            href={manifestId}
+            crossorigin={config?.requests?.withCredentials
+                ? 'use-credentials'
+                : 'anonymous'}
+        />
+    {/if}
+</svelte:head>
+
+<triiiceratops-viewer bind:this={host} class={className} style={hostStyle}
+></triiiceratops-viewer>

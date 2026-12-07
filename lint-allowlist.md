@@ -29,7 +29,7 @@ Rules:
 
 ## Active suppressions
 
-### 1. `a11y_interactive_supports_focus`, `a11y_click_events_have_key_events` — `packages/core/src/lib/components/ui/Select.svelte`
+### 1. `a11y_interactive_supports_focus`, `a11y_click_events_have_key_events` — `packages/ui/src/Select.svelte`
 
 - **Codes:** `a11y_interactive_supports_focus`,
   `a11y_click_events_have_key_events` (Svelte compiler)
@@ -42,8 +42,8 @@ Rules:
   interaction, and the option's `onclick` is the pointer affordance only. Adding
   per-option `tabindex`/keyboard handlers would break the roving
   active-descendant model. False positive for this pattern.
-- **Behavior test:** `packages/core/tests/a11y-keyboard.spec.ts` — "core Select
-  (listbox) operates with keyboard and exposes aria-activedescendant".
+- **Behavior test:** `packages/ui/src/Select.test.ts` — "drives its listbox from
+  the combobox through aria-activedescendant".
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-07-18 · **Review by:** 2027-01-18
 
@@ -108,7 +108,7 @@ Rules:
   `defineComponent` inlines the runtime
   prop declaration (including `manifestJson`'s `PropType`) into the emitted
   component type. The other eight lines added with it are NOT this boundary
-  and are recorded separately in entry 6.
+  and are recorded separately in entry 5.
   **2026-08-07:** the boundary's ORIGINAL
   justification — "`manifesto.js` is untyped" — is retired with the dependency.
   The entry is **not** retired with it: the same `any`s remain, for a different
@@ -223,7 +223,7 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
   or abandoning `defineComponent`, which the authoring constraint
   (plain `.ts`, `h()` + `defineComponent`, no `.vue` files) rules out. They are
   a single documented boundary at the Vue seam, exactly parallel to the
-  raw-IIIF-JSON boundary in entry 4. **Update protocol:** same as entry 4 —
+  raw-IIIF-JSON boundary in entry 3. **Update protocol:** same as entry 3 —
   regenerate the txt via `node scripts/check-public-api.mjs --write-allowlist`
   AND update this entry in the same commit.
 - **Behavior test / gate:** `scripts/check-public-api.mjs` (run via
@@ -234,94 +234,12 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-07-31 · **Review by:** 2027-01-31
 
-### 6. `a11y_no_noninteractive_tabindex`, `a11y_no_noninteractive_element_interactions` — `packages/core/src/lib/components/CanvasHost.svelte`
-
-- **Codes:** `a11y_no_noninteractive_tabindex`,
-  `a11y_no_noninteractive_element_interactions` (Svelte compiler)
-- **Mechanism:** two rule-named `<!-- svelte-ignore ... -->` comments on the
-  Canvas2D renderer's root element — the focusable image surface. Both are
-  **element-scoped**: a `svelte-ignore` comment suppresses only the rules it
-  names, and only on the single element that immediately follows it. Nothing
-  else in this component, and no other component, loses either check — which is
-  the strongest argument for taking the suppression this narrowly rather than
-  disabling the rules in `eslint.config.js` or the Svelte compiler options.
-- **Rationale:** the image surface is a focusable pan/zoom widget
-  (`tabindex="0"`, `role="application"`, `aria-label`, a visible `:focus-visible`
-  ring, and `keydown`/`keyup` handlers). Svelte's heuristic classifies every ARIA
-  role outside the widget set as non-interactive, and `application` — whose
-  entire purpose is to declare that this element handles its own keys, so
-  assistive technology passes arrows through rather than using them to browse —
-  is one of them. No role both describes a pan/zoom surface honestly and
-  satisfies the heuristic (`region`, `group`, and `img` are non-interactive too),
-  and the affordances the two rules exist to demand are all present. The focus
-  target is the wrapper rather than the `<canvas>` because a canvas is
-  interactive content in its own right, so a widget role on it is a
-  contradiction — the same canvas-paints / DOM-carries-the-targets split the
-  renderer draws for overlays.
-- **Constraint this creates:** `role="application"` suppresses browse mode for
-  the element's whole **subtree**, not just the element. Every non-canvas
-  descendant must therefore either carry `role="document"` (restoring browse
-  mode for its own subtree) or be hoisted out and rendered as a sibling;
-  otherwise its text becomes unreadable to NVDA and JAWS users. The
-  per-canvas placeholder layer is the first such descendant and satisfies the
-  constraint the first way: it is a `role="document"` wrapper inside
-  `.renderer-root` holding one labelled placeholder per canvas that has no
-  pixels to show — one that failed, or one core cannot render at all. The
-  annotation shape overlay resolved it the OTHER way, and is the reason both
-  ways are named here: every editable annotation is a focusable `<button>` with an
-  accessible name, so nesting the layer under `role="application"` would have hidden
-  those names from NVDA and JAWS. It is therefore mounted as a **sibling** of
-  `.renderer-root` inside `.viewer-area` (`components/AnnotationShapeOverlay.svelte`,
-  mounted by `TriiiceratopsViewer`), positioned from the same surface-local
-  coordinates, and placed after the renderer in DOM order so Tab reaches the
-  picture before the things marked on it. Its pointer listeners are on the shared
-  stage and narrowed back to the renderer's own root, which is the one cost of
-  being hoisted out. The
-  role itself stays: it is the only one those screen readers pass arrow keys
-  through, which is what makes the surface operable at all. Noted in the markup
-  comment above the element.
-- **Behavior test:** `packages/core/tests/a11y-keyboard.spec.ts` — the
-  "Canvas2D renderer — keyboard" journeys: tab reachability, accessible name,
-  the two-tone focus ring asserted by width and by both resolved token colours,
-  held-arrow panning at a steady rate, Shift+arrow panning further (with Shift
-  pressed second and released first), momentum carrying onward on release, a
-  hold ending on blur and under the key-swallowing Meta modifier, `+`/`-` zoom
-  (including that a held `+` does not compound per OS key repeat), `0`/`Home`
-  fit, and bindings not firing when the surface is unfocused. Reduced-motion
-  stepping — one step per deliberate press, none per repeat — is in
-  `packages/core/tests/a11y-reduced-motion.spec.ts`. Plus
-  `packages/core/tests/a11y-axe.spec.ts` scanning the viewer with the new tab
-  stop present.
-- **Owner:** David Flood <david_flood@fas.harvard.edu>
-- **Recorded:** 2026-08-07 · **Review by:** 2027-02-07
-
-### 7. `svelte/prefer-svelte-reactivity` — plain `Set`/`Map`/`Date` deliberately kept out of reactivity
+### 6. `svelte/prefer-svelte-reactivity` — plain `Set`/`Map`/`Date` deliberately kept out of reactivity
 
 - **Code:** `svelte/prefer-svelte-reactivity` (eslint, `eslint-plugin-svelte`)
 - **Mechanism:** rule-named `eslint-disable-next-line` comments, one per
   declaration, each carrying its own one-line reason at the site. Every current
   site:
-    - `packages/core/src/lib/components/CanvasHost.svelte` — `reportedThumbnailFailures`,
-      `reportedPaintLayerFailures` (say-it-once diagnostic sets, written from the
-      frame loop and read by nothing else), `frameListeners` (the `frame`-cadence
-      listener set), `byteBudgetQueries` (a `MediaQueryList` cache), and two
-      function-local temporaries (`choices`, `painting`) built and discarded
-      inside one call.
-    - `packages/core/src/lib/state/viewer.svelte.ts` — `frameListeners`, the same
-      listener set on the state side.
-    - `packages/core/src/lib/state/i18n.svelte.ts` — `attempted`, the per-viewer
-      chrome-catalog loader gate (written before a load starts so nothing asks
-      twice; no render depends on it).
-    - `packages/core/src/lib/state/manifests.svelte.ts` — `inFlightAnnotationLists`
-      (the in-flight annotation-list guard, which nothing renders from) and two
-      function-local scratch lookups: `canvasById` in `getStructureSequences` and
-      `ids` in `getCanvasAnnotationListRefs`, each built and consumed inside one
-      synchronous call.
-    - `packages/core/src/lib/components/TriiiceratopsViewer.svelte` — a
-      function-local `Set` of live plugin instances, used for one diff.
-    - `packages/core/src/lib/components/AnnotationOverlay.svelte` — `found`,
-      the connector lines' row-and-shape element cache, read from the
-      `requestAnimationFrame` update and rendered from by nothing.
     - `packages/plugin-annotation-editor/src/mount.svelte.ts` — the one-time
       context `Map` handed to Svelte's `mount()`.
     - `packages/plugin-annotation-editor/src/AnnotationStore.svelte.ts` — two
@@ -332,63 +250,18 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
       and discarded inside one manifest diff.
 - **Rationale:** the rule assumes a collection or `Date` in a `.svelte`/`.svelte.ts`
   module is state something renders from, and prescribes the reactive equivalent.
-  None of these are. Two kinds appear here, and both are **worse** as reactive
-  values: (1) function-local temporaries and one-shot values, where reactivity is
-  unobservable overhead; (2) collections written from the renderer's frame loop or
-  from a diagnostic path, where a `SvelteSet` would wake the batched state watcher
-  every plugin subscribes through — sixty times a second, from inside the loop the
-  `frame` cadence exists to keep OFF that watcher. For the paint-hook and frame
-  cadence in particular the non-reactive collection is a documented design
-  decision: the ONE reactive signal is a revision counter
-  (`ViewerState.paintLayerRevision`), precisely so the list itself can be read per
-  frame for free.
-- **Behavior test:** `packages/core/src/lib/renderer/paintLayers.test.ts` (the
-  registry's `onChange`-is-the-signal contract) and
-  `packages/core/src/lib/state/viewer.viewport.test.ts` (frame listeners attach
-  to the port lazily, fire, and detach when the last one leaves) cover the collections whose non-reactivity is
-  load-bearing; `packages/core/tests/canvas-renderer-paint-hook.spec.ts` covers
-  the diagnostic set's effect (a throwing layer is reported once and never stops a
-  frame), and `packages/core/tests/annotation-overlay-performance.spec.ts`
-  covers the connector cache (a pan runs no document-wide queries). The function-local temporaries have no observable behaviour to pin: they
-  do not outlive the call. `ManifestsState`'s two scratch lookups are pinned
-  through the query seam instead:
-  `packages/core/src/lib/state/manifests.test.ts` (structure-sequence order,
-  duplicate canvas ids, and re-derivation after the source JSON is replaced) and
-  `packages/core/src/lib/state/manifests.annotationLists.test.ts` (duplicate and
-  v2/v3 annotation-list refs).
+  None of these are: each is a function-local temporary, a one-shot value, or a
+  ledger nothing renders from, and reactivity on any of them is unobservable
+  overhead.
+- **Behavior test:** `packages/plugin-av/src/activation.test.ts` — "activation
+  and the canvas claim" covers the stage ledger: it re-scans when the manifest
+  changes, drops the stage of a canvas that leaves between scans, and releases
+  every claim when the activation is torn down. The function-local temporaries
+  and one-shot values have no observable behaviour to pin.
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-08-08 · **Review by:** 2027-02-08
 
-### 8. `svelte/no-dom-manipulating` — `packages/core/src/lib/components/SanitizedHtml.svelte`
-
-- **Code:** `svelte/no-dom-manipulating` (eslint, `eslint-plugin-svelte`)
-- **Mechanism:** one rule-named `eslint-disable-next-line` on the single
-  `host?.replaceChildren(fragment)` call inside the component's `$effect`.
-- **Rationale:** the rule's hazard is a divergence between the real DOM and the
-  DOM Svelte believes it owns. There is nothing to diverge from here: the
-  template is `<svelte:element this={tag} bind:this={host} class={className}>`
-  with **no children at all**, so every child of that element is written by this
-  one call and by nothing else. The manipulation is the point of the component.
-  IIIF rich text is untrusted publisher markup; `renderIiifRichText` parses it
-  inertly and returns a `DocumentFragment` of freshly constructed nodes from
-  IIIF's allowlist, and inserting _nodes_ rather than assigning a string is what
-  keeps untrusted markup away from every HTML sink — including under a
-  `require-trusted-types-for 'script'` policy. The alternative the rule steers
-  toward, `{@html}`, is precisely the sink this change exists to remove.
-  `replaceChildren` is also the reset: a changed `html` prop clears the previous
-  render in the same call, so no stale node survives.
-- **Behavior test:**
-  `packages/core/src/lib/utils/sanitizeHtml.test.ts` pins the fragment the
-  component inserts (allowlist in, everything else out);
-  `packages/core/src/lib/components/AnnotationPanel.bodies.svelte.test.ts`
-  pins the rendered DOM through a real `ViewerState`; and
-  `packages/core/tests/rich-text-xss.spec.ts` drives a hostile manifest through
-  the built custom element in a real browser and asserts nothing executed while
-  the legitimate content still rendered.
-- **Owner:** David Flood <david_flood@fas.harvard.edu>
-- **Recorded:** 2026-08-08 · **Review by:** 2027-02-08
-
-### 9. bare `console.warn` — `packages/plugin-image-export/src/Panel.svelte` (cross-origin refusal)
+### 7. bare `console.warn` — `packages/plugin-image-export/src/Panel.svelte` (cross-origin refusal)
 
 - **Code:** bare `console.*` in `packages/plugin-*/src/**`, banned by the plugin
   distribution-cleanup guard (`distribution-cleanup.guard.test.ts`).
@@ -417,7 +290,7 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-08-11 · **Review by:** 2027-02-11
 
-### 10. bare `console.warn` — `packages/plugin-av/src/degradation.ts` and `packages/plugin-av/src/sequencer/segments.ts` (manifest degradation warnings)
+### 8. bare `console.warn` — `packages/plugin-av/src/degradation.ts` and `packages/plugin-av/src/sequencer/segments.ts` (manifest degradation warnings)
 
 - **Code:** bare `console.*` in `packages/plugin-*/src/**`, banned by the plugin
   distribution-cleanup guard (`distribution-cleanup.guard.test.ts`).
@@ -471,37 +344,31 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-08-13 · **Review by:** 2027-02-13
 
-### 11. `svelte/no-svelte-internal` — `packages/core/src/lib/browser-runtime.ts` (the shared Svelte runtime)
+### 9. `svelte/no-svelte-internal` — `packages/core/src/lib/shared-svelte-runtime.test.ts` (the shared Svelte runtime's parity test)
 
 - **Code:** `svelte/no-svelte-internal` (eslint, `eslint-plugin-svelte`)
 - **Mechanism:** one rule-named `eslint-disable-next-line` on the single
   `import … from 'svelte/internal/client'` statement in the repo.
-- **Rationale:** that import list IS the shared Svelte runtime core publishes on
-  `window.Triiiceratops` (`SharedSvelteRuntime`), and the rule's concern —
-  depending on private, unversioned API — is the exact thing the design is built
-  around rather than an oversight. The published bundle-size comparison measures
-  the element IIFE against viewers that already support audio and video, and a
-  Svelte plugin bundling its own runtime spends about half the remaining headroom
-  on bytes no reader can see (13.24 KB gzip against 1.51 KB shared, measured on a
-  representative transport). The exposure is confined: ONE import statement in
-  ONE file, a hand-curated list of the helpers core already uses (never
-  `export *`, which measured +8,837 gzip on core), consumed only by first-party
-  plugins released from this repo at this Svelte version and gated by their
-  `coreRange` at activation. The `/docs/plugin-authoring/` page continues to tell
-  third-party authors to bundle their own runtime, which is the audience the rule
-  is right about. When Svelte 6 moves or removes these helpers, this one file is
-  what has to change, and the plugin build fails loudly rather than silently.
-- **Behavior test:** `packages/core/tests/av-video.spec.ts` — "av video — the
-  shared Svelte runtime" loads the built element IIFE and the built
-  `@triiiceratops/plugin-av` IIFE on one page and drives `$state`, `$derived`,
-  `{#if}`, `{#each}` and `bind:value` through the shared helpers, so a helper
-  missing from the list is a failing test rather than a blank panel;
-  `packages/plugin-av/scripts/check-shared-runtime.mjs` fails the plugin build if
-  its IIFE ever acquires a bundled runtime instead of reading these.
+- **Rationale:** core publishes a hand-curated shared Svelte runtime on
+  `window.Triiiceratops` (`SharedSvelteRuntime`) so first-party plugins released
+  from this repo need not bundle their own (13.24 KB gzip against 1.51 KB shared,
+  measured on a representative transport). Core does not depend on Svelte, so
+  `shared-svelte-runtime.ts` reimplements the curated helpers. The parity test is the one place that imports Svelte's real
+  helpers, as the reference the reimplementation is compared against: it compiles
+  a component with the installed Svelte, runs it on both, and requires identical
+  DOM, `bind:this` calls and teardown. Third-party authors are still told to
+  bundle their own runtime (`/docs/plugin-authoring/`). When Svelte 6 moves or
+  removes these helpers, this test and the plugin build fail loudly.
+- **Behavior test:** `packages/core/src/lib/shared-svelte-runtime.test.ts` —
+  asserts the fixture exercises exactly the curated helper set and that it
+  mounts, binds and unmounts identically on both runtimes;
+  `packages/core/tests/av-video.spec.ts` loads the built element and AV IIFEs on
+  one page; `packages/plugin-av/scripts/check-shared-runtime.mjs` fails the
+  plugin build if its IIFE needs a helper outside the curated set.
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
-- **Recorded:** 2026-08-13 · **Review by:** 2027-02-13
+- **Recorded:** 2026-12-06 · **Review by:** 2027-06-06
 
-### 12. bare `console.error` — `packages/plugin-av/src/sharedRuntimeGate.ts` (the version-skew gate)
+### 10. bare `console.error` — `packages/plugin-av/src/sharedRuntimeGate.ts` (the version-skew gate)
 
 - **Code:** bare `console.*` in `packages/plugin-*/src/**`, banned by the plugin
   distribution-cleanup guard (`distribution-cleanup.guard.test.ts`).
@@ -516,7 +383,7 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
   refuse anything. Without this gate the two real failure modes are a bare
   `ReferenceError: Triiiceratops is not defined` (core absent, or loaded after
   this script) and a bare `TypeError: s.from_html is not a function` (core too
-  old, or on a Svelte whose internals moved), both thrown ahead of registration,
+  old, or core's shim lacks a helper this build needs), both thrown ahead of registration,
   leaving the host's `plugins.get(...)` returning `undefined` with nothing to
   explain it. There is no channel to route this to: `pluginerror` and
   `viewererror` are reached through the very namespace that is missing.
@@ -529,7 +396,7 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-08-13 · **Review by:** 2027-02-13
 
-### 13. `svelte/no-at-html-tags` — `apps/site/src/lib/Search.svelte` (the Pagefind excerpt)
+### 11. `svelte/no-at-html-tags` — `apps/site/src/lib/Search.svelte` (the Pagefind excerpt)
 
 - **Code:** `svelte/no-at-html-tags` (eslint, `eslint-plugin-svelte`)
 - **Mechanism:** one rule-named `eslint-disable-next-line` on the single
@@ -552,7 +419,7 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-08-28 · **Review by:** 2027-02-28
 
-### 14. `a11y_no_static_element_interactions` — `packages/plugin-annotation-editor/src/DrawingLayer.svelte`
+### 12. `a11y_no_static_element_interactions` — `packages/plugin-annotation-editor/src/DrawingLayer.svelte`
 
 - **Code:** `a11y_no_static_element_interactions` (Svelte compiler)
 - **File / target:** two `<div>`s in the drawing layer's markup — the

@@ -101,14 +101,15 @@ _Avoid_: plugin (the whole annotation-editor plugin), hooks object
 ## Viewer state domain
 
 **Framework wrapper**:
-A React or Vue component that hosts the Triiiceratops custom element and translates its
-lifecycle, properties, and viewer state into the framework's idioms. It never owns a
-second viewer.
+A React, Vue or Svelte component that hosts the Triiiceratops custom element and
+translates its lifecycle, properties, and viewer state into the framework's idioms.
+It never owns a second viewer.
 _Avoid_: framework-native viewer, adapter (reserved for annotation persistence)
 
 **Viewer state**:
 The per-viewer live state object (`ViewerState`) — the sole state contract for plugins
-and framework wrappers. There is no second framework-specific state surface.
+and framework wrappers. There is no second framework-specific state surface. Every member
+its published type exposes is public API under semver; nothing on it is hidden from plugins.
 _Avoid_: viewer store, global state
 
 **Manifest cache**:
@@ -132,7 +133,7 @@ arbiter for what must be command state.
 
 **State inventory**:
 The checked-in, reviewed table classifying every mutable viewer-state member as command
-state, observable state, or internal.
+state, observable state, passive state, or query-only state.
 
 **Notification**:
 The batched, payload-free wake-up a viewer-state subscriber receives after any
@@ -149,6 +150,11 @@ Which notification wakes a selector: `state` (the default batched notification) 
 `frame` (the source's own per-frame notification). Frame cadence is how continuous
 values are read reactively without flooding notifying state.
 _Avoid_: unbatched notification, polling (frame cadence is event-driven, not a loop)
+
+**Passive state**:
+Viewer state core keeps for its own coordination (registries, load and navigation
+bookkeeping): readable, but never notifying and with no supported mutator.
+_Avoid_: internal state (nothing on viewer state is hidden from plugins)
 
 **Query-only state**:
 High-frequency values, such as continuous viewport position, readable on demand but
@@ -284,7 +290,7 @@ successfully and still fail activation.
 _Avoid_: enabling, mounting (mounting is the UI step inside a successful activation)
 
 **Test viewer context**:
-The SDK test kit's plugin-test harness: a real compiled viewer state with recording
+The SDK test kit's plugin-test harness: a real viewer state with recording
 doubles for the style, UI, and locale services, and no renderer. The harness is fake;
 the state never is.
 _Avoid_: fake viewer context, mock viewer state (the state is real by design)

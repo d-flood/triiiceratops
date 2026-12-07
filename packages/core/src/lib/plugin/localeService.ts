@@ -13,8 +13,8 @@
  * supplies a recording double of this service instead.
  */
 
-import type { LocaleCatalog, PluginLocaleService } from '../types/plugin';
-import { interpolate, resolveMessage } from '../utils/localeCatalog';
+import type { LocaleCatalog, PluginLocaleService } from '../types/plugin.js';
+import { interpolate, resolveMessage } from '../utils/localeCatalog.js';
 
 /**
  * The owning viewer's active-locale observable, as the style/locale services see

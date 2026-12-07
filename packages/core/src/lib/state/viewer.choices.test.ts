@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { ViewerState } from './viewer.svelte';
+import { ViewerState } from './viewer';
 
 const CANVAS = 'https://example.org/canvas/1';
 

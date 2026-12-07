@@ -8,15 +8,18 @@ import {
     svg,
     uiBadge,
     uiButton,
-} from '../dom';
-import { computed, effect, getCtx, untrack } from '../reactive';
-import { getMessages } from '../state/i18n.svelte';
-import { useReducedMotion } from '../state/reducedMotion';
-import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.svelte';
-import { extractBody } from '../utils/annotationAdapter';
-import { collectCanvasAnnotations } from '../utils/canvasAnnotations';
-import { getAnnotationId } from '../utils/iiifIds';
-import { isSafeUrl } from '../utils/sanitizeHtml';
+} from '../dom.js';
+import { computed, effect, getCtx, untrack } from '../reactive.js';
+import { getMessages } from '../state/i18n.js';
+import { useReducedMotion } from '../state/reducedMotion.js';
+import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.js';
+import {
+    extractBody,
+    type AnnotationBody,
+} from '../utils/annotationAdapter.js';
+import { collectCanvasAnnotations } from '../utils/canvasAnnotations.js';
+import { getAnnotationId } from '../utils/iiifIds.js';
+import { isSafeUrl } from '../utils/sanitizeHtml.js';
 
 const LINK_PATH =
     'M136.37,187.53a12,12,0,0,1,0,17l-5.94,5.94a60,60,0,0,1-84.88-84.88l24.12-24.12A60,60,0,0,1,152.06,99,12,12,0,1,1,135,116a36,36,0,0,0-50.93,1.57L60,141.66a36,36,0,0,0,50.93,50.93l5.94-5.94A12,12,0,0,1,136.37,187.53Zm81.51-149.41a60,60,0,0,0-84.88,0l-5.94,5.94a12,12,0,0,0,17,17l5.94-5.94a36,36,0,0,1,50.93,50.93l-24.11,24.12A36,36,0,0,1,121,140a12,12,0,1,0-17.08,17,60,60,0,0,0,82.39,2.46l24.12-24.12A60,60,0,0,0,217.88,38.12Z';
@@ -50,21 +53,37 @@ export function AnnotationPanel(): Node {
     const m = getMessages();
     const rm = useReducedMotion();
 
-    const rendered = computed(() =>
-        collectCanvasAnnotations({
+    type Row = { id: string; b: AnnotationBody[]; s: boolean; l: string };
+    let prevRows = new Map<string, Row>();
+    const rendered = computed(() => {
+        const next = new Map<string, Row>();
+        const rows = collectCanvasAnnotations({
             manifestId: vs.manifestId,
             canvasIds: vs.annotatableCanvasIds,
             getAnnotations: (mid, cid) => vs.getAnnotations(mid, cid),
             searchAnnotations: vs.showSearchPanel ? vs.searchAnnotations : [],
         })
             .flatMap((e) => e.annotations)
-            .map((a: any) => ({
-                id: getAnnotationId(a),
-                b: extractBody(a, vs.activeLocale),
-                s: !!a.isSearchHit,
-                l: a.label || '',
-            })),
-    );
+            .map((a: any): Row => {
+                const row = {
+                    id: getAnnotationId(a),
+                    b: extractBody(a, vs.activeLocale),
+                    s: !!a.isSearchHit,
+                    l: a.label || '',
+                };
+                const old = prevRows.get(row.id);
+                // Reusing the old object stops the keyed list rebuilding the row's DOM.
+                const keep =
+                    old &&
+                    old.s === row.s &&
+                    old.l === row.l &&
+                    JSON.stringify(old.b) === JSON.stringify(row.b);
+                if (row.id) next.set(row.id, keep ? old : row);
+                return keep ? old : row;
+            });
+        prevRows = next;
+        return rows;
+    });
     const toggleable = computed(() => rendered.get().filter((a) => !a.s));
     const allVis = computed(() => {
         const ls = toggleable.get();
@@ -138,7 +157,7 @@ export function AnnotationPanel(): Node {
                         () =>
                             list(
                                 () => rendered.get(),
-                                (a) => a.id,
+                                (a, i) => a.id || `#${i}`,
                                 (ga, gi) => {
                                     const vis = () => {
                                         const a = ga();

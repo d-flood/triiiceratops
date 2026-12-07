@@ -10,7 +10,7 @@
  * Test-only: `src/lib/test/**` is removed from `dist` by `pruneDist`.
  */
 
-import { tick } from 'svelte';
+import { tick } from './tick';
 
 export interface SurfaceBox {
     x?: number;

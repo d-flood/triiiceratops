@@ -18,9 +18,9 @@ import type { TriiiceratopsViewerElement } from './types.js';
  * is a documented no-op and `define` does not walk the document. The platform's
  * upgrade step is therefore reproduced explicitly below, by transplanting the
  * exact own-property state the applier left on the unregistered element onto a
- * registered instance. Everything after that point — Svelte's porting loop, its
- * deletion of the shadowing own property, and delivery to the component — is
- * the real element's own code, unmodified.
+ * registered instance. Everything after that point — the element's porting
+ * loop, its deletion of the shadowing own property, and delivery to the inner
+ * viewer — is the real element's own code, unmodified.
  *
  * `applier.upgrade.test.ts` drives the same path with nothing simulated, in
  * jsdom, which does implement the upgrade algorithm. Both are kept: this file
@@ -31,7 +31,6 @@ import type { TriiiceratopsViewerElement } from './types.js';
 
 const {
     defineRealViewerElement,
-    installInertAnimations,
     isRealViewerElementDefined,
     settle,
     VIEWER_TAG,
@@ -42,7 +41,6 @@ type Element = TriiiceratopsViewerElement & Record<string, unknown>;
 const mounted: HTMLElement[] = [];
 
 beforeAll(() => {
-    installInertAnimations();
     vi.stubGlobal(
         'fetch',
         vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) })),
@@ -125,8 +123,8 @@ describe('applying property-tier inputs before registration', () => {
 
         applier.apply({});
 
-        // Svelte's porting loop skips keys whose value is `undefined`, so an
-        // `undefined` left here would never be ported AND never removed: the
+        // The element's porting loop skips keys whose value is `undefined`, so
+        // an `undefined` left here would never be ported AND never removed: the
         // own property would shadow the prototype accessor for the rest of the
         // element's life and silently swallow every later assignment.
         expect(
@@ -151,7 +149,7 @@ describe('applying property-tier inputs before registration', () => {
 
         // Reproduce the platform's upgrade: a browser adopts the registered
         // prototype and keeps the own data properties the host assigned, which
-        // then shadow Svelte's accessors. happy-dom cannot do this, so the
+        // then shadow the prototype accessors. happy-dom cannot do this, so the
         // resulting state is transplanted onto a registered instance verbatim.
         const upgraded = createElement();
         for (const prop of ['manifestJson', 'plugins', 'searchProvider']) {
@@ -167,8 +165,8 @@ describe('applying property-tier inputs before registration', () => {
         await settle();
 
         // From here on it is entirely the real element's own behavior: the
-        // porting loop moved each value into the component's props and deleted
-        // the shadowing own property.
+        // porting loop moved each value into the element's props record and
+        // deleted the shadowing own property.
         for (const prop of ['manifestJson', 'plugins', 'searchProvider']) {
             expect(
                 Object.getOwnPropertyDescriptor(upgraded, prop),

@@ -1,4 +1,4 @@
-import { installTrustedTypesPolicy } from '../utils/trustedTypes';
+import { installTrustedTypesPolicy } from '../utils/trustedTypes.js';
 
 installTrustedTypesPolicy();
 
@@ -12,20 +12,24 @@ import {
     show,
     svg,
     uiSpinner,
-} from '../dom';
+} from '../dom.js';
 import {
+    afterFlush,
     captureContext,
     computed,
     effect,
     effectRoot,
     onCleanup,
+    onPause,
+    pausable,
     runWithContext,
     setCtx,
     signal,
     syncEffect,
     untrack,
     withContext,
-} from '../reactive';
+    type Pausable,
+} from '../reactive.js';
 import {
     createHostCatalogs,
     getMessages,
@@ -33,19 +37,21 @@ import {
     type MessageKey,
     provideActiveLocale,
     resolveChromeName,
-} from '../state/i18n.svelte';
+} from '../state/i18n.js';
 import {
+    provideBooted,
     provideReducedMotion,
+    useBooted,
     watchReducedMotion,
-} from '../state/reducedMotion';
-import { FOCUS_MEMORY_KEY, createFocusMemory } from '../utils/focusMemory';
-import { VIEWER_STATE_KEY, ViewerState } from '../state/viewer.svelte';
-import { startManifestRequest } from '../state/earlyManifestRequest';
+} from '../state/reducedMotion.js';
+import { FOCUS_MEMORY_KEY, createFocusMemory } from '../utils/focusMemory.js';
+import { VIEWER_STATE_KEY, ViewerState } from '../state/viewer.js';
+import { startManifestRequest } from '../state/earlyManifestRequest.js';
 import {
     applyTheme,
     suppressTransitionsForOneFrame,
-} from '../theme/themeManager';
-import type { BuiltInTheme, ThemeConfig } from '../theme/types';
+} from '../theme/themeManager.js';
+import type { BuiltInTheme, ThemeConfig } from '../theme/types.js';
 import {
     CONTROLS_MODES,
     DEFAULT_CONTROLS,
@@ -64,7 +70,7 @@ import {
     type SearchProvider,
     type ToolbarSide,
     type ViewerConfig,
-} from '../types/config';
+} from '../types/config.js';
 import {
     PLUGIN_ERROR_EVENT,
     isSdkPlugin,
@@ -73,56 +79,56 @@ import {
     type PluginErrorReport,
     type PluginLocaleService,
     type SdkPlugin,
-} from '../types/plugin';
-import { VIEWER_ERROR_EVENT, type ViewerError } from '../types/viewerError';
-import { configureLogging, logger } from '../logging/logger';
+} from '../types/plugin.js';
+import { VIEWER_ERROR_EVENT, type ViewerError } from '../types/viewerError.js';
+import { configureLogging, logger } from '../logging/logger.js';
 import {
     CORE_VERSION,
     capabilities as coreCapabilities,
     pluginApiVersion,
-} from '../plugin/api';
-import { createPluginStyleService } from '../plugin/styleService';
-import { createPluginLocaleService } from '../plugin/localeService';
-import { createPluginUiService } from '../plugin/uiService';
-import { createPluginSurface } from '../plugin/surface';
+} from '../plugin/api.js';
+import { createPluginStyleService } from '../plugin/styleService.js';
+import { createPluginLocaleService } from '../plugin/localeService.js';
+import { createPluginUiService } from '../plugin/uiService.js';
+import { createPluginSurface } from '../plugin/surface.js';
 import {
     applyChoices,
     parseContentState,
     type CanvasRegion,
     type ContentStateTarget,
-} from '../utils/contentState';
+} from '../utils/contentState.js';
 import {
     readContentStateFromLocation,
     resolveContentState,
-} from '../utils/contentStateIngestion';
-import { startContentStateWriter } from '../utils/contentStateWriter';
-import { sdkPluginChromeId } from '../utils/pluginId';
-import { getThumbnailSrc } from '../utils/getThumbnailSrc';
-import { isUnsupportedCanvasFor } from '../utils/paintingBodies';
+} from '../utils/contentStateIngestion.js';
+import { startContentStateWriter } from '../utils/contentStateWriter.js';
+import { sdkPluginChromeId } from '../utils/pluginId.js';
+import { getThumbnailSrc } from '../utils/getThumbnailSrc.js';
+import { isUnsupportedCanvasFor } from '../utils/paintingBodies.js';
 import {
     canvasPaintsImage,
     getVisibleViewerCanvases,
-} from '../utils/resolveCanvasImage';
+} from '../utils/resolveCanvasImage.js';
 import {
     findCanvasIndexById,
     getResourceId,
     sameCanvasId,
-} from '../utils/iiifIds';
-import { copyJson, sameJson } from '../utils/sameJson';
-import { getCanvasId } from '../components/viewerControls';
-import { AnnotationOverlay } from './AnnotationOverlay';
-import { AnnotationShapeOverlay } from './AnnotationShapeOverlay';
-import { CanvasHost } from './CanvasHost';
-import { AnnotationPanel } from './AnnotationPanel';
-import { CollectionPanel } from './CollectionPanel';
-import { MetadataPanel } from './MetadataPanel';
-import { PanelStack, type PanelStackItem } from './PanelStack';
-import { SearchPanel } from './SearchPanel';
-import { StructuresPanel } from './StructuresPanel';
-import { ThumbnailGallery } from './ThumbnailGallery';
-import { Toolbar } from './Toolbar';
-import { ViewerControls } from './ViewerControls';
-import type { IconName } from '../generated/icons';
+} from '../utils/iiifIds.js';
+import { copyJson, sameJson } from '../utils/sameJson.js';
+import { getCanvasId } from '../components/viewerControls.js';
+import { AnnotationOverlay } from './AnnotationOverlay.js';
+import { AnnotationShapeOverlay } from './AnnotationShapeOverlay.js';
+import { CanvasHost } from './CanvasHost.js';
+import { AnnotationPanel } from './AnnotationPanel.js';
+import { CollectionPanel } from './CollectionPanel.js';
+import { MetadataPanel } from './MetadataPanel.js';
+import { PanelStack, type PanelStackItem } from './PanelStack.js';
+import { SearchPanel } from './SearchPanel.js';
+import { StructuresPanel } from './StructuresPanel.js';
+import { ThumbnailGallery } from './ThumbnailGallery.js';
+import { Toolbar } from './Toolbar.js';
+import { ViewerControls } from './ViewerControls.js';
+import type { IconName } from '../generated/icons.js';
 
 export interface ViewerProps {
     readonly manifestId?: string;
@@ -168,8 +174,10 @@ function animShow(
     const frag = document.createDocumentFragment();
     frag.appendChild(anchor);
     const ctx = captureContext();
+    const booted = useBooted();
     let el: HTMLElement | null = null;
     let dispose: (() => void) | null = null;
+    let group: Pausable<HTMLElement> | null = null;
     let mounted = false;
     let present = false;
     let init = true;
@@ -186,6 +194,7 @@ function animShow(
         anim = null;
         dispose?.();
         dispose = null;
+        group = null;
         el?.remove();
         el = null;
         setPresent(false);
@@ -203,33 +212,54 @@ function animShow(
         return a;
     };
 
+    // An interrupted transition turns back from where it is instead of snapping.
+    const turn = (entering: boolean, done?: () => void) => {
+        if (!anim) return play(animate(el!, entering), done);
+        anim.reverse();
+        return play(anim, done);
+    };
+
+    const leave = () => {
+        kill();
+        onRail?.(false);
+    };
+
+    // An enclosing block leaving takes this one with it, frozen.
+    onPause((paused) => {
+        if (!el || !mounted) return;
+        el.inert = paused;
+        if (paused) group?.pause();
+        else group?.resume();
+        turn(!paused)?.effect?.updateTiming({
+            fill: paused ? 'forwards' : 'none',
+        });
+    });
+
     syncEffect(() => {
         const want = when();
-        if (want !== mounted || anim) {
+        if (want !== mounted) {
+            mounted = want;
             if (want) {
-                anim?.cancel();
-                anim = null;
                 onRail?.(false);
-                mounted = true;
-                if (!el) {
+                if (el) {
+                    el.inert = false;
+                    group?.resume();
+                    turn(true);
+                } else {
                     let node!: HTMLElement;
                     dispose = effectRoot(() => {
-                        node = runWithContext(ctx, render);
+                        group = pausable(() => runWithContext(ctx, render));
+                        node = group.value;
                     });
                     el = node;
                     anchor.parentNode?.insertBefore(node, anchor);
                     setPresent(true);
-                    if (!init) play(animate(node, true));
-                } else setPresent(true);
-            } else if (mounted && el) {
-                mounted = false;
-                if (
-                    play(animate(el, false), () => {
-                        kill();
-                        onRail?.(false);
-                    })
-                )
-                    onRail?.(true);
+                    if (!init || booted()) play(animate(node, true));
+                }
+            } else if (el) {
+                el.inert = true;
+                group?.pause();
+                if (turn(false, leave)) onRail?.(true);
                 else kill();
             }
         }
@@ -252,6 +282,9 @@ export function Viewer(
                 return reduced.get();
             },
         });
+        let booted = false;
+        provideBooted(() => booted);
+        afterFlush(() => (booted = true));
 
         const playFrames = (
             node: HTMLElement,
@@ -363,18 +396,14 @@ export function Viewer(
         }
         vs.setErrorReporter(emitViewerError);
 
-        let applied: [HTMLElement, unknown, unknown] | undefined;
+        let themedEl: HTMLElement | undefined;
         effect(() => {
             const el = rootSig.get();
             if (!el) return;
-            const { theme, themeConfig } = props;
-            if (
-                applied?.[0] === el &&
-                (applied[1] !== theme || applied[2] !== themeConfig)
-            )
-                suppressTransitionsForOneFrame(el);
-            applied = [el, theme, themeConfig];
-            applyTheme(el, theme, themeConfig);
+            // Only the theme props are tracked here, so a re-run on the same root is a theme change.
+            if (el === themedEl) suppressTransitionsForOneFrame(el);
+            themedEl = el;
+            applyTheme(el, props.theme, props.themeConfig);
             vs.setViewerElement(el);
             focusMem.attach(el);
         });
@@ -419,11 +448,11 @@ export function Viewer(
             ) {
                 restoredMid = '';
             }
+            if (urlView) return true;
+            if (!restoredMid) return false;
+            // Read only here so the region effect does not re-run on every manifest change.
             const mid = props.manifestId;
-            return (
-                !!urlView ||
-                (!!restoredMid && (!mid || sameCanvasId(restoredMid, mid)))
-            );
+            return !mid || sameCanvasId(restoredMid, mid);
         }
 
         function hostCid(): string | undefined {
@@ -503,7 +532,6 @@ export function Viewer(
         effect(() => {
             const mid = props.manifestId;
             const mjson = props.manifestJson;
-            const req = props.config?.requests;
             if (mid && mjson) {
                 const reqCid = untrack(() => startCid(mid));
                 lastMid = mid;
@@ -523,7 +551,10 @@ export function Viewer(
                     return;
                 const reqCid = untrack(() => startCid(mid));
                 void vs
-                    .setManifest(mid, { requestConfig: req, canvasId: reqCid })
+                    .setManifest(mid, {
+                        requestConfig: props.config?.requests,
+                        canvasId: reqCid,
+                    })
                     .then(afterLoad);
             }
         });
@@ -801,10 +832,13 @@ export function Viewer(
             );
         const reqNavEdge = (): NavEdge =>
             pick(vs.config.nav?.edge, NAV_EDGES, DEFAULT_NAV_EDGE);
-        const navConflict = () =>
-            reqNavEdge() === 'top' &&
-            controls() === 'split' &&
-            tbAnchor() === 'top';
+        const navConflictC = computed(
+            () =>
+                reqNavEdge() === 'top' &&
+                controls() === 'split' &&
+                tbAnchor() === 'top',
+        );
+        const navConflict = () => navConflictC.get();
         const navEdge = (): NavEdge =>
             navConflict() ? 'bottom' : reqNavEdge();
 
@@ -934,7 +968,11 @@ export function Viewer(
                     iconDescriptor: p.iconDescriptor,
                     render: () =>
                         p.mount
-                            ? pluginMountHost(() => p.mount!)
+                            ? pluginMountHost(
+                                  () =>
+                                      vs.pluginPanels.find((x) => x.id === p.id)
+                                          ?.mount ?? p.mount!,
+                              )
                             : document.createComment(''),
                     fills: p.fills,
                     dialog: true,

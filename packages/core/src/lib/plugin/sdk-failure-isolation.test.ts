@@ -7,7 +7,7 @@
 // phase and attribution. Retry re-activates a now-succeeding plugin and the
 // failed instance's subscriptions are dead.
 
-import { tick } from 'svelte';
+import { tick } from '../test/utils/tick';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -18,14 +18,14 @@ import {
     type PluginErrorReport,
 } from '@triiiceratops/plugin-sdk';
 
-import { ViewerState } from '../state/viewer.svelte';
+import { ViewerState } from '../state/viewer';
 import { CORE_VERSION, pluginApiVersion, capabilities } from './api';
 import { createPluginLocaleService } from './localeService';
 import { createPluginStyleService } from './styleService';
 import { createPluginSurface } from './surface';
 import { createPluginUiService } from './uiService';
 
-vi.mock('../state/manifests.svelte', () => ({
+vi.mock('../state/manifests', () => ({
     manifestsState: {
         fetchManifest: vi.fn(),
         fetchResource: vi.fn(),

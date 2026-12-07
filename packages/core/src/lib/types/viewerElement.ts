@@ -12,8 +12,8 @@
  * consumed from plain TypeScript.
  */
 
-import type { ViewerState } from '../state/viewer.svelte';
-import type { SearchProvider } from './config';
+import type { ViewerState } from '../state/viewer.js';
+import type { SearchProvider } from './config.js';
 
 /**
  * Fired by `<triiiceratops-viewer>` once for each mounted `ViewerState`
@@ -35,6 +35,9 @@ import type { SearchProvider } from './config';
  * is caught exactly one of the two ways.
  */
 export const VIEWER_STATE_AVAILABLE_EVENT = 'viewerstateavailable';
+
+/** Static key on the element class that installs a host framework's read hook on its engine. */
+export const VIEWER_READ_HOOK = Symbol.for('triiiceratops.readHook');
 
 /**
  * The supported bridge surface of the `<triiiceratops-viewer>` element.

@@ -15,10 +15,7 @@
  *
  * Neither React, Vue, nor a DOM is required to import this module.
  *
- * `ViewerState` is authored as a Svelte runes module (`viewer.svelte.ts`), so a
- * React/Vue/Lit plugin author with no Svelte compiler cannot import it from the
- * source distribution. This entry is therefore VITE-BUILT with Svelte compiled
- * away and Svelte's runtime bundled in, so the published chunk imports and
+ * This entry is VITE-BUILT into one self-contained chunk, so it imports and
  * operates from a plain vitest project that has installed only the tarball
  * (see `vite.config.testing.ts`).
  *
@@ -62,7 +59,7 @@ import type {
     ViewerHandle,
 } from '../framework/types.js';
 import { createSelectorRuntime } from '../state/selectors/index.js';
-import { ViewerState } from '../state/viewer.svelte.js';
+import { ViewerState } from '../state/viewer.js';
 import type { ViewerConfig } from '../types/config.js';
 import { createPluginLocaleService } from '../plugin/localeService.js';
 import type { ActiveLocaleSource } from '../plugin/localeService.js';
@@ -73,12 +70,11 @@ import {
     type RendererStubOptions,
 } from './rendererStub.js';
 
-export { ViewerState } from '../state/viewer.svelte.js';
-export type { ViewerStateSnapshot } from '../state/viewer.svelte.js';
+export { ViewerState } from '../state/viewer.js';
+export type { ViewerStateSnapshot } from '../state/viewer.js';
 
 // Core's declared plugin-compatibility surface, re-exported so the test kit can
-// build a `PluginHost` without importing core's Svelte-authored main entry
-// (which would need a Svelte compiler the kit deliberately does not require).
+// build a `PluginHost` without importing core's main entry.
 export { CORE_VERSION, pluginApiVersion, capabilities } from '../plugin/api.js';
 
 // The real per-viewer active-locale resolution algorithm (English fallback,
@@ -200,7 +196,7 @@ export function createHeadlessLocaleService(
  * (the flush timing rule above). `await flush()` after any command (or
  * unsupported direct assignment) before asserting that a subscriber reacted.
  *
- * Wraps Svelte's synchronous `flushSync` and yields a microtask so a
+ * Wraps the engine's synchronous `flushSync` and yields a microtask so a
  * `queueMicrotask`-scheduled follow-up also settles. Tolerates being called
  * while a flush is already in progress.
  */

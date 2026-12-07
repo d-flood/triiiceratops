@@ -22,8 +22,8 @@
  * {@link SharedCoreUtils}.
  */
 
-import type { SdkPlugin } from './types/plugin';
-import type { BROWSER_CONTENT_STATE } from './utils/contentState';
+import type { SdkPlugin } from './types/plugin.js';
+import type { BROWSER_CONTENT_STATE } from './utils/contentState.js';
 
 /** The custom-element tag both Web Component entries register. */
 export const VIEWER_ELEMENT_TAG = 'triiiceratops-viewer';
@@ -54,8 +54,9 @@ export interface PluginFactoryRegistry {
 }
 
 /**
- * Core's **shared Svelte runtime**: the compiler helpers a first-party plugin
- * IIFE reads off this namespace instead of bundling a second copy of Svelte.
+ * Core's **shared Svelte runtime**: an in-house reimplementation
+ * (`shared-svelte-runtime.ts`) of the Svelte client helpers a first-party plugin
+ * IIFE calls, read off this namespace instead of bundling Svelte.
  *
  * ## Why it exists
  *
@@ -63,33 +64,31 @@ export interface PluginFactoryRegistry {
  * against viewers that already do audio and video, and the headroom is small. A
  * Svelte plugin that ships its own runtime spends roughly half of it on bytes no
  * reader can see: a representative transport component measured 13.24 KB gzip
- * bundled against 1.51 KB sharing core's. Core pays essentially nothing to share,
- * because it already uses every helper listed here — exposing them retains
- * nothing that was not already retained.
+ * bundled against 1.51 KB sharing core's. Core carries only the shim's small
+ * reimplementation of the helpers listed here.
  *
  * ## Three rules, none optional
  *
- * 1. **The list is curated and small; never `export *`.** Re-exporting the whole
- *    `svelte/internal/client` namespace was measured at **+8,837 gzip on core**:
- *    it defeats tree-shaking and retains all ~200 exports. Curation IS the
- *    mechanism, not a tidiness preference. Derive additions by compiling the
- *    plugin's real components and reading the `$.<name>` references out of the
- *    output — never by guessing, and never by adding "while we are here".
- * 2. **Growth is gated by the size ratchet.** A plugin reaching for a Svelte
- *    feature core does not already use adds a helper here, and
- *    `pnpm size:check` fails against the recorded element baseline. That is
- *    the intended alarm: a core-size increase from a plugin change means plugin
- *    bytes are moving into core, and it must be read that way rather than
- *    re-baselined.
+ * 1. **The list is curated and small.** Every helper is core bytes each reader
+ *    downloads, so the shim implements only what first-party plugins call, and
+ *    `shared-svelte-runtime.test.ts` pins that set against real Svelte. Derive
+ *    additions by compiling the plugin's real components and reading the
+ *    `$.<name>` references out of the output — never by guessing, and never by
+ *    adding "while we are here".
+ * 2. **Growth is gated by the size ratchet.** A plugin reaching for a helper
+ *    the shim lacks adds one to it, and `pnpm size:check` fails against the
+ *    recorded element baseline. That is the intended alarm: a core-size
+ *    increase from a plugin change means plugin bytes are moving into core, and
+ *    it must be read that way rather than re-baselined.
  * 3. **Version skew fails closed**, and in two places, because one is not
  *    enough. A consuming plugin declares the `shared-svelte-runtime` capability
  *    and an EXACT `coreRange`, so activation refuses a core that shares no
  *    runtime or is not the one the plugin was built against — `svelte/internal`
  *    is private API with no semver guarantee, so the contract is "same repo,
- *    same release, same Svelte version". But activation is far too late on its
- *    own: a compiled component dereferences these helpers at MODULE scope, so a
- *    plugin IIFE loaded against an absent or skewed core throws before it can
- *    register, let alone negotiate. The consuming bundle therefore also carries
+ *    same release", with the shim parity-tested against this repo's Svelte. But
+ *    activation is far too late on its own: a compiled component dereferences
+ *    these helpers at MODULE scope, so a plugin IIFE loaded against an absent or
+ *    skewed core throws before it can register, let alone negotiate. The consuming bundle therefore also carries
  *    a gate ahead of its own body that checks this namespace and reports what is
  *    missing (see `sharedRuntimeGate.ts` in `@triiiceratops/plugin-av`).
  *    This is a FIRST-PARTY-ONLY privilege: a third-party plugin is released
@@ -356,7 +355,7 @@ export function installBrowserRuntime(
         // The namespace may have been bootstrapped by a plugin IIFE, whose copy
         // of the bootstrap has no Svelte to share. Core owns the shared runtime,
         // so it installs it wherever it finds the namespace. Passed in rather
-        // than imported here because importing Svelte in THIS module would put
+        // than imported here because importing the shim in THIS module would put
         // it in the `./react` and `./vue` graphs (see shared-svelte-runtime.ts).
         if (options.svelteRuntime) {
             mutable.svelte = options.svelteRuntime.svelte;

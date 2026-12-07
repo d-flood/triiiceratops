@@ -2,20 +2,20 @@ import {
     buildIiifImageRequestUrl,
     getRegionString,
     type ResolvedCanvasImage,
-} from './resolveCanvasImage';
-import { parseImageService } from '../renderer/imageService';
+} from './resolveCanvasImage.js';
+import { parseImageService } from '../renderer/imageService.js';
 import {
     buildSizeLadder,
     isLevel0Profile,
     ladderFromPyramid,
-} from '../renderer/sizeLadder';
+} from '../renderer/sizeLadder.js';
 import {
     buildPyramid,
     tileRegion,
     tileUrl,
     type PyramidLevel,
     type TilePyramid,
-} from '../renderer/tilePyramid';
+} from '../renderer/tilePyramid.js';
 
 // Browsers cap 2D canvas dimensions/area (commonly ~16k px per side and/or
 // ~268MP total). Stay well under that so composite/world exports never

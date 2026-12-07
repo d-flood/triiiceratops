@@ -27,7 +27,7 @@
  * know whether logging in would help.
  */
 
-import type { LayoutRect } from './types';
+import type { LayoutRect } from './types.js';
 
 /**
  * Why a canvas has no pixels.

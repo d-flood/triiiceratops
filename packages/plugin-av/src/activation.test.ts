@@ -95,7 +95,7 @@ async function mountWith(
 /**
  * Stand in for core's render site: give the viewer a root in the document and
  * mount every registered overlay layer into it, exactly as
- * `TriiiceratopsViewer.svelte` does. The plugin's own mount container is
+ * `views/Viewer.ts` does. The plugin's own mount container is
  * deliberately NOT attached — core keeps it detached until the plugin's surface
  * opens, and a report dispatched on a detached node bubbles nowhere.
  */

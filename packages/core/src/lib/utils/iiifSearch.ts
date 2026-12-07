@@ -10,13 +10,13 @@
  * versions, so every read here is guarded and both spellings are accepted.
  */
 
-import type { SearchHit, SearchResultGroup } from '../types/config/search';
-import { bodyText } from './annotationAdapter';
-import { getCanvasLabel } from './canvasLabels';
-import { segmentHighlights } from './highlightSegments';
-import { getCanvasId, getResourceId } from './iiifIds';
-import { asArray } from './iiifParsing';
-import { normalizeIiifTargets } from './iiifTargets';
+import type { SearchHit, SearchResultGroup } from '../types/config/search.js';
+import { bodyText } from './annotationAdapter.js';
+import { getCanvasLabel } from './canvasLabels.js';
+import { segmentHighlights } from './highlightSegments.js';
+import { getCanvasId, getResourceId } from './iiifIds.js';
+import { asArray } from './iiifParsing.js';
+import { normalizeIiifTargets } from './iiifTargets.js';
 
 /** IIIF Content Search API profiles, as declared on a search service. */
 const SEARCH_1_PROFILE = 'http://iiif.io/api/search/1/search';

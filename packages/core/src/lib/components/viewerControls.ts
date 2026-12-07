@@ -1,6 +1,6 @@
-import type { IconName } from '../generated/icons';
-import { getCanvasId } from '../utils/iiifIds';
-import { getCanvasBehaviors, getCanvasChoices } from '../utils/iiifParsing';
+import type { IconName } from '../generated/icons.js';
+import { getCanvasId } from '../utils/iiifIds.js';
+import { getCanvasBehaviors, getCanvasChoices } from '../utils/iiifParsing.js';
 
 export type ChoiceGroup = {
     canvasId: string;

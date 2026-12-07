@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { tick } from 'svelte';
+import { tick } from '../test/utils/tick';
 import { TrackedMap, TrackedSet } from '../reactive';
 
-import { ViewerState } from './viewer.svelte';
-import { manifestsState } from './manifests.svelte';
+import { ViewerState } from './viewer';
+import { manifestsState } from './manifests';
 import { createRendererStub } from '../testing/rendererStub';
 import type { IconDescriptor } from '../types/plugin';
 import {
@@ -13,7 +13,7 @@ import {
 } from './state-inventory';
 import { NOTIFYING_MEMBERS } from '../generated/notifyingMembers';
 
-vi.mock('./manifests.svelte', () => ({
+vi.mock('./manifests', () => ({
     manifestsState: {
         fetchManifest: vi.fn(),
         fetchResource: vi.fn(),
@@ -28,10 +28,10 @@ vi.mock('./manifests.svelte', () => ({
 /**
  * Reflect the set of mutable members from a live instance:
  *  - own enumerable, writable data properties (reactive collections such as
- *    SvelteSet/SvelteMap and plain private fields), and
+ *    TrackedSet/TrackedMap and plain private fields), and
  *  - accessor properties that expose a setter anywhere on the prototype chain
- *    (Svelte compiles every `$state` field, plus hand-written get/set pairs,
- *    into prototype accessors).
+ *    (`defineSignalProps` installs every signal-backed field, like
+ *    hand-written get/set pairs, as a prototype accessor).
  *
  * Getter-only accessors (query getters like `manifestEntry`, `hasNext`) and
  * methods are intentionally excluded: they are not mutable members.
@@ -158,7 +158,7 @@ describe('ViewerState state inventory', () => {
 
         // If this fails, a new mutable ViewerState member was added without a
         // state-inventory.ts entry. Classify it (command | observable |
-        // internal | query-only) before CI can pass.
+        // passive | query-only) before CI can pass.
         expect(unclassified).toEqual([]);
     });
 
@@ -257,9 +257,10 @@ describe('ViewerState state inventory', () => {
     });
 
     // These members are declared as plain `Set`/`Map` so that
-    // `svelte/reactivity` stays out of core's published declarations. The type
-    // system therefore no longer guards them, and a plain collection would stop
-    // notifying subscribers; the inventory owns the invariant instead.
+    // `TrackedSet`/`TrackedMap` stay out of core's published declarations. The
+    // type system therefore no longer guards them, and a plain collection
+    // would stop notifying subscribers; the inventory owns the invariant
+    // instead.
     it('holds reactive collections for every inventoried reactive-collection member', () => {
         for (const member of REACTIVE_COLLECTION_MEMBERS) {
             const value = (state as unknown as Record<string, unknown>)[member];
@@ -324,7 +325,7 @@ describe('ViewerState state inventory', () => {
 //
 // Extends the inventory test: for every `command`/`observable` member, drive an
 // actual change and assert the framework-neutral `subscribe` listener is woken
-// exactly once by the next flush. `internal`/`query-only` members must never
+// exactly once by the next flush. `passive`/`query-only` members must never
 // notify. The matrix's required-member set is derived from the same inventory as
 // the watcher, so a new member cannot be added without either classifying it or
 // giving it a scenario here.
@@ -731,7 +732,7 @@ describe('ViewerState subscription capability matrix', () => {
         const missing = required.filter((m) => !covered.has(m)).sort();
         expect(missing).toEqual([]);
 
-        // No scenario may target an internal/query-only member (drift guard).
+        // No scenario may target a passive/query-only member (drift guard).
         const watched = new Set(required);
         const wrong = [...commandScenarios, ...observableScenarios]
             .map((s) => s.member)
@@ -758,12 +759,11 @@ describe('ViewerState subscription capability matrix', () => {
         });
     }
 
-    it('never notifies when an internal member changes (exclusion)', async () => {
+    it('never notifies when a passive member changes (exclusion)', async () => {
         const state = new ViewerState();
         const listener = vi.fn();
         state.subscribe(listener);
 
-        // Public `internal`-classified members: no plugin-facing contract.
         state.startCanvasId = 'canvas-x';
         state.pendingSearchQuery = 'nothing';
         await tick();

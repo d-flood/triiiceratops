@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { VIEWER_ELEMENT_TAG } from '../browser-runtime.js';
 import { getSelectorRuntime } from '../framework/index.js';
-import { ViewerState } from '../state/viewer.svelte.js';
+import { ViewerState } from '../state/viewer.js';
 import {
     createTestViewerHandle,
     flush,

@@ -1142,7 +1142,7 @@
 				},
 				{
 					"type": "text",
-					"text": " and needs the "
+					"text": "; that entry needs the "
 				},
 				{
 					"type": "text",
@@ -1155,7 +1155,7 @@
 				},
 				{
 					"type": "text",
-					"text": " peer installed; it is the same class the viewer component itself uses. For "
+					"text": " peer installed for its wrapper component, though the class itself needs no Svelte. It is the same class the viewer component itself uses. For "
 				},
 				{
 					"type": "text",
@@ -1501,7 +1501,7 @@
 				},
 				{
 					"type": "text",
-					"text": " (or whichever framework you build the UI in). Core does publish a curated set of "
+					"text": " (or whichever framework you build the UI in). Core does publish an in-house reimplementation of a curated set of "
 				},
 				{
 					"type": "text",
@@ -1540,7 +1540,7 @@
 				},
 				{
 					"type": "text",
-					"text": " consumes them instead of shipping a second copy. But "
+					"text": " consumes them instead of bundling a Svelte runtime. But "
 				},
 				{
 					"type": "text",
@@ -1553,7 +1553,7 @@
 				},
 				{
 					"type": "text",
-					"text": " is private, unversioned API, and that plugin can only rely on it because it is built and released from core's own repository at core's own Svelte version, and pins "
+					"text": " is private, unversioned API, and that plugin can only rely on core's reimplementation because it is parity-tested against the Svelte this repository compiles its plugins with, and the plugin pins "
 				},
 				{
 					"type": "text",
@@ -1833,7 +1833,7 @@
 				},
 				{
 					"type": "text",
-					"text": ", for 10 names in all. Re-exporting the whole namespace defeats tree-shaking and was measured at +8,837 bytes gzip on core. A plugin that compiles to a helper outside that list still builds and passes its unit tests (those mount against the real "
+					"text": ", for 10 names in all. A plugin that compiles to a helper outside that list still builds and passes its unit tests (those mount against the real "
 				},
 				{
 					"type": "text",
@@ -7552,7 +7552,7 @@
 				},
 				{
 					"type": "text",
-					"text": "SvelteMap",
+					"text": "TrackedMap",
 					"marks": [
 						{
 							"type": "code"
@@ -7565,7 +7565,7 @@
 				},
 				{
 					"type": "text",
-					"text": "internal",
+					"text": "passive",
 					"marks": [
 						{
 							"type": "code"
@@ -8042,7 +8042,7 @@
 				},
 				{
 					"type": "text",
-					"text": " installs a global stylesheet under a package-qualified key. It is deduplicated across viewers sharing a root, reference-counted, and cleaned up automatically on deactivation. It works in both light DOM and shadow DOM and is nonce-aware for CSP (see the "
+					"text": " installs a global stylesheet under a package-qualified key. It is deduplicated across viewers sharing a root, reference-counted, and cleaned up automatically on deactivation. It installs into the viewer's shadow root (or the document, for a viewer mounted without one) and is nonce-aware for CSP (see the "
 				},
 				{
 					"type": "text",

@@ -1,9 +1,9 @@
-import { h, list, sanitizedHtml, show } from '../dom';
-import { computed, getCtx } from '../reactive';
-import { getMessages } from '../state/i18n.svelte';
-import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.svelte';
-import { resolveThumbnailResourceSrc } from '../utils/getThumbnailSrc';
-import { normalizeDescriptiveMetadata } from '../utils/metadataNormalization';
+import { h, list, sanitizedHtml, show } from '../dom.js';
+import { computed, getCtx } from '../reactive.js';
+import { getMessages } from '../state/i18n.js';
+import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.js';
+import { resolveThumbnailResourceSrc } from '../utils/getThumbnailSrc.js';
+import { normalizeDescriptiveMetadata } from '../utils/metadataNormalization.js';
 
 const ext = (href: () => string, cls: string, ...ch: any[]) =>
     h('a', { href, target: '_blank', rel: 'noreferrer', class: cls }, ...ch);

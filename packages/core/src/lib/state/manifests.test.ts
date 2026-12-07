@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ManifestsState } from './manifests.svelte';
+import { ManifestsState } from './manifests';
 import { getCanvasId } from '../utils/iiifIds';
 
 /**
@@ -586,5 +586,38 @@ describe('ManifestsState', () => {
                 'http://example.org/notes-list',
             ]);
         });
+    });
+});
+
+describe('ManifestsState change tracking', () => {
+    it('does not wake readers of one manifest when another is registered', async () => {
+        const { computed, effect, effectRoot, flushSync } =
+            await import('../reactive');
+        const cache = new ManifestsState();
+        const manifest = (id: string) => ({
+            '@context': 'http://iiif.io/api/presentation/3/context.json',
+            id,
+            type: 'Manifest',
+            label: { en: [id] },
+            items: [],
+        });
+        cache.registerManifest('http://example.org/a', manifest('a'));
+        let runs = 0;
+        const stop = effectRoot(() => {
+            const entry = computed(() =>
+                cache.getStructures('http://example.org/a'),
+            );
+            effect(() => {
+                entry.get();
+                runs += 1;
+            });
+        });
+        flushSync();
+
+        cache.registerManifest('http://example.org/b', manifest('b'));
+        flushSync();
+
+        expect(runs).toBe(1);
+        stop();
     });
 });

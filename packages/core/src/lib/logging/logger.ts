@@ -4,7 +4,7 @@
  * This module is the ONE sanctioned place `console.*` is called inside
  * `src/lib`. Every other lib module logs through {@link logger}, whose output is
  * silent unless debug mode is enabled. Debug mode is opt-in through
- * `ViewerConfig.debug`, wired in `TriiiceratopsViewer.svelte` via
+ * `ViewerConfig.debug`, wired in `views/Viewer.ts` via
  * {@link configureLogging}. This keeps production distributions quiet by default
  * while preserving opt-in developer diagnostics.
  *

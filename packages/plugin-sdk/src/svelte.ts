@@ -8,7 +8,7 @@
  * This module imports NO framework runtime — a Svelte readable store is a plain
  * `{ subscribe }` object, and the `svelte/store` `Readable` type is erased at
  * build. It never imports another framework adapter, the SDK base entry, or
- * core's Svelte reactivity (ADR 0008): the sole reactive source is the
+ * core's reactive internals (ADR 0008): the sole reactive source is the
  * `Selector.subscribe` fan-out handed out through `PluginContext.selectors`.
  */
 

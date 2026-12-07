@@ -1,13 +1,11 @@
 /*
  * The shapes every side panel is built from.
  *
- * Global rather than component-scoped for the same reason as `menu.css`: five
- * panels (annotations, search, collection, metadata, structures) are the same
- * column of the same parts, and Svelte scopes a component's <style> to that
- * component's own markup, so each of them carried its own copy. A panel adds
- * whatever is its own — a bar that is also a flex row, a row that is also a
- * positioning context — in its scoped block, which is one class more specific
- * and therefore wins wherever both speak.
+ * Global rather than per-panel for the same reason as `menu.css`: five panels
+ * (annotations, search, collection, metadata, structures) are the same column
+ * of the same parts. A panel adds whatever is its own — a bar that is also a
+ * flex row, a row that is also a positioning context — in its own rules, which
+ * are one class more specific and therefore win wherever both speak.
  */
 
 /* The panel column itself. `min-height: 0` is what lets the scrolling region

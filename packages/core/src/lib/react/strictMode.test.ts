@@ -29,7 +29,7 @@ import {
 import { definePlugin } from '@triiiceratops/plugin-sdk';
 
 import { configureLogging, type LogLevel } from '../logging/logger.js';
-import { ViewerState } from '../state/viewer.svelte.js';
+import { ViewerState } from '../state/viewer.js';
 import { VIEWER_STATE_AVAILABLE_EVENT } from '../types/viewerElement.js';
 import type { SdkPlugin } from '../types/plugin.js';
 import {
@@ -42,7 +42,7 @@ import { useViewerHandle } from './handle.js';
 import { useViewerSelector } from './selector.js';
 import { TriiiceratopsViewer } from './viewer.js';
 
-const { defineRealViewerElement, installInertAnimations, settle, VIEWER_TAG } =
+const { defineRealViewerElement, settle, VIEWER_TAG } =
     await import('../test/utils/realViewerElement.js');
 
 (
@@ -53,7 +53,6 @@ let container: HTMLDivElement;
 let root: Root | null = null;
 
 beforeAll(() => {
-    installInertAnimations();
     defineRealViewerElement();
     vi.stubGlobal(
         'fetch',

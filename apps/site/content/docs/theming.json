@@ -607,7 +607,7 @@
 							"content": [
 								{
 									"type": "text",
-									"text": "<script>\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n    // Import the library styles once in your app:\n    import 'triiiceratops/style.css';\n</script>\n\n<TriiiceratopsViewer manifestId=\"...\" theme=\"dracula\" />"
+									"text": "<script>\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n</script>\n\n<TriiiceratopsViewer manifestId=\"...\" theme=\"dracula\" />"
 								}
 							]
 						}
@@ -5830,7 +5830,7 @@
 							"content": [
 								{
 									"type": "text",
-									"text": "<script lang=\"ts\">\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n    import 'triiiceratops/style.css';\n    import type { ThemeConfig } from 'triiiceratops';\n\n    const customTheme: ThemeConfig = {\n        primary: '#0ea5e9',\n        panelBg: '#0f172a',\n        radiusBox: '1rem',\n    };\n</script>\n\n<TriiiceratopsViewer manifestId=\"...\" theme=\"light\" themeConfig={customTheme} />"
+									"text": "<script lang=\"ts\">\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n    import type { ThemeConfig } from 'triiiceratops';\n\n    const customTheme: ThemeConfig = {\n        primary: '#0ea5e9',\n        panelBg: '#0f172a',\n        radiusBox: '1rem',\n    };\n</script>\n\n<TriiiceratopsViewer manifestId=\"...\" theme=\"light\" themeConfig={customTheme} />"
 								}
 							]
 						}
@@ -6044,33 +6044,7 @@
 				},
 				{
 					"type": "text",
-					"text": " (inline styles) wins over everything. In Svelte/light-DOM usage, you can also switch among built-in themes by setting "
-				},
-				{
-					"type": "text",
-					"text": "data-theme",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " on an ancestor when you leave the viewer's "
-				},
-				{
-					"type": "text",
-					"text": "theme",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " prop unset:"
+					"text": " (inline styles) wins over everything."
 				}
 			],
 			"attrs": {
@@ -6078,24 +6052,11 @@
 			}
 		},
 		{
-			"type": "codeBlock",
-			"attrs": {
-				"language": "html",
-				"id": "44b5764a-9eb1-418e-81d2-28471e641d05"
-			},
-			"content": [
-				{
-					"type": "text",
-					"text": "<div data-theme=\"dracula\">\n    <TriiiceratopsViewer manifestId=\"...\" />\n</div>"
-				}
-			]
-		},
-		{
 			"type": "paragraph",
 			"content": [
 				{
 					"type": "text",
-					"text": "For the web component, prefer the "
+					"text": "To switch among built-in themes, use the "
 				},
 				{
 					"type": "text",
@@ -6108,7 +6069,7 @@
 				},
 				{
 					"type": "text",
-					"text": " attribute/property for built-in themes:"
+					"text": " attribute/property (or prop, in a framework wrapper):"
 				}
 			],
 			"attrs": {

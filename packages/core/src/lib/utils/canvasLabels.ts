@@ -1,4 +1,4 @@
-import { resolveLanguageValue } from './languageMap';
+import { resolveLanguageValue } from './languageMap.js';
 
 /**
  * A canvas's display label, version-neutral.

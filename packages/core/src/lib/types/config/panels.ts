@@ -1,4 +1,4 @@
-import type { PluginUiTarget } from '../plugin';
+import type { PluginUiTarget } from '../plugin.js';
 
 export interface ClosablePanelConfig {
     /**

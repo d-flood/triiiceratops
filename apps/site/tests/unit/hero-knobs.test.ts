@@ -105,11 +105,11 @@ describe('the layout knobs', () => {
  *
  * The source of these is `packages/core/src/styles/themes.css`, but an
  * application sees a package only through what it publishes, so this reads the
- * published `triiiceratops/style.css` — the same file the site loads. It is
- * minified, so `0.15` arrives as `.15`.
+ * stylesheet inlined in the published element bundle, the one every viewer
+ * adopts. It is minified, so `0.15` arrives as `.15`.
  */
 const STYLESHEET = readFileSync(
-    createRequire(import.meta.url).resolve('triiiceratops/style.css'),
+    createRequire(import.meta.url).resolve('triiiceratops/element/register'),
     'utf8',
 );
 

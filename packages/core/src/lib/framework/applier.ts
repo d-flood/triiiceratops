@@ -4,9 +4,9 @@
  * It exists because "assign an object prop to a custom element" has three
  * hazards that are easy to get wrong once per framework:
  *
- * 1. **It must not wait for registration.** Svelte's custom element ports
- *    properties assigned BEFORE upgrade into its props record on connect
- *    (`custom-element.js` `connectedCallback`), so imperative assignment is
+ * 1. **It must not wait for registration.** The element ports properties
+ *    assigned BEFORE upgrade into its props record on connect
+ *    (`ViewerElement`'s `connectedCallback`), so imperative assignment is
  *    safe in either order. Gating assignment on the element bundle's dynamic
  *    import would gate first paint on a network round trip for no benefit —
  *    and, in Vue, routing these values through vnode props instead would let

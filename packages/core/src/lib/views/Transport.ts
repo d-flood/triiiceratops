@@ -8,15 +8,15 @@ import {
     show,
     uiButton,
     uiRange,
-} from '../dom';
-import { computed, effect, signal, untrack } from '../reactive';
+} from '../dom.js';
+import { computed, effect, signal, syncEffect, untrack } from '../reactive.js';
 import type {
     RegisteredTransportChrome,
     TransportChromeView,
-} from '../state/transportChrome';
-import type { IconDescriptor } from '../types/plugin';
-import { dismissible } from '../utils/dismissible';
-import { nextRovingIndex } from '../utils/roving';
+} from '../state/transportChrome.js';
+import type { IconDescriptor } from '../types/plugin.js';
+import { dismissible } from '../utils/dismissible.js';
+import { nextRovingIndex } from '../utils/roving.js';
 
 const clamp = (f: number) => Math.min(Math.max(f, 0), 1);
 
@@ -247,8 +247,13 @@ export function Transport(opts: {
                                     class: 'fill strip',
                                     'data-testid': 'transport-strip',
                                     'aria-hidden': 'true',
-                                    style: () =>
-                                        `background-image:url("${s().replace(/["\\]/g, '\\$&')}")`,
+                                    ref: (el: HTMLElement) =>
+                                        syncEffect(() =>
+                                            el.style.setProperty(
+                                                'background-image',
+                                                `url("${s().replace(/["\\]/g, '\\$&')}")`,
+                                            ),
+                                        ),
                                 }),
                         ),
                         list(

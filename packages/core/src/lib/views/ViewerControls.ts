@@ -1,17 +1,17 @@
-import { cx, h, icon, list, show, uiButton, uiNativeSelect } from '../dom';
-import { computed, effect, getCtx, signal, untrack } from '../reactive';
-import type { IconName } from '../generated/icons';
-import { getMessages } from '../state/i18n.svelte';
-import { manifestsState } from '../state/manifests.svelte';
-import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.svelte';
-import { ZERO_VIEWPORT_INSET, type ViewportInset } from '../types/viewport';
-import { getResourceId } from '../utils/iiifIds';
-import { resolveLanguageValue } from '../utils/languageMap';
+import { cx, h, icon, list, show, uiButton, uiNativeSelect } from '../dom.js';
+import { computed, effect, getCtx, signal, untrack } from '../reactive.js';
+import type { IconName } from '../generated/icons.js';
+import { getMessages } from '../state/i18n.js';
+import { manifestsState } from '../state/manifests.js';
+import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.js';
+import { ZERO_VIEWPORT_INSET, type ViewportInset } from '../types/viewport.js';
+import { getResourceId } from '../utils/iiifIds.js';
+import { resolveLanguageValue } from '../utils/languageMap.js';
 import {
     hasDescriptiveDetail,
     normalizeDescriptiveMetadata,
-} from '../utils/metadataNormalization';
-import { thumbnailNavKeyframes } from '../utils/structures';
+} from '../utils/metadataNormalization.js';
+import { thumbnailNavKeyframes } from '../utils/structures.js';
 import {
     canIdleHide,
     getCanvasNavLayout,
@@ -21,11 +21,11 @@ import {
     shouldShowGroupDivider,
     shouldUseAbbreviatedChoiceLabels,
     type ChoiceGroup,
-} from '../components/viewerControls';
-import { CanvasInfoPopover } from './CanvasInfoPopover';
-import { CanvasMenu } from './CanvasMenu';
-import { Toolbar } from './Toolbar';
-import { Transport } from './Transport';
+} from '../components/viewerControls.js';
+import { CanvasInfoPopover } from './CanvasInfoPopover.js';
+import { CanvasMenu } from './CanvasMenu.js';
+import { Toolbar } from './Toolbar.js';
+import { Transport } from './Transport.js';
 
 const clampEdge = (v: number) =>
     Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0;
@@ -381,7 +381,7 @@ export function ViewerControls(): Node {
                             },
                             show(
                                 () => abbr.get(),
-                                () => `${getI() + 1}`,
+                                () => () => `${getI() + 1}`,
                                 () => [
                                     h(
                                         'span',
@@ -528,9 +528,17 @@ export function ViewerControls(): Node {
                                     show(
                                         () => showInfo.get() && !showNav(),
                                         () =>
-                                            CanvasInfoPopover({
-                                                tooltipPlacement: tipPlace,
-                                            }),
+                                            h(
+                                                'div',
+                                                'btn-row',
+                                                CanvasInfoPopover({
+                                                    tooltipPlacement: tipPlace,
+                                                    tooltipEdgeClass: () =>
+                                                        rightG.get()
+                                                            ? ''
+                                                            : 'tt-edge-end',
+                                                }),
+                                            ),
                                     ),
                                     show(showNav, () =>
                                         h(

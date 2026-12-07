@@ -369,7 +369,7 @@
 								},
 								{
 									"type": "text",
-									"text": " external as an ordinary peer, so your bundler dedupes it against core's copy the way it dedupes any other shared dependency."
+									"text": " external as an ordinary peer, so your bundler dedupes it across plugins, and against your app's own copy in a Svelte app, the way it dedupes any other shared dependency."
 								}
 							],
 							"attrs": {
@@ -524,7 +524,7 @@
 				},
 				{
 					"type": "text",
-					"text": " is the exception: it reads core's Svelte runtime off "
+					"text": " is the exception: it reads core's shared Svelte-helper shim off "
 				},
 				{
 					"type": "text",
@@ -537,7 +537,7 @@
 				},
 				{
 					"type": "text",
-					"text": " instead of shipping a second copy of it, which keeps roughly 12 KB gzip off every page that loads it. So core's script must run first:"
+					"text": " instead of bundling a Svelte runtime, which keeps roughly 12 KB gzip off every page that loads it. So core's script must run first:"
 				}
 			],
 			"attrs": {
@@ -665,7 +665,20 @@
 				},
 				{
 					"type": "text",
-					"text": " is private, unversioned API, and the guarantee behind sharing it is that core and the plugin are built and released from one repository at one Svelte version. That is why the plugin pins "
+					"text": " is private, unversioned API, and the guarantee behind sharing it is that core's shim of those helpers is parity-tested against the Svelte this repository compiles its plugins with, and "
+				},
+				{
+					"type": "text",
+					"marks": [
+						{
+							"type": "code"
+						}
+					],
+					"text": "check-shared-runtime.mjs"
+				},
+				{
+					"type": "text",
+					"text": " fails the plugin build if its IIFE needs a helper the shim lacks. That is why the plugin pins "
 				},
 				{
 					"type": "text",
@@ -1043,7 +1056,7 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "Plugins are plain objects, so they cannot go through an HTML attribute; the web component always receives them as a JavaScript property. (The React and Vue wrappers do that assignment for you, and do it correctly whether or not the element has upgraded yet.) Registering a plugin package does not activate it. Activation is per-viewer and happens when the list is assigned."
+					"text": "Plugins are plain objects, so they cannot go through an HTML attribute; the web component always receives them as a JavaScript property. (The React, Vue and Svelte wrappers do that assignment for you, and do it correctly whether or not the element has upgraded yet.) Registering a plugin package does not activate it. Activation is per-viewer and happens when the list is assigned."
 				}
 			],
 			"attrs": {
@@ -1398,7 +1411,7 @@
 							"content": [
 								{
 									"type": "text",
-									"text": "<script>\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n    import 'triiiceratops/style.css';\n    import { ImageManipulationPlugin } from '@triiiceratops/plugin-image-manipulation';\n</script>\n\n<TriiiceratopsViewer\n    manifestId=\"https://example.org/manifest.json\"\n    plugins={[ImageManipulationPlugin]}\n/>"
+									"text": "<script>\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n    import { ImageManipulationPlugin } from '@triiiceratops/plugin-image-manipulation';\n</script>\n\n<TriiiceratopsViewer\n    manifestId=\"https://example.org/manifest.json\"\n    plugins={[ImageManipulationPlugin]}\n/>"
 								}
 							]
 						}
@@ -3490,7 +3503,7 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Core Svelte component and utilities"
+											"text": "Framework-neutral types, utilities and plugin contracts"
 										}
 									],
 									"attrs": {
@@ -3543,7 +3556,7 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Core stylesheet (Svelte usage)"
+											"text": "Deprecated and empty: every viewer styles its own shadow root. Removed in the next major version."
 										}
 									],
 									"attrs": {
@@ -3661,7 +3674,7 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Svelte 5 component",
+											"text": "Svelte 5 wrapper",
 											"marks": [
 												{
 													"type": "link",

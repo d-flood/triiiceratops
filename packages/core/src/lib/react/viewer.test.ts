@@ -3,7 +3,7 @@
  * element.
  *
  * An idealized element double is deliberately not used: every hazard worth
- * testing here lives in the element's own semantics — Svelte's asynchronous
+ * testing here lives in the element's own semantics — the asynchronous
  * `connectedCallback`, the porting of properties assigned before upgrade, kebab
  * attribute mapping, the getter-only state bridge, and the destroy/re-mount
  * cycle a detach-then-reattach produces. A double would agree with whatever the
@@ -29,7 +29,7 @@ import { configureLogging } from '../logging/logger.js';
 import type { SearchProvider } from '../types/config.js';
 import type { PluginError } from '../types/plugin.js';
 import type { SdkPlugin } from '../types/plugin.js';
-import type { ViewerStateSnapshot } from '../state/viewer.svelte.js';
+import type { ViewerStateSnapshot } from '../state/viewer.js';
 import type { ViewerError } from '../types/viewerError.js';
 import type {
     TriiiceratopsViewerElement,
@@ -40,7 +40,7 @@ import { useViewerHandle } from './handle.js';
 import { useViewer } from './selector.js';
 import { TriiiceratopsViewer } from './viewer.js';
 
-const { defineRealViewerElement, installInertAnimations, settle, VIEWER_TAG } =
+const { defineRealViewerElement, settle, VIEWER_TAG } =
     await import('../test/utils/realViewerElement.js');
 
 // React 19 in a test environment expects this global.
@@ -52,7 +52,6 @@ let container: HTMLDivElement;
 let root: Root | null = null;
 
 beforeAll(() => {
-    installInertAnimations();
     defineRealViewerElement();
     vi.stubGlobal(
         'fetch',
@@ -74,7 +73,7 @@ afterEach(async () => {
     await settle(0);
 });
 
-/** Render, then let React, Svelte, and the element's own microtasks settle. */
+/** Render, then let React, the engine, and the element's microtasks settle. */
 async function render(node: ReactNode): Promise<void> {
     await act(async () => {
         root?.render(node);

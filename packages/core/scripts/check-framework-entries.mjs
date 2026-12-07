@@ -26,9 +26,8 @@
  *   3. A relative import that resolves to nothing is a failure, not a silently
  *      short walk.
  *
- * Svelte lives behind the custom-element boundary, INSIDE that bundle — bundled,
- * not imported — which is why the bundle is walked like any other file and is
- * expected to declare no specifiers at all.
+ * The element bundle is self-contained, which is why it is walked like any
+ * other file and is expected to declare no specifiers at all.
  *
  * The declaration side of the same promise is enforced by
  * `check:dts-svelte-types` at the end of `build:lib`, which holds every subpath

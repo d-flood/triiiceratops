@@ -1,7 +1,7 @@
 /**
  * Guard: the message table ships WHOLE, and drift in either direction is silent.
  *
- * `createLocalizedMessages` (src/lib/state/i18n.svelte.ts) reaches messages
+ * `createLocalizedMessages` (src/lib/state/i18n.ts) reaches messages
  * through a Proxy `get` trap, i.e. a runtime string index. No bundler can
  * tree-shake that, so every key in `src/lib/messages/en.json` — the one catalog
  * the element artifact ships inline — is bytes in the element bundle whether or
@@ -30,7 +30,7 @@
  *   2. Comments are blanked first. Component and test prose quotes `m.<key>` as
  *      illustration, and a scan that read those would keep a key alive on the
  *      strength of a sentence about it.
- *   3. `resolveChromeName` (src/lib/state/i18n.svelte.ts) indexes the accessor
+ *   3. `resolveChromeName` (src/lib/state/i18n.ts) indexes the accessor
  *      with a plugin-supplied string — a declared `tooltip` or panel `name` —
  *      falling back to the string itself when it names no message. That path is
  *      deliberately outside this guard: the keys it can reach are whatever a

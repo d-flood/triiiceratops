@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 
-// svelte-vite: Vite + Svelte app on `triiiceratops` + stylesheet.
+// svelte-vite: Vite + Svelte app on `triiiceratops/svelte`, importing the empty stylesheet.
 export default {
     name: 'svelte-vite',
     buildScript: 'build',
@@ -18,13 +18,16 @@ export default {
         ).toBeVisible({ timeout: 30_000 });
 
         const bg = await page.evaluate(() => {
-            const el = document.querySelector('#triiiceratops-viewer');
-            return getComputedStyle(el).backgroundColor;
+            const el = document
+                .querySelector('triiiceratops-viewer')
+                ?.shadowRoot?.querySelector('#triiiceratops-viewer');
+            return el ? getComputedStyle(el).backgroundColor : null;
         });
         expect(
             bg,
-            'viewer root should be styled by triiiceratops/style.css',
-        ).not.toBe('rgba(0, 0, 0, 0)');
+            'viewer root should be styled by its shadow stylesheet',
+        ).not.toBeNull();
+        expect(bg).not.toBe('rgba(0, 0, 0, 0)');
 
         expect(
             pageErrors.map((e) => e.message),

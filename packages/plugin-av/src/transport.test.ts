@@ -412,7 +412,7 @@ describe('createTransport', () => {
     });
 
     /*
-        Core holds the view in `$state.raw` and `===`-compares the assignment,
+        Core holds the view in a signal and `Object.is`-compares the assignment,
         so a `view()` that handed back the state object itself would leave every
         re-read looking unchanged: the controls would freeze mid-playback with no
         error anywhere. Nothing else in the suite can see that, because every
@@ -873,7 +873,7 @@ describe('createTransport', () => {
             harness.frame();
             const second = harness.transport.view();
 
-            // Core keeps the result in `$state.raw` and `===`-compares it, so
+            // Core holds the view in a signal and `Object.is`-compares it, so
             // reusing the nested data must never reuse the object holding it.
             expect(second).not.toBe(first);
             expect(second.tracks).toBe(first.tracks);

@@ -1,8 +1,8 @@
-import { cx, h, list, show } from '../dom';
-import { effect, untrack } from '../reactive';
-import { createCanvasRenderer } from '../renderer/canvasRenderer.svelte';
-import { getMessages } from '../state/i18n.svelte';
-import type { ViewerState } from '../state/viewer.svelte';
+import { cx, h, list, show } from '../dom.js';
+import { effect, untrack } from '../reactive.js';
+import { createCanvasRenderer } from '../renderer/canvasRenderer.js';
+import { getMessages } from '../state/i18n.js';
+import type { ViewerState } from '../state/viewer.js';
 
 export function CanvasHost(opts: {
     refitSignal: () => string | null;

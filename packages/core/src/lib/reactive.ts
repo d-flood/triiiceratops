@@ -19,8 +19,6 @@ interface Subscriber {
     d: Map<Source, number>;
     st: number;
     n(dirty: boolean): void;
-    /** Whether this subscriber should be notified, i.e. is itself observed. */
-    w(): boolean;
 }
 
 let activeSub: Subscriber | null = null;
@@ -30,6 +28,21 @@ let flushScheduled = false;
 let flushing = false;
 const pending = new Set<EffectNode>();
 const afterQueue: Array<() => void> = [];
+let engineDepth = 0;
+let activeGroup: PauseGroup | null = null;
+
+interface PauseGroup {
+    paused: boolean;
+    parent: PauseGroup | null;
+    held: Set<EffectNode>;
+    hooks: Set<(paused: boolean) => void>;
+}
+
+function heldBy(g: PauseGroup | null): PauseGroup | null {
+    while (g && !g.paused) g = g.parent;
+    return g;
+}
+let readHook: ((source: object) => void) | null = null;
 
 function link(src: Source, sub: Subscriber): void {
     if (src.s.has(sub)) return;
@@ -42,10 +55,15 @@ function unlink(src: Source, sub: Subscriber): void {
 }
 
 function track(src: Source): void {
-    if (activeSub) {
-        if (activeSub.w()) link(src, activeSub);
-        activeSub.d.set(src, src.v);
+    if (!activeSub) {
+        // Only reads from outside the engine reach a host framework, so the viewer's own work never subscribes it.
+        if (readHook && engineDepth === 0) readHook(src);
+        return;
     }
+    // An unobserved computed records versions but stays unlinked, so nothing retains it.
+    if (!(activeSub instanceof Computed) || activeSub.s.size)
+        link(src, activeSub);
+    activeSub.d.set(src, src.v);
 }
 
 function clearDeps(sub: Subscriber): void {
@@ -100,6 +118,7 @@ function scheduleFlush(): void {
 export function flushSync(): void {
     if (flushing) return;
     flushing = true;
+    engineDepth++;
     try {
         let guard = 0;
         while (pending.size > 0 || afterQueue.length > 0) {
@@ -118,6 +137,7 @@ export function flushSync(): void {
         }
     } finally {
         flushing = false;
+        engineDepth--;
     }
 }
 
@@ -186,12 +206,36 @@ function runWithSub<T>(
     const prevScope = activeScope;
     activeSub = sub;
     activeScope = scope;
+    engineDepth++;
     try {
         return fn();
     } finally {
         activeSub = prevSub;
         activeScope = prevScope;
+        engineDepth--;
     }
+}
+
+/**
+ * Lets a host framework track reads its own code makes (markup, deriveds).
+ * Returns the function that watches one of the reported sources for changes.
+ */
+export function setReadHook(
+    hook: ((source: object) => void) | null,
+): (source: object, onChange: () => void) => Cleanup {
+    readHook = hook;
+    return watchSource;
+}
+
+function watchSource(source: object, onChange: () => void): Cleanup {
+    let first = true;
+    return effectRoot(() =>
+        syncEffect(() => {
+            (source as { get(): unknown }).get();
+            if (first) first = false;
+            else onChange();
+        }),
+    );
 }
 
 export class Computed<T> implements Source, Subscriber {
@@ -213,10 +257,6 @@ export class Computed<T> implements Source, Subscriber {
             this.st = next;
             for (const sub of [...this.s]) sub.n(false);
         }
-    }
-
-    w(): boolean {
-        return this.s.size > 0;
     }
 
     on(): void {
@@ -256,6 +296,7 @@ export const computed = <T>(fn: () => T): Computed<T> => new Computed(fn);
 class EffectNode implements Subscriber {
     d = new Map<Source, number>();
     st = 2;
+    #g = activeGroup;
     #dead = false;
     #init = false;
     #scope: Cleanup[] = [];
@@ -273,18 +314,25 @@ class EffectNode implements Subscriber {
         scheduleFlush();
     }
 
-    w(): boolean {
-        return !this.#dead;
-    }
-
     run(): void {
         if (this.#dead || (this.#init && !isStale(this))) return;
+        const held = heldBy(this.#g);
+        if (held) {
+            held.held.add(this);
+            return;
+        }
         runCleanups(this.#scope);
         this.st = 0;
         this.#init = true;
 
-        const ret = retrack(this, this.#scope, this.#fn);
-        if (typeof ret === 'function') this.#scope.push(ret);
+        const prev = activeGroup;
+        activeGroup = this.#g;
+        try {
+            const ret = retrack(this, this.#scope, this.#fn);
+            if (typeof ret === 'function') this.#scope.push(ret);
+        } finally {
+            activeGroup = prev;
+        }
     }
 
     dispose(): void {
@@ -303,6 +351,57 @@ function makeEffect(fn: () => void | Cleanup, sync: boolean): Cleanup {
     if (sync) node.run();
     else node.n(true);
     return dispose;
+}
+
+export interface Pausable<T> {
+    value: T;
+    pause(): void;
+    resume(): void;
+}
+
+/**
+ * Runs `fn` so every effect it creates, then or later, can be frozen together:
+ * while paused they hold their re-runs, and run once on resume.
+ */
+export function pausable<T>(fn: () => T): Pausable<T> {
+    const g: PauseGroup = {
+        paused: false,
+        parent: activeGroup,
+        held: new Set(),
+        hooks: new Set(),
+    };
+    const prev = activeGroup;
+    activeGroup = g;
+    let value: T;
+    try {
+        value = fn();
+    } finally {
+        activeGroup = prev;
+    }
+    return {
+        value,
+        pause() {
+            if (g.paused) return;
+            g.paused = true;
+            for (const hook of [...g.hooks]) hook(true);
+        },
+        resume() {
+            if (!g.paused) return;
+            g.paused = false;
+            for (const hook of [...g.hooks]) hook(false);
+            for (const e of g.held) pending.add(e);
+            g.held.clear();
+            scheduleFlush();
+        },
+    };
+}
+
+/** Calls `fn(true)` when the enclosing pausable group pauses and `fn(false)` when it resumes. */
+export function onPause(fn: (paused: boolean) => void): void {
+    const g = activeGroup;
+    if (!g) return;
+    g.hooks.add(fn);
+    onCleanup(() => g.hooks.delete(fn));
 }
 
 export const effect = (fn: () => void | Cleanup): Cleanup =>

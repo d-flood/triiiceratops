@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getVisibleCanvasEntries } from '../components/viewerControls';
 import { collectionV3WithNavDates } from '../test/fixtures/manifests';
-import { manifestsState } from './manifests.svelte';
-import { ViewerState } from './viewer.svelte';
+import { manifestsState } from './manifests';
+import { ViewerState } from './viewer';
 
 /**
  * `ViewerState`'s manifest-driven behavior through one seam — a real

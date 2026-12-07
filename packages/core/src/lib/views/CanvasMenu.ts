@@ -1,16 +1,23 @@
-import { attachAction, cx, h, icon, list, show, uiButton } from '../dom';
-import { computed, effect, getCtx, signal } from '../reactive';
-import { getMessages } from '../state/i18n.svelte';
-import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.svelte';
-import { getCanvasLabel } from '../utils/canvasLabels';
-import { dismissible } from '../utils/dismissible';
-import { getCanvasId } from '../utils/iiifIds';
-import { nextRovingIndex } from '../utils/roving';
-import { scrollWithin } from '../utils/scrollWithin';
+import { attachAction, cx, h, icon, list, show, uiButton } from '../dom.js';
+import {
+    computed,
+    effect,
+    getCtx,
+    signal,
+    syncEffect,
+    untrack,
+} from '../reactive.js';
+import { getMessages } from '../state/i18n.js';
+import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.js';
+import { getCanvasLabel } from '../utils/canvasLabels.js';
+import { dismissible } from '../utils/dismissible.js';
+import { getCanvasId } from '../utils/iiifIds.js';
+import { nextRovingIndex } from '../utils/roving.js';
+import { scrollWithin } from '../utils/scrollWithin.js';
 import {
     getCanvasNavLayout,
     getPagedCanvasGroups,
-} from '../components/viewerControls';
+} from '../components/viewerControls.js';
 
 export function CanvasMenu(opts: {
     openDown: () => boolean;
@@ -128,8 +135,13 @@ export function CanvasMenu(opts: {
                             'tri-menu tri-menu-surface wide canvas-list',
                             down() && 'down',
                         ),
-                    style: () =>
-                        `--digits:${String(vs.canvases.length).length}`,
+                    ref: (el: HTMLElement) =>
+                        syncEffect(() =>
+                            el.style.setProperty(
+                                '--digits',
+                                String(String(vs.canvases.length).length),
+                            ),
+                        ),
                     role: 'menu',
                     tabIndex: -1,
                     'aria-label': m.go_to_canvas,
@@ -209,21 +221,23 @@ export function CanvasMenu(opts: {
                 within: [trigger.get()],
                 focusOnMount: false,
             }));
-            effect(() => {
-                const area = menu
-                    .closest('.viewer-area')
-                    ?.getBoundingClientRect();
-                const bar = menu.parentElement?.getBoundingClientRect();
-                if (area && bar) {
-                    menu.style.setProperty(
-                        '--room',
-                        `${down() ? area.bottom - bar.bottom : bar.top - area.top}px`,
-                    );
-                }
-                const rows = menu.querySelector<HTMLElement>('.rows');
-                const row = rows?.querySelector('[aria-current="true"]');
-                if (rows && row) scrollWithin(rows, row, 'center');
-            });
+            effect(() =>
+                untrack(() => {
+                    const area = menu
+                        .closest('.viewer-area')
+                        ?.getBoundingClientRect();
+                    const bar = menu.parentElement?.getBoundingClientRect();
+                    if (area && bar) {
+                        menu.style.setProperty(
+                            '--room',
+                            `${down() ? area.bottom - bar.bottom : bar.top - area.top}px`,
+                        );
+                    }
+                    const rows = menu.querySelector<HTMLElement>('.rows');
+                    const row = rows?.querySelector('[aria-current="true"]');
+                    if (rows && row) scrollWithin(rows, row, 'center');
+                }),
+            );
             return menu;
         }),
     );

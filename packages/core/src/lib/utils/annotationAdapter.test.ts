@@ -550,8 +550,8 @@ describe('annotationAdapter', () => {
                     },
                 });
 
-                // The panel renders a non-HTML body as a Svelte text
-                // expression, so the characters survive as characters.
+                // The panel renders a non-HTML body as a text node, so the
+                // characters survive as characters.
                 expect(bodies).toHaveLength(1);
                 expect(bodies[0].value).toBe('<b>bold</b> & <i>italic</i>');
                 expect(bodies[0].isHtml).toBe(false);

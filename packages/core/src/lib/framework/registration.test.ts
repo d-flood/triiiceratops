@@ -228,7 +228,7 @@ describe('assertViewerElementCompatible', () => {
     // pulls in — the whole viewer chrome and both renderer hosts. That is the
     // point of the test, and it is also why the default 5 s budget is not
     // enough: the cost is transform time shared with every other suite running
-    // in parallel, so it grows whenever a sibling file compiles more Svelte.
+    // in parallel, so it grows whenever a sibling file compiles more source.
     it(
         'accepts the real element constructor',
         { timeout: 60_000 },
@@ -238,8 +238,8 @@ describe('assertViewerElementCompatible', () => {
             const registry = fakeRegistry();
             registry.define(TAG, RealViewerElementCtor);
 
-            // The handshake is the state bridge itself: the getter the Svelte
-            // compiler emits for the `viewerState` instance export.
+            // The handshake is the state bridge itself: the `viewerState`
+            // getter `ViewerElement` declares on its prototype.
             expect(() =>
                 assertViewerElementCompatible(registry, TAG),
             ).not.toThrow();

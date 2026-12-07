@@ -32,16 +32,16 @@
  * says it needs it.
  */
 
-import { logger } from '../logging/logger';
+import { logger } from '../logging/logger.js';
 import {
     iiifImageRequestUrl,
     iiifSizeParameter,
-} from '../utils/iiifImageRequest';
-import { getResourceId } from '../utils/iiifIds';
-import { isPositiveFinite } from '../utils/numbers';
-import { METADATA_IN_FLIGHT_LIMIT } from './rendererDefaults';
-import { isLevel0Profile } from './sizeLadder';
-import type { ImageServiceFacts } from './types';
+} from '../utils/iiifImageRequest.js';
+import { getResourceId } from '../utils/iiifIds.js';
+import { isPositiveFinite } from '../utils/numbers.js';
+import { METADATA_IN_FLIGHT_LIMIT } from './rendererDefaults.js';
+import { isLevel0Profile } from './sizeLadder.js';
+import type { ImageServiceFacts } from './types.js';
 
 function firstString(value: unknown): string | null {
     if (typeof value === 'string') return value;

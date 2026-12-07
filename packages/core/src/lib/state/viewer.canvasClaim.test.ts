@@ -1,4 +1,4 @@
-import { tick } from 'svelte';
+import { tick } from '../test/utils/tick';
 import { describe, expect, it } from 'vitest';
 
 import { configureLogging } from '../logging/logger';
@@ -10,7 +10,7 @@ import { createSelectorRuntime } from './selectors';
 import { createRendererStub } from '../testing/rendererStub';
 import type { ViewerError } from '../types/viewerError';
 import { isUnsupportedCanvas } from '../utils/paintingBodies';
-import { ViewerState } from './viewer.svelte';
+import { ViewerState } from './viewer';
 
 /**
  * The **canvas claim** as viewer state owns it: lifecycle, refusal, and the
@@ -20,7 +20,7 @@ import { ViewerState } from './viewer.svelte';
  * What a claim DOES — the unsupported presentation and its thumbnail glyph
  * disappearing for that canvas — is asserted where the presentation is decided
  * (`renderer/unsupportedPresentation.test.ts`) and end to end over the mounted
- * viewer (`components/CanvasHost.canvasClaim.svelte.test.ts`). What this file is
+ * viewer (`views/CanvasHost.canvasClaim.test.ts`). What this file is
  * for is the bookkeeping: who holds a claim, who is refused, and when it is let
  * go.
  */

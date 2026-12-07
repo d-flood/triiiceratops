@@ -78,9 +78,11 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  * own runtime spends about half the remaining headroom on bytes no reader can
  * see (13.24 KB gzip → 1.51 KB gzip for a representative transport). So the IIFE
  * externalizes `svelte` and `svelte/internal/client` onto the globals core
- * exposes on the `window.Triiiceratops` namespace it already owns. The privilege
- * rests on core and plugin being built and released from ONE repo at ONE Svelte
- * version — which is why `coreRange` is a caret range from the core release
+ * exposes on the `window.Triiiceratops` namespace it already owns: core's shim of
+ * the Svelte helpers this plugin compiles to. The privilege rests on that shim
+ * being parity-tested against the Svelte this repo compiles its plugins with, and
+ * on `check-shared-runtime.mjs` failing the build if this IIFE needs a helper
+ * the shim lacks — which is why `coreRange` is a caret range from the core release
  * this plugin was built beside, and why the script order is core-then-plugin.
  * Neither is left to convention: the `shared-svelte-runtime` capability refuses activation on a core that shares no
  * runtime, and `output.intro` below refuses to evaluate this bundle at all
@@ -332,7 +334,7 @@ const globals = {
     'svelte/internal/client': 'window.Triiiceratops?.svelteInternal',
     'svelte/internal/disclose-version': 'window.Triiiceratops?.svelte',
     // Core's curated utilities, read off the namespace for the same reason and
-    // under the same first-party rules as its Svelte runtime: bundling them
+    // under the same first-party rules as its Svelte-helper shim: bundling them
     // would ship a second copy of the painting classifier and the IIIF parsing
     // helpers the core script beside this one has already parsed.
     triiiceratops: 'window.Triiiceratops?.core',

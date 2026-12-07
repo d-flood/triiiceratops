@@ -24,9 +24,9 @@ import type { PluginActivation, PluginHost, SdkPluginMeta } from 'triiiceratops'
  * DOM-safe form (`@scope/plugin-foo` → `scope-plugin-foo`).
  *
  * Duplicated rather than value-imported for the reason `definePlugin`'s
- * `SDK_PLUGIN_KIND` is: a value import from `triiiceratops` would pull core —
- * and its Svelte runtime — into every plugin bundle. Publishing under the raw
- * name instead would tell authors the wrong `getPluginState` key.
+ * `SDK_PLUGIN_KIND` is: a value import from `triiiceratops` would pull core
+ * into every plugin bundle. Publishing under the raw name instead would tell
+ * authors the wrong `getPluginState` key.
  */
 export declare function sdkChromeId(meta: {
     uiId?: string;
@@ -199,8 +199,8 @@ export type { PluginView, PluginContext, PublishedState, PublishedStateClassific
  * `ReactiveControllerHost` shapes are `lit` TYPES (erased at build), and the
  * controller drives the host purely through the `addController` /
  * `requestUpdate` methods passed to it. It never imports another framework
- * adapter, the SDK base entry, or core's Svelte reactivity (ADR 0008): the sole
- * reactive source is a `Selector` from `PluginContext.selectors`.
+ * adapter, the SDK base entry, or core's reactive internals (ADR 0008): the
+ * sole reactive source is a `Selector` from `PluginContext.selectors`.
  */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import type { Selector } from 'triiiceratops';
@@ -238,10 +238,9 @@ export declare class SelectorController<T> implements ReactiveController {
  *
  * A plugin's global CSS is installed through the SDK style service
  * (`context.styles.install(STYLES, STYLE_ID)`) so it is root-aware: it reaches
- * the document head for a light-DOM viewer and the shadow root for the Web
- * Component. Plugin styling inherits the core public token contract (`--tri-*`)
- * because the plugin's DOM lives inside the viewer root; only plugin-specific
- * rules ship here.
+ * the viewer's shadow root. Plugin styling inherits the core public token
+ * contract (`--tri-*`) because the plugin's DOM lives inside the viewer root;
+ * only plugin-specific rules ship here.
  *
  * This helper carries only that shared shape — every plugin still owns its own
  * (namespaced, non-Svelte-scoped) CSS and its install id. `id` is the stable
@@ -270,7 +269,7 @@ export declare function definePluginStyles(css: string, id: string): {
  *
  * This module imports ONLY `react` at runtime and the core seam TYPES (erased at
  * build). It never imports another framework adapter, the SDK base entry, or
- * core's Svelte reactivity (ADR 0008): the sole reactive source is the
+ * core's reactive internals (ADR 0008): the sole reactive source is the
  * `Selector.subscribe` fan-out handed out through `PluginContext.selectors`.
  */
 import type { PluginContext, ViewerState } from 'triiiceratops';
@@ -355,7 +354,7 @@ export type { SelectorRuntime, SelectorRuntimeOptions, SelectorSource, SourceSel
  * This module imports NO framework runtime — a Svelte readable store is a plain
  * `{ subscribe }` object, and the `svelte/store` `Readable` type is erased at
  * build. It never imports another framework adapter, the SDK base entry, or
- * core's Svelte reactivity (ADR 0008): the sole reactive source is the
+ * core's reactive internals (ADR 0008): the sole reactive source is the
  * `Selector.subscribe` fan-out handed out through `PluginContext.selectors`.
  */
 import type { Readable } from 'svelte/store';
@@ -638,7 +637,7 @@ export declare function createStubSurfaceService(uiId?: string): PluginSurface;
  *
  * This module imports ONLY `vue` at runtime and the core seam TYPES (erased at
  * build). It never imports another framework adapter, the SDK base entry, or
- * core's Svelte reactivity (ADR 0008): the sole reactive source is the
+ * core's reactive internals (ADR 0008): the sole reactive source is the
  * `Selector.subscribe` fan-out handed out through `PluginContext.selectors`.
  */
 import type { Ref } from 'vue';

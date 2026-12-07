@@ -33,7 +33,7 @@ import {
 
 import { configureLogging, type LogLevel } from '../logging/logger.js';
 import { createRendererStub } from '../testing/rendererStub.js';
-import type { ViewerState } from '../state/viewer.svelte.js';
+import type { ViewerState } from '../state/viewer.js';
 import type { PluginError } from '../types/plugin.js';
 import type { ViewerError } from '../types/viewerError.js';
 import type {
@@ -45,14 +45,13 @@ import { provideViewer, type TriiiceratopsViewerInstance } from './handle.js';
 import { useViewer, useViewerSelector } from './selector.js';
 import { TriiiceratopsViewer } from './viewer.js';
 
-const { defineRealViewerElement, installInertAnimations, settle, VIEWER_TAG } =
+const { defineRealViewerElement, settle, VIEWER_TAG } =
     await import('../test/utils/realViewerElement.js');
 
 let container: HTMLDivElement;
 let app: App | null = null;
 
 beforeAll(() => {
-    installInertAnimations();
     defineRealViewerElement();
     vi.stubGlobal(
         'fetch',

@@ -44,8 +44,8 @@ import {
     iiifImageRequestUrl,
     iiifSizeParameter,
     iiifWholeImageRequest,
-} from '../utils/iiifImageRequest';
-import type { ImageServiceFacts, TileKey } from './types';
+} from '../utils/iiifImageRequest.js';
+import type { ImageServiceFacts, TileKey } from './types.js';
 
 /**
  * Tile width to use when a level 1/2 service advertises no `tiles` at all.

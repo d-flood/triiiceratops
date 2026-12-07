@@ -1,8 +1,8 @@
-import { cx, h, show, svg } from '../dom';
-import { computed, effect, getCtx, signal, untrack } from '../reactive';
-import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.svelte';
-import { parseAnnotations } from '../utils/annotationAdapter';
-import { isAnnotationEditorOpen } from '../utils/annotationEditing';
+import { cx, h, show, svg } from '../dom.js';
+import { computed, effect, getCtx, signal, untrack } from '../reactive.js';
+import { VIEWER_STATE_KEY, type ViewerState } from '../state/viewer.js';
+import { parseAnnotations } from '../utils/annotationAdapter.js';
+import { isAnnotationEditorOpen } from '../utils/annotationEditing.js';
 import {
     placePreparedShapes,
     prepareAnnotationShapes,
@@ -10,15 +10,15 @@ import {
     type ScreenRect,
     type ShapeCommon,
     type ShapePlacement,
-} from '../utils/annotationShapes';
-import { collectCanvasAnnotations } from '../utils/canvasAnnotations';
-import type { CanvasImageSpaceDimensions } from '../utils/canvasImageSpace';
-import { getCanvasId } from '../utils/iiifIds';
+} from '../utils/annotationShapes.js';
+import { collectCanvasAnnotations } from '../utils/canvasAnnotations.js';
+import type { CanvasImageSpaceDimensions } from '../utils/canvasImageSpace.js';
+import { getCanvasId } from '../utils/iiifIds.js';
 import {
     DEFAULT_POINT_DIAMETER,
     observePointDiameter,
-} from '../utils/pointMarker';
-import { resolveCanvasImage } from '../utils/resolveCanvasImage';
+} from '../utils/pointMarker.js';
+import { resolveCanvasImage } from '../utils/resolveCanvasImage.js';
 
 const EDIT_CLS: Record<ShapePlacement['type'], string> = {
     RECTANGLE: 'anno-rect',
@@ -161,6 +161,7 @@ export function AnnotationShapeOverlay(): Node {
         fn: (r: ShapeNode, p: ShapePlacement, s: ShapeCommon) => void,
     ) => {
         const ls = prepared.peek();
+        let prev: Node | null = null;
         for (let i = 0; i < ls.length; i++) {
             const s = ls[i].common;
             const r = nodes.get(s.id);
@@ -170,7 +171,10 @@ export function AnnotationShapeOverlay(): Node {
                 r.e.remove();
                 continue;
             }
-            if (!r.e.parentNode) root.appendChild(r.e);
+            // DOM order sets stacking and Tab order.
+            const at: Node | null = prev ? prev.nextSibling : root.firstChild;
+            if (r.e !== at) root.insertBefore(r.e, at);
+            prev = r.e;
             fn(r, p, s);
         }
     };
@@ -240,6 +244,8 @@ export function AnnotationShapeOverlay(): Node {
                         prev.e.setAttribute('aria-label', s.tooltip);
                     if (tip) prev.e.setAttribute('data-tip', s.tooltip);
                     else prev.e.removeAttribute('data-tip');
+                    prev.e.classList.toggle('tooltip', tip);
+                    prev.e.classList.toggle('tooltip-primary', tip);
                 }
                 continue;
             }

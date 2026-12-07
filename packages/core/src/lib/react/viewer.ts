@@ -19,7 +19,7 @@
  *   the client's first render, so hydration reuses and upgrades the same host.
  * - **Property tier** (`manifestJson`, `themeConfig`, `config`,
  *   `initialCanvasRegion`, `plugins`, `searchProvider`) goes through the shared
- *   applier in a LAYOUT effect. Layout, not passive: Svelte's
+ *   applier in a LAYOUT effect. Layout, not passive: the element's
  *   `connectedCallback` awaits a microtask before mounting the inner viewer,
  *   and React's layout phase runs inside the commit's own task, so the values
  *   are in place before the viewer first mounts.
@@ -60,7 +60,7 @@ import {
     type ViewerPropApplier,
 } from '../framework/index.js';
 import type { PluginError } from '../types/plugin.js';
-import type { ViewerStateSnapshot } from '../state/viewer.svelte.js';
+import type { ViewerStateSnapshot } from '../state/viewer.js';
 import type { ViewerError } from '../types/viewerError.js';
 
 /**

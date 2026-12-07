@@ -9,17 +9,17 @@
 //   - open-state changes NOTIFY, from every write source — including the toolbar
 //     button, which is the one path a plugin cannot see any other way.
 //
-// The notification half is the load-bearing part: `pluginUiState` is a SvelteMap
-// whose open/close writes are same-key value swaps, and the framework-neutral
-// `subscribe` watcher tracks it through `keys()`. If that member is ever
-// reclassified `internal` again (excluding it from the watcher), the "notifies"
-// tests here fail rather than plugins silently going deaf.
+// The notification half is the load-bearing part: `pluginUiState` is a
+// TrackedMap whose open/close writes are same-key value swaps, and the
+// framework-neutral `subscribe` watcher tracks it through `keys()`. If that
+// member is ever reclassified `internal` again (excluding it from the watcher),
+// the "notifies" tests here fail rather than plugins silently going deaf.
 
-import { tick } from 'svelte';
+import { tick } from '../test/utils/tick';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createPluginSurface } from './surface';
-import { ViewerState } from '../state/viewer.svelte';
+import { ViewerState } from '../state/viewer';
 
 /** Settle the batched, payload-free notification flush. */
 async function flush(): Promise<void> {

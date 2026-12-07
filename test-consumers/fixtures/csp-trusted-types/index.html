@@ -5,20 +5,18 @@
         <!--
             Trusted Types fixture (Chromium only — only Chromium
             enforces `require-trusted-types-for` today). Every DOM HTML sink must
-            produce a TrustedHTML. Svelte renders every component via
-            `<template>.innerHTML` and the viewer/plugins render trusted markup
-            through `{@html}`, so core installs a pass-through **default** Trusted
-            Types policy (utils/trustedTypes) at module load. Svelte creates its
-            own `svelte-trusted-html` policy at module load too, unconditionally
-            and with no opt-out. This page loads two bundles that each embed
-            Svelte — the element IIFE and the plugin IIFE — so that name is
-            created twice, which is why the directive below permits both names
-            and `'allow-duplicates'`. Drop any one of the three and
-            `createPolicy` throws.
+            produce a TrustedHTML. The viewer writes its icon SVG through
+            `innerHTML`, and Svelte-compiled plugins, including those on core's
+            shared-runtime shim, assign their templates to `<template>.innerHTML`,
+            so core installs a pass-through **default** Trusted Types policy
+            (utils/trustedTypes) at module load. The element IIFE embeds no
+            Svelte. Only the plugin IIFE, which bundles its own, creates Svelte's
+            `svelte-trusted-html` policy at module load, unconditionally and with
+            no opt-out. That is why the directive below permits both names.
         -->
         <meta
             http-equiv="Content-Security-Policy"
-            content="require-trusted-types-for 'script'; trusted-types default svelte-trusted-html 'allow-duplicates'; default-src 'self'; script-src 'self' 'nonce-tri-csp-tt'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'"
+            content="require-trusted-types-for 'script'; trusted-types default svelte-trusted-html; default-src 'self'; script-src 'self' 'nonce-tri-csp-tt'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'"
         />
         <meta property="csp-nonce" content="tri-csp-tt" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
