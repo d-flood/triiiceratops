@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { AnnotationStore as AnnotationStoreBase } from './AnnotationStore.svelte';
+import { AnnotationStore as AnnotationStoreBase } from './AnnotationStore';
 import type { W3CAnnotation } from './adapters/types';
 
 // Display sync targets the owning viewer's per-viewer display state (ADR 0007).

@@ -775,8 +775,6 @@ for (const entry of ENTRIES) {
                     pluginApiVersion: typeof t.pluginApiVersion,
                     capabilities: Array.isArray(t.capabilities),
                     register: typeof t.plugins.register,
-                    svelte: Object.keys(t.svelte).length > 0,
-                    svelteInternal: Object.keys(t.svelteInternal).length > 0,
                     core: Object.keys(t.core).length > 0,
                 };
             }, TAG);
@@ -786,8 +784,6 @@ for (const entry of ENTRIES) {
                 pluginApiVersion: 'string',
                 capabilities: true,
                 register: 'function',
-                svelte: true,
-                svelteInternal: true,
                 core: true,
             });
 
@@ -798,8 +794,6 @@ for (const entry of ENTRIES) {
                     pluginApiVersion: '0',
                     capabilities: [],
                     plugins: {},
-                    svelte: {},
-                    svelteInternal: {},
                     core: {},
                 };
             });

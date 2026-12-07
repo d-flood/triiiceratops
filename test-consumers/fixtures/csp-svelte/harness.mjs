@@ -67,40 +67,30 @@ export default {
             'plugin fallback <style> carries the page nonce',
         ).toBe(NONCE);
 
-        // pdf-export's Svelte-scoped CSS takes the same nonce fallback.
+        // pdf-export's panel stylesheet takes the same nonce fallback.
         await page.getByRole('button', { name: 'Open Menu' }).click();
         const pdfButton = page.locator('[aria-label="PDF Export"]');
         await expect(pdfButton).toBeVisible({ timeout: 30_000 });
         await pdfButton.click();
 
-        const bundledStyle = await page.evaluate(() => {
+        const panelStyle = await page.evaluate(() => {
             const el = document
                 .querySelector('triiiceratops-viewer')
                 ?.shadowRoot?.querySelector(
-                    'style[data-triiiceratops-plugin-style="@triiiceratops/plugin-pdf-export:bundled"]',
+                    'style[data-triiiceratops-plugin-style="@triiiceratops/plugin-pdf-export:panel"]',
                 );
             return el
-                ? {
-                      present: true,
-                      nonce: el.nonce || el.getAttribute('nonce'),
-                      hasScopedButton: /\.btn\.svelte-/.test(
-                          el.textContent || '',
-                      ),
-                  }
-                : { present: false, nonce: null, hasScopedButton: false };
+                ? { present: true, nonce: el.nonce || el.getAttribute('nonce') }
+                : { present: false, nonce: null };
         });
         expect(
-            bundledStyle.present,
-            'pdf-export build-extracted component CSS installed via nonce <style>',
+            panelStyle.present,
+            'pdf-export panel CSS installed via nonce <style>',
         ).toBe(true);
         expect(
-            bundledStyle.nonce,
-            'pdf-export bundled <style> carries the page nonce',
+            panelStyle.nonce,
+            'pdf-export panel <style> carries the page nonce',
         ).toBe(NONCE);
-        expect(
-            bundledStyle.hasScopedButton,
-            'extracted CSS contains the @triiiceratops/ui Button scoped rule',
-        ).toBe(true);
 
         const found = await violations.read();
         expect(

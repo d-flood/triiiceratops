@@ -63,6 +63,10 @@
             "svelte": "./dist/image-export.js",
             "import": "./dist/image-export.js"
         },
+        "./ui": {
+            "types": "./dist/ui.d.ts",
+            "import": "./dist/ui.js"
+        },
         "./locales/*": "./dist/locales/*",
         "./element": "./dist/triiiceratops-element.iife.js",
         "./element/register": "./dist/triiiceratops-element.js",

@@ -16,7 +16,12 @@ const ENTRY = resolve(
 );
 
 /** The peers the ESM build declares; a consumer's bundler resolves them. */
-const PEERS = ['@triiiceratops/plugin-sdk', 'triiiceratops', 'vitest'];
+const PEERS = [
+    '@triiiceratops/plugin-sdk',
+    'svelte',
+    'triiiceratops',
+    'vitest',
+];
 
 /**
  * Bundle a consumer that imports one export and re-exports it.
@@ -89,9 +94,6 @@ describe('the built ESM entry survives a consumer bundle', () => {
             // What a consumer's bundle may still reference by bare specifier is
             // exactly the declared peers: anything else here is a dependency
             // this package bundled into the host's application by accident.
-            // `svelte` is absent from the set: though an optional peer, it is
-            // externalized only by the `svelte`-condition build in
-            // `dist/svelte/`; this default build bundles its own runtime.
             const specifiers = new Set<string>();
             for (const match of consumer.matchAll(/from\s*["']([^"']+)["']/g)) {
                 if (match[1]) specifiers.add(match[1]);
@@ -109,6 +111,11 @@ describe('the built ESM entry survives a consumer bundle', () => {
             // an empty set would satisfy the check above.
             expect([...specifiers]).toContain('@triiiceratops/plugin-sdk');
         });
+
+        it('reaches svelte only through the lazy body-editor import', () => {
+            expect(consumer).not.toMatch(/from\s*["']svelte/);
+            expect(consumer).toMatch(/import\(\s*["']svelte["']\s*\)/);
+        });
     });
 });
 
@@ -118,10 +125,17 @@ describe('the built IIFE', () => {
         expect(iife).toMatch(/^var TriiiceratopsPluginAnnotationEditor=/);
         expect(iife).toContain('.createAnnotationEditorPlugin=');
     });
+
+    it("reads core's toolkit off the namespace instead of bundling it", () => {
+        const iife = readFileSync(resolve(ENTRY, '../iife.js'), 'utf8');
+        expect(iife).toContain('window.Triiiceratops.ui');
+        // A bundled copy would be minified; only an external one is called by name.
+        expect(iife).toMatch(/\.uiButton\(/);
+    });
 });
 
 describe('the optional svelte peer', () => {
-    it('starts at the Svelte version the svelte build is compiled with', () => {
+    it('starts at the Svelte version the body-editor tests compile with', () => {
         const manifest = JSON.parse(
             readFileSync(
                 resolve(

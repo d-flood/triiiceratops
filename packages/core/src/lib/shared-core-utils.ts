@@ -3,12 +3,11 @@
  * `browser-runtime.ts` for what they are, why they exist, and the three rules
  * that keep them cheap.
  *
- * Kept out of `browser-runtime.ts` for the reason `shared-svelte-runtime.ts`
- * is: that module is reached by the framework substrate behind
- * `triiiceratops/react` and `triiiceratops/vue`, and those subpaths are thin
- * wrappers that have no business retaining core's IIIF parsing helpers. The Web
- * Component entries import this module and hand the object to
- * `installBrowserRuntime`.
+ * Kept out of `browser-runtime.ts` because that module is reached by the
+ * framework substrate behind `triiiceratops/react` and `triiiceratops/vue`, and
+ * those subpaths are thin wrappers that have no business retaining core's IIIF
+ * parsing helpers. The Web Component entries import this module and hand the
+ * object to `installBrowserRuntime`.
  */
 
 import type { SharedCoreUtils } from './browser-runtime.js';

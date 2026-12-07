@@ -30,27 +30,15 @@
                 plugin's entry fetches its waveform and hls.js chunks from
                 beside its own script URL.
 
-                The order is load-bearing for THIS plugin and no other. It is the
-                one that does not bundle Svelte: it reads core's runtime off
-                `window.Triiiceratops` as its very first statement, so core's
-                script has to have run. That is why the plugin is injected from
-                script here rather than written as a second `<script src>`: a
-                classic script would run before a module one, whichever order
-                they are written in.
+                The order is load-bearing for THIS plugin and no other: it reads
+                core's utilities off `window.Triiiceratops` as its very first
+                statement, so core's script has to have run. That is why the
+                plugin is injected from script here rather than written as a
+                second `<script src>`: a classic script would run before a
+                module one, whichever order they are written in.
             */
             await loadScript('/dist/triiiceratops-element.iife.js');
             await loadScript('/plugin-av/iife.js');
-
-            // Record what the namespace actually carried, so a spec can tell
-            // "the plugin never registered" apart from "the shared runtime was
-            // missing" without reading a stack trace.
-            window.__avRuntime = {
-                hasSvelte:
-                    typeof window.Triiiceratops?.svelte?.mount === 'function',
-                internalKeys: Object.keys(
-                    window.Triiiceratops?.svelteInternal ?? {},
-                ),
-            };
 
             const params = new URLSearchParams(location.search);
             const viewer = document.getElementById('v');

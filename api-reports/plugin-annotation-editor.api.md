@@ -108,7 +108,6 @@ export { LocalStorageAdapter } from './adapters/LocalStorageAdapter';
 // ======================================================================
 // FILE: dist/plugin.d.ts
 // ======================================================================
-/** `uiId` must stay `'annotation-editor'`: core finds editable shapes by it. */
 import { type SdkPlugin } from '@triiiceratops/plugin-sdk';
 import type { AnnotationEditorConfig } from './types';
 export declare function createAnnotationEditorPlugin(config?: AnnotationEditorConfig): SdkPlugin;

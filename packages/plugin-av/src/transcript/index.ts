@@ -1,4 +1,4 @@
-/** Transcript panel chunk; imperative DOM so no second Svelte runtime is bundled. */
+/** Transcript panel chunk, built as imperative DOM. */
 
 /**
  * What the panel needs from the eager side of the plugin.

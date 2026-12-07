@@ -2,7 +2,6 @@
 /** Consumer-bundle regression over the built ESM entry. */
 
 import { mkdtempSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,10 +9,9 @@ import { fileURLToPath } from 'node:url';
 import { build, type Rollup } from 'vite';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-const ENTRY = resolve(
-    dirname(fileURLToPath(import.meta.url)),
-    '../dist/index.js',
-);
+const DIST = resolve(dirname(fileURLToPath(import.meta.url)), '../dist');
+const ENTRY = join(DIST, 'index.js');
+const IIFE = join(DIST, 'iife.js');
 
 /** The peers the ESM build declares; a consumer's bundler resolves them. */
 const PEERS = ['@triiiceratops/plugin-sdk', 'triiiceratops'];
@@ -64,16 +62,6 @@ describe('the built ESM entry survives a consumer bundle', () => {
         ).toBe(true);
     });
 
-    it('keeps the purity annotations a consumer tree-shakes with', () => {
-        const entry = existsSync(ENTRY) ? readFileSync(ENTRY, 'utf8') : '';
-        expect(
-            entry.includes('__PURE__'),
-            'no @__PURE__ annotation survived in dist/index.js — the terser ' +
-                'pass has stopped preserving them and consumer bundles will ' +
-                'retain code they used to drop',
-        ).toBe(true);
-    });
-
     describe('bundled into a host application', () => {
         let consumer = '';
 
@@ -89,9 +77,6 @@ describe('the built ESM entry survives a consumer bundle', () => {
             // What a consumer's bundle may still reference by bare specifier is
             // exactly the declared peers: anything else here is a dependency
             // this package bundled into the host's application by accident.
-            // `svelte` is absent from the set: though an optional peer, it is
-            // externalized only by the `svelte`-condition build in
-            // `dist/svelte/`; this default build bundles its own runtime.
             const specifiers = new Set<string>();
             for (const match of consumer.matchAll(/from\s*["']([^"']+)["']/g)) {
                 if (match[1]) specifiers.add(match[1]);
@@ -124,22 +109,12 @@ describe('the built ESM entry survives a consumer bundle', () => {
     });
 });
 
-describe('the optional svelte peer', () => {
-    it('starts at the Svelte version the svelte build is compiled with', () => {
-        const manifest = JSON.parse(
-            readFileSync(
-                resolve(
-                    dirname(fileURLToPath(import.meta.url)),
-                    '../package.json',
-                ),
-                'utf8',
-            ),
-        );
-        const { version } = createRequire(import.meta.url)(
-            'svelte/package.json',
-        ) as { version: string };
-
-        expect(manifest.peerDependencies.svelte).toBe(`^${version}`);
-        expect(manifest.peerDependenciesMeta.svelte.optional).toBe(true);
+describe('the built IIFE', () => {
+    it("reads core's toolkit off the namespace instead of bundling it", () => {
+        const iife = existsSync(IIFE) ? readFileSync(IIFE, 'utf8') : '';
+        expect(iife, `${IIFE} is missing`).not.toBe('');
+        expect(iife).toContain('window.Triiiceratops.ui');
+        // A bundled copy would be minified; only an external one is called by name.
+        expect(iife).toMatch(/\.uiRange\(/);
     });
 });

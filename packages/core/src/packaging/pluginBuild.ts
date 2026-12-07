@@ -30,6 +30,13 @@ const RAW_CSS_QUERY = '.css?raw';
 const PEERS = [/^@triiiceratops\/plugin-sdk(\/|$)/, /^triiiceratops(\/|$)/];
 
 /**
+ * The IIFE reads `triiiceratops/ui` off core's namespace instead of bundling a
+ * second engine. Resolved per access so a plugin script may still load first.
+ */
+const UI = 'triiiceratops/ui';
+const UI_GLOBAL = 'new Proxy({},{get:(_,k)=>window.Triiiceratops.ui[k]})';
+
+/**
  * Externalized only by the `svelte`-condition build, never by the default ES
  * build, even though `svelte` is also a declared optional peer.
  */
@@ -53,6 +60,8 @@ export interface PluginBuildOptions {
     iifeEntry: string;
     /** Specifiers the ESM build externalizes on top of core and the SDK. */
     extraExternal?: (string | RegExp)[];
+    /** Specifiers both builds leave for the host to resolve, such as a host framework. */
+    hostExternal?: (string | RegExp)[];
     /**
      * IIFE only: dynamically imported specifiers the IIFE fetches from a
      * self-contained sibling ES module instead of inlining, keyed to that
@@ -189,6 +198,7 @@ export function pluginBuild({
     svelteEntries,
     iifeEntry,
     extraExternal = [],
+    hostExternal = [],
     iifeLazyChunks = {},
 }: PluginBuildOptions): UserConfig {
     const iife = process.env.BUILD_FORMAT === 'iife';
@@ -264,8 +274,13 @@ export function pluginBuild({
             lib,
             rollupOptions: {
                 external: iife
-                    ? []
-                    : [...PEERS, ...extraExternal, ...(shared ? [SVELTE] : [])],
+                    ? [UI, ...hostExternal]
+                    : [
+                          ...PEERS,
+                          ...extraExternal,
+                          ...hostExternal,
+                          ...(shared ? [SVELTE] : []),
+                      ],
                 output:
                     // A multi-entry ES build cannot inline its dynamic imports;
                     // it splits shared code into hashed chunks a consumer's
@@ -273,6 +288,7 @@ export function pluginBuild({
                     iife || single !== undefined
                         ? {
                               inlineDynamicImports: true,
+                              ...(iife ? { globals: { [UI]: UI_GLOBAL } } : {}),
                               ...(chunked ? { intro: LAZY_CHUNK_INTRO } : {}),
                           }
                         : {

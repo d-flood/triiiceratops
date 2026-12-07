@@ -285,7 +285,7 @@ export function createCanvasSequencer(
     listening?.addEventListener('pause', onPause);
 
     // The first segment may not be the first annotation: `#t=` decides the
-    // order, and `stages.svelte.ts` staged `placements[0]` before this chunk
+    // order, and `stages.ts` staged `placements[0]` before this chunk
     // arrived. Correcting it here rather than in the stage is what keeps the
     // "one canvas → one source provider" seam free of segment knowledge.
     const first = segmentAtIndex(0);

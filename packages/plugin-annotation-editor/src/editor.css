@@ -1,0 +1,401 @@
+/*
+ * The editor panel and its built-in body editor, installed through the SDK
+ * style service into the viewer's root. Controls take core's own .btn /
+ * .native-select / .input styling.
+ */
+.tri-ae-panel {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+.tri-ae-panel.tri-ae-floating {
+    height: 100%;
+    width: 20rem;
+    background-color: var(--panel-surface);
+    border-right-width: 1px;
+    border-right-style: solid;
+    border-right-color: var(--tri-surface-border);
+    box-shadow:
+        0 20px 25px -5px #0000001a,
+        0 8px 10px -6px #0000001a;
+}
+.tri-ae-panel.tri-ae-floating .tri-ae-content {
+    width: 100%;
+}
+
+.tri-ae-glyph {
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+.tri-ae-header {
+    display: flex;
+    align-items: center;
+    padding: 1rem;
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
+    border-bottom-color: var(--tri-surface-border);
+}
+.tri-ae-title {
+    font-size: 1.125rem;
+    line-height: 1.75rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.tri-ae-content {
+    width: 100%;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+.tri-ae-content.tri-ae-scroll {
+    flex: 1 1 0%;
+    overflow-y: auto;
+}
+
+/* Persistence error line */
+.tri-ae-error-line {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--tri-radius-buttons);
+    background-color: color-mix(
+        in oklab,
+        var(--tri-color-error) 15%,
+        var(--panel-surface)
+    );
+    color: var(--tri-color-error);
+    font-size: 0.75rem;
+    line-height: 1rem;
+}
+.tri-ae-error-icon {
+    flex-shrink: 0;
+    display: inline-flex;
+}
+.tri-ae-error-text {
+    flex: 1 1 0%;
+}
+.tri-ae-error-line .tri-ae-error-dismiss {
+    flex-shrink: 0;
+    color: var(--tri-color-error);
+}
+
+/* Drawing Mode Toggle */
+.tri-ae-mode-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.tri-ae-mode-instruction {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    opacity: 0.6;
+    text-align: center;
+}
+.tri-ae-mode-disabled-reason {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    text-align: center;
+    color: color-mix(in oklab, var(--panel-fg) 70%, transparent);
+}
+
+/* Keyboard shortcuts */
+.tri-ae-keys-summary {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.tri-ae-keys-list {
+    margin: 0.375rem 0 0;
+    padding-inline-start: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    opacity: 0.75;
+}
+
+/* Tool Selection */
+.tri-ae-tool-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.tri-ae-tool-label {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+}
+/* Tooltip wrapper acts as the join item so its button inherits join radii. */
+.tri-ae-tool-section .tri-ae-tool-tip {
+    display: inline-flex;
+}
+
+/* Undo/Redo */
+.tri-ae-undo-redo {
+    display: flex;
+    gap: 0.5rem;
+}
+.tri-ae-undo-redo .tri-ae-undo-redo-btn {
+    flex: 1 1 0%;
+}
+
+/* Selected annotation editor card */
+.tri-ae-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--tri-radius-panels);
+}
+.tri-ae-editor-card {
+    background-color: var(--tri-input-bg);
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+.tri-ae-editor-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+}
+.tri-ae-editor-title {
+    font-weight: 500;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+.tri-ae-editor-actions {
+    display: flex;
+    gap: 0.25rem;
+}
+.tri-ae-editor-actions .tri-ae-delete-btn {
+    color: var(--tri-color-error);
+}
+
+.tri-ae-custom-body-editor {
+    width: 100%;
+}
+
+.tri-ae-hydrating-note {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    opacity: 0.6;
+}
+
+/* Segmented controls: core's .btn reset to square inner corners. */
+.tri-ae-join {
+    display: inline-flex;
+    align-items: stretch;
+}
+.tri-ae-join .btn {
+    border-radius: 0;
+}
+.tri-ae-join > .btn:first-child,
+.tri-ae-join > :first-child > .btn {
+    border-start-start-radius: var(--tri-radius-buttons);
+    border-end-start-radius: var(--tri-radius-buttons);
+}
+.tri-ae-join > .btn:last-child,
+.tri-ae-join > :last-child > .btn {
+    border-start-end-radius: var(--tri-radius-buttons);
+    border-end-end-radius: var(--tri-radius-buttons);
+}
+.tri-ae-join > :not(:first-child) {
+    margin-inline-start: calc(var(--tri-border, 1px) * -1);
+}
+
+/* Mode toggle: a 2-column grid join filling the row */
+.tri-ae-mode-toggle {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+}
+
+/* Delete confirmation modal */
+.tri-ae-modal {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    display: grid;
+    height: 100%;
+    max-height: none;
+    width: 100%;
+    max-width: none;
+    align-items: center;
+    justify-items: center;
+    background-color: transparent;
+    padding: 0;
+    color: inherit;
+    overflow: clip;
+    overscroll-behavior: contain;
+}
+/* The dim is painted by the dialog itself, which covers the viewport, so
+   the top layer's own backdrop would only double it. */
+.tri-ae-modal::backdrop {
+    display: none;
+}
+.tri-ae-modal[open] {
+    background-color: oklch(0% 0 0 / 0.4);
+}
+.tri-ae-modal-box {
+    grid-column-start: 1;
+    grid-row-start: 1;
+    max-height: 100vh;
+    width: calc(11 / 12 * 100%);
+    max-width: 32rem;
+    background-color: var(--tri-input-bg);
+    padding: 1.5rem;
+    border-radius: var(--tri-radius-panels);
+    box-shadow: oklch(0% 0 0 / 0.25) 0px 25px 50px -12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.tri-ae-modal-title {
+    font-weight: 700;
+    font-size: 1.125rem;
+    line-height: 1.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.tri-ae-modal-warning-icon {
+    color: var(--tri-color-warning);
+    display: inline-flex;
+}
+.tri-ae-modal-message {
+    padding-block: 1rem;
+}
+.tri-ae-modal-action {
+    margin-top: 1.5rem;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+.tri-ae-modal-backdrop {
+    grid-column-start: 1;
+    grid-row-start: 1;
+    display: grid;
+    align-self: stretch;
+    justify-self: stretch;
+    color: transparent;
+    z-index: -1;
+}
+.tri-ae-modal-backdrop button {
+    cursor: pointer;
+}
+
+/* Built-in body editor */
+.tri-ae-body-editor-host {
+    display: contents;
+}
+.tri-ae-bodies {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-right: 0.25rem;
+}
+.tri-ae-bodies-scroll {
+    max-height: 40vh;
+    overflow-y: auto;
+}
+
+.tri-ae-body-card {
+    background-color: var(--panel-surface);
+    padding: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.tri-ae-body-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.tri-ae-body-row .tri-ae-body-purpose {
+    flex: 1 1 0%;
+}
+.tri-ae-body-row .tri-ae-body-remove {
+    color: var(--tri-color-error);
+}
+.tri-ae-body-purpose option {
+    text-transform: capitalize;
+}
+.tri-ae-body-card .tri-ae-body-input {
+    width: 100%;
+}
+
+.tri-ae-body-textarea {
+    border: var(--tri-border, 1px) solid #0000;
+    border-color: var(--input-color);
+    min-height: calc(0.25rem * 20);
+    flex-shrink: 1;
+    appearance: none;
+    border-radius: var(--tri-radius-buttons);
+    background-color: var(--tri-input-bg);
+    padding-block: calc(0.25rem * 2);
+    vertical-align: middle;
+    width: 100%;
+    padding-inline-start: 0.75rem;
+    padding-inline-end: 0.75rem;
+    font-size: max(var(--font-size, 0.6875rem), 0.6875rem);
+    touch-action: manipulation;
+    color: inherit;
+    --input-color: color-mix(in oklab, var(--panel-fg) 20%, #0000);
+}
+.tri-ae-body-textarea:focus,
+.tri-ae-body-textarea:focus-within {
+    --input-color: var(--panel-fg);
+    outline: 2px solid var(--input-color);
+    outline-offset: 2px;
+    isolation: isolate;
+}
+.tri-ae-body-textarea:is(:disabled, [disabled]) {
+    cursor: not-allowed;
+    border-color: var(--panel-surface);
+    background-color: var(--panel-surface);
+    color: color-mix(in oklab, var(--panel-fg) 40%, transparent);
+    box-shadow: none;
+}
+
+.tri-ae-unknown-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.tri-ae-unknown-body-note {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    opacity: 0.7;
+}
+.tri-ae-unknown-body-preview {
+    display: block;
+    max-height: 8rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    border-radius: var(--tri-radius-buttons);
+    background-color: var(--tri-input-bg);
+    padding: 0.5rem;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+}
+
+.tri-ae-add-content {
+    width: 100%;
+}
+
+.tri-ae-save-row {
+    padding-top: 0.5rem;
+}
+.tri-ae-save-row .tri-ae-save-btn {
+    width: 100%;
+}

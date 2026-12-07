@@ -95,18 +95,36 @@ describe('pluginBuild', () => {
             name: 'TriiiceratopsDemo',
         });
         expect(lib.fileName()).toBe('iife.js');
-        expect(config.build?.rollupOptions?.external).toEqual([]);
+        expect(config.build?.rollupOptions?.external).toEqual([
+            'triiiceratops/ui',
+        ]);
         expect(config.build?.rollupOptions?.output).toMatchObject({
             inlineDynamicImports: true,
+            globals: {
+                'triiiceratops/ui': expect.stringContaining(
+                    'window.Triiiceratops.ui[k]',
+                ),
+            },
             intro: expect.stringContaining('__triChunkImport'),
         });
         expect(plugin(config, 'demo-lazy-chunks')).toBeDefined();
+    });
+
+    it('leaves host externals to the host in both formats', () => {
+        const options = { ...OPTIONS, hostExternal: [/^svelte(\/|$)/] };
+        expect(
+            configFor('iife', options).build?.rollupOptions?.external,
+        ).toEqual(['triiiceratops/ui', /^svelte(\/|$)/]);
+        expect(
+            configFor('es', options).build?.rollupOptions?.external,
+        ).toContainEqual(/^svelte(\/|$)/);
     });
 
     it('adds no loader to an IIFE without lazy chunks', () => {
         const config = configFor('iife', { ...OPTIONS, iifeLazyChunks: {} });
         expect(config.build?.rollupOptions?.output).toEqual({
             inlineDynamicImports: true,
+            globals: { 'triiiceratops/ui': expect.any(String) },
         });
         expect(plugin(config, 'demo-lazy-chunks')).toBeUndefined();
     });

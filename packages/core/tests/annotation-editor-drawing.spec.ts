@@ -2697,7 +2697,7 @@ test.describe('keyboard cancel and delete', () => {
         // `showModal`, which is what the top layer is reached through.
         expect(
             await page
-                .locator('dialog.modal')
+                .locator('dialog.tri-ae-modal')
                 .evaluate((dialog) => dialog.matches(':modal')),
         ).toBe(true);
 

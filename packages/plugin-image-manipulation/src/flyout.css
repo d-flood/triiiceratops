@@ -1,24 +1,169 @@
 /*
- * The plugin's package-owned GLOBAL stylesheet, installed through the SDK style
- * service (see styles.ts) and minified on its way into the bundle.
- *
- * Almost all of the Flyout's look is idiomatic, Svelte-scoped CSS in
- * `Flyout.svelte`'s `<style>` block, extracted at build time by `bundledCss()`
- * and installed CSP-safe under the `bundled` id, together with the shared
- * `@triiiceratops/ui` Range/Tooltip primitives it renders.
- *
- * What remains here is the small set of rules that are GENUINELY global: the
- * downward-flyout flip, keyed off the ancestor `[data-flyout-panel]` element that
- * core (not this component) owns and stamps with the growth-direction class. A
- * Svelte-scoped rule cannot reach an ancestor outside the component, so these
- * stay an installed global sheet. They match the component's plain (un-hashed)
- * class names, which the scoped elements still carry, so they compose correctly.
- *
- * Placement: the default (upward flyout, viewer's inline bottom bar) stacks the
- * sliders ABOVE the base; a downward flyout (top toolbar) flips both the cluster
- * and the base so the sliders still hang toward the canvas.
+ * The flyout's stylesheet, installed through the SDK style service (see
+ * styles.ts) and minified on its way into the bundle.
  */
+/* ---- Boxless cluster layout ---- */
+.tri-im-cluster {
+    --tri-im-col-w: 2.25rem;
+    --tri-im-col-gap: 0rem;
+    --tri-im-pad-x: 0.25rem;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: stretch;
+    color: var(--tri-toolbar-content, currentColor);
+    /* A slight frosted backing on the whole flyout so the bare sliders stay
+       readable when overlaid on the image. Lighter than the .tri-im-base
+       glass, which sits on top and keeps its own look. */
+    border-radius: var(--tri-radius-toolbar, 0.75rem);
+    background-color: color-mix(
+        in oklab,
+        var(--tri-toolbar-bg, #fff) 35%,
+        transparent
+    );
+}
 
+/* All three rows share the same 3-column grid so sliders, icons and buttons
+   line up in their columns. */
+.tri-im-sliders,
+.tri-im-labels,
+.tri-im-actions {
+    display: grid;
+    grid-template-columns: repeat(3, var(--tri-im-col-w));
+    column-gap: var(--tri-im-col-gap);
+    justify-content: center;
+    padding-inline: var(--tri-im-pad-x);
+}
+.tri-im-sliders {
+    padding-block: 0.25rem;
+}
+
+.tri-im-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* The same glass treatment used by the toolbar/nav bars. The blur/fill live
+   on a ::before layer (not directly on .tri-im-base, which also carries
+   `border`) — combining `backdrop-filter` and `border` on the same element
+   makes the browser paint the border in its own compositing pass, on top of
+   nested content like the action buttons' tooltips regardless of z-index. */
+.tri-im-base {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding-block: 0.375rem;
+    border-radius: var(--tri-radius-toolbar, 0.75rem);
+    border: 1px solid var(--tri-surface-border, rgb(0 0 0 / 0.15));
+    color: var(--tri-toolbar-content, currentColor);
+    box-shadow: var(
+        --ui-chrome-shadow,
+        0 10px 15px -3px rgb(0 0 0 / 0.15),
+        0 4px 6px -4px rgb(0 0 0 / 0.15)
+    );
+}
+.tri-im-base::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: calc(var(--tri-radius-toolbar, 0.75rem) - 1px);
+    background-color: color-mix(
+        in oklab,
+        var(--tri-toolbar-bg, #fff) 70%,
+        transparent
+    );
+    backdrop-filter: blur(8px);
+}
+
+/* A slim vertical slider built by rotating core's themed range. */
+.tri-im-vwrap {
+    position: relative;
+    width: 1.5rem;
+    height: 6.5rem;
+    /* Let clicks in the empty space around the thin slider fall through to
+       the image; only the slider itself is interactive. */
+    pointer-events: none;
+}
+.tri-im-vwrap .tri-im-vrange {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 6.5rem;
+    transform: translate(-50%, -50%) rotate(-90deg);
+    pointer-events: auto;
+    /* A more opaque track color so it reads over any image. */
+    --range-bg: color-mix(
+        in oklab,
+        var(--tri-toolbar-bg, #fff) 90%,
+        transparent
+    );
+    /* Keep the fill/handle the primary accent so it stays distinct from the
+       neutral glass track in every theme. */
+    --range-progress: var(--tri-color-primary, #2563eb);
+    filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.35));
+}
+
+.tri-im-cap {
+    flex-direction: column;
+    line-height: 1;
+    gap: 0.125rem;
+}
+.tri-im-cap svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    fill: currentColor;
+    opacity: 0.85;
+}
+.tri-im-val {
+    font-size: 0.625rem;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.85;
+    white-space: nowrap;
+}
+
+.tri-im-act {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ui-hit, 2.25rem);
+    height: var(--ui-hit, 2.25rem);
+    padding: 0;
+    border: none;
+    border-radius: var(--tri-radius-buttons, 0.5rem);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+}
+.tri-im-act:hover {
+    background-color: color-mix(in oklab, currentColor 12%, transparent);
+}
+.tri-im-act.tri-im-on {
+    background-color: var(--tri-color-primary, #2563eb);
+    color: var(--tri-color-primary-content, #fff);
+}
+.tri-im-act.tri-im-reset:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+.tri-im-act.tri-im-reset:disabled:hover {
+    background: transparent;
+}
+.tri-im-ccw svg {
+    transform: scaleX(-1);
+}
+.tri-im-act svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    fill: currentColor;
+}
+
+/* Core stamps the growth direction on its own flyout panel: a downward flyout
+   (top toolbar) flips the cluster and base so the sliders still hang toward the
+   canvas. */
 [data-flyout-panel].down .tri-im-cluster {
     flex-direction: column-reverse;
 }

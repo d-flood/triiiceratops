@@ -4,7 +4,7 @@
         "canvas-claim",
         "published-state",
         "shared-core-utils",
-        "shared-svelte-runtime",
+        "shared-ui",
         "transport-chrome"
     ]
 }

@@ -234,34 +234,7 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-07-31 · **Review by:** 2027-01-31
 
-### 6. `svelte/prefer-svelte-reactivity` — plain `Set`/`Map`/`Date` deliberately kept out of reactivity
-
-- **Code:** `svelte/prefer-svelte-reactivity` (eslint, `eslint-plugin-svelte`)
-- **Mechanism:** rule-named `eslint-disable-next-line` comments, one per
-  declaration, each carrying its own one-line reason at the site. Every current
-  site:
-    - `packages/plugin-annotation-editor/src/mount.svelte.ts` — the one-time
-      context `Map` handed to Svelte's `mount()`.
-    - `packages/plugin-annotation-editor/src/AnnotationStore.svelte.ts` — two
-      `new Date()` values stringified on the next line.
-    - `packages/plugin-av/src/stages.svelte.ts` — the stage ledger (canvas id →
-      stage + claim), which nothing renders from: the panel renders from the
-      `views` snapshot the manager publishes; and a function-local `Map` built
-      and discarded inside one manifest diff.
-- **Rationale:** the rule assumes a collection or `Date` in a `.svelte`/`.svelte.ts`
-  module is state something renders from, and prescribes the reactive equivalent.
-  None of these are: each is a function-local temporary, a one-shot value, or a
-  ledger nothing renders from, and reactivity on any of them is unobservable
-  overhead.
-- **Behavior test:** `packages/plugin-av/src/activation.test.ts` — "activation
-  and the canvas claim" covers the stage ledger: it re-scans when the manifest
-  changes, drops the stage of a canvas that leaves between scans, and releases
-  every claim when the activation is torn down. The function-local temporaries
-  and one-shot values have no observable behaviour to pin.
-- **Owner:** David Flood <david_flood@fas.harvard.edu>
-- **Recorded:** 2026-08-08 · **Review by:** 2027-02-08
-
-### 7. bare `console.warn` — `packages/plugin-image-export/src/Panel.svelte` (cross-origin refusal)
+### 6. bare `console.warn` — `packages/plugin-image-export/src/Panel.ts` (cross-origin refusal)
 
 - **Code:** bare `console.*` in `packages/plugin-*/src/**`, banned by the plugin
   distribution-cleanup guard (`distribution-cleanup.guard.test.ts`).
@@ -290,7 +263,7 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-08-11 · **Review by:** 2027-02-11
 
-### 8. bare `console.warn` — `packages/plugin-av/src/degradation.ts` and `packages/plugin-av/src/sequencer/segments.ts` (manifest degradation warnings)
+### 7. bare `console.warn` — `packages/plugin-av/src/degradation.ts` and `packages/plugin-av/src/sequencer/segments.ts` (manifest degradation warnings)
 
 - **Code:** bare `console.*` in `packages/plugin-*/src/**`, banned by the plugin
   distribution-cleanup guard (`distribution-cleanup.guard.test.ts`).
@@ -344,31 +317,7 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-08-13 · **Review by:** 2027-02-13
 
-### 9. `svelte/no-svelte-internal` — `packages/core/src/lib/shared-svelte-runtime.test.ts` (the shared Svelte runtime's parity test)
-
-- **Code:** `svelte/no-svelte-internal` (eslint, `eslint-plugin-svelte`)
-- **Mechanism:** one rule-named `eslint-disable-next-line` on the single
-  `import … from 'svelte/internal/client'` statement in the repo.
-- **Rationale:** core publishes a hand-curated shared Svelte runtime on
-  `window.Triiiceratops` (`SharedSvelteRuntime`) so first-party plugins released
-  from this repo need not bundle their own (13.24 KB gzip against 1.51 KB shared,
-  measured on a representative transport). Core does not depend on Svelte, so
-  `shared-svelte-runtime.ts` reimplements the curated helpers. The parity test is the one place that imports Svelte's real
-  helpers, as the reference the reimplementation is compared against: it compiles
-  a component with the installed Svelte, runs it on both, and requires identical
-  DOM, `bind:this` calls and teardown. Third-party authors are still told to
-  bundle their own runtime (`/docs/plugin-authoring/`). When Svelte 6 moves or
-  removes these helpers, this test and the plugin build fail loudly.
-- **Behavior test:** `packages/core/src/lib/shared-svelte-runtime.test.ts` —
-  asserts the fixture exercises exactly the curated helper set and that it
-  mounts, binds and unmounts identically on both runtimes;
-  `packages/core/tests/av-video.spec.ts` loads the built element and AV IIFEs on
-  one page; `packages/plugin-av/scripts/check-shared-runtime.mjs` fails the
-  plugin build if its IIFE needs a helper outside the curated set.
-- **Owner:** David Flood <david_flood@fas.harvard.edu>
-- **Recorded:** 2026-12-06 · **Review by:** 2027-06-06
-
-### 10. bare `console.error` — `packages/plugin-av/src/sharedRuntimeGate.ts` (the version-skew gate)
+### 8. bare `console.error` — `packages/plugin-av/src/sharedRuntimeGate.ts` (the version-skew gate)
 
 - **Code:** bare `console.*` in `packages/plugin-*/src/**`, banned by the plugin
   distribution-cleanup guard (`distribution-cleanup.guard.test.ts`).
@@ -376,27 +325,26 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
   generated gate source, one per call site. The gate emits at most ONE line per
   page load and then returns.
 - **Rationale:** this is the diagnostic of a bundle that has no core to report
-  through. The plugin's IIFE consumes core's shared Svelte runtime rather than
-  bundling one, so its compiled components dereference
-  `window.Triiiceratops.svelteInternal` at module scope — before any structured
-  channel exists, and before `definePlugin`'s activation-time negotiation can
-  refuse anything. Without this gate the two real failure modes are a bare
+  through. The plugin's IIFE reads core's curated utilities off
+  `window.Triiiceratops.core` rather than bundling them, before any structured
+  channel exists and before `definePlugin`'s activation-time negotiation can
+  refuse anything. Without this gate the real failure modes are a bare
   `ReferenceError: Triiiceratops is not defined` (core absent, or loaded after
-  this script) and a bare `TypeError: s.from_html is not a function` (core too
-  old, or core's shim lacks a helper this build needs), both thrown ahead of registration,
+  this script) and a bare `TypeError … is not a function` (core too old to
+  publish a utility this build needs), both thrown ahead of registration,
   leaving the host's `plugins.get(...)` returning `undefined` with nothing to
   explain it. There is no channel to route this to: `pluginerror` and
   `viewererror` are reached through the very namespace that is missing.
 - **Behavior test:** `packages/plugin-av/src/sharedRuntimeGate.test.ts` evaluates
-  the generated gate source against a page with no core, a core sharing no
-  runtime, and a core whose helper was renamed, and pins that each emits exactly
+  the generated gate source against a page with no core, a core publishing no
+  utilities, and a core whose utility was renamed, and pins that each emits exactly
   one diagnostic naming the cause, throws nothing, and does not let the bundle
   body run; `packages/plugin-av/scripts/check-shared-runtime.mjs` fails the build
   if the built IIFE ever ships without the gate.
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-08-13 · **Review by:** 2027-02-13
 
-### 11. `svelte/no-at-html-tags` — `apps/site/src/lib/Search.svelte` (the Pagefind excerpt)
+### 9. `svelte/no-at-html-tags` — `apps/site/src/lib/Search.svelte` (the Pagefind excerpt)
 
 - **Code:** `svelte/no-at-html-tags` (eslint, `eslint-plugin-svelte`)
 - **Mechanism:** one rule-named `eslint-disable-next-line` on the single
@@ -418,35 +366,3 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
   to put in the index in the first place.
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-08-28 · **Review by:** 2027-02-28
-
-### 12. `a11y_no_static_element_interactions` — `packages/plugin-annotation-editor/src/DrawingLayer.svelte`
-
-- **Code:** `a11y_no_static_element_interactions` (Svelte compiler)
-- **File / target:** two `<div>`s in the drawing layer's markup — the
-  `.drawing-surface` root, and the `.edit-shape` box drawn around the annotation
-  under edit. Nothing else in this package suppresses this code.
-- **Mechanism:** two rule-named `<!-- svelte-ignore ... -->` comments, one
-  immediately above each element.
-- **Rationale:** neither `<div>` is the interactive element; each is a
-  hit-testing surface whose keyboard path lives elsewhere, and giving either one
-  a role would add an accessible node over pixels that already have one.
-  `.drawing-surface` takes pointer events only while a tool is armed (ADR 0020),
-  and creation from the keyboard never goes through it: the panel's tool
-  `<button>` is what places a default shape, so a role and a `tabindex` here
-  would put an unnamed tab stop over the whole image for no gesture. Inside
-  `.edit-shape`, every control point IS a real `<button>` with an accessible
-  name — the move affordance and each handle or vertex — and the container
-  carries the pointer handlers only because which control point a pointer
-  reached is decided by `handleAtPoint` rather than by document order (on a
-  small shape the handles overlap and the topmost is not the nearest), and the
-  `onkeydown` only because a nudge with one of those buttons focused bubbles to
-  it. Adding `role`/`tabindex` to the container would give the shape a second,
-  duplicate accessible name beside its own move button.
-- **Behavior test:** `packages/core/tests/annotation-editor-drawing.spec.ts` —
-  "every handle is a focusable element with an accessible name" and "every
-  persisted annotation is focusable and labelled while the editor is open" pin
-  that the control points are reachable and named; "an armed drag draws instead
-  of panning, and the image does not move" pins the surface's one pointer
-  behavior.
-- **Owner:** David Flood <david_flood@fas.harvard.edu>
-- **Recorded:** 2026-09-10 · **Review by:** 2027-03-10

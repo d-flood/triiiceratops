@@ -34,7 +34,7 @@ export type Child =
 export interface Props {
     class?: MaybeFn<string | false | null | undefined>;
     style?: MaybeFn<string | false | null | undefined>;
-    ref?: (el: any) => void;
+    ref?(el: Element): void;
     [key: string]: unknown;
 }
 
@@ -622,30 +622,52 @@ export function uiTextInput(opts: {
     return node;
 }
 
-export function uiNativeSelect(opts: {
-    value: () => string;
-    options: () => { value: string; label: string }[];
-    size?: UiSize;
-    class?: string;
-    style?: string;
-    'aria-label'?: MaybeFn<string>;
-    onchange?: (e: Event) => void;
-}): HTMLSelectElement {
-    const size = opts.size ?? 'md';
+export interface NativeSelectOption {
+    value: string;
+    label: string;
+    disabled?: boolean;
+}
+
+export function uiNativeSelect(
+    opts: Props & {
+        value: () => string;
+        options: () => NativeSelectOption[];
+        size?: UiSize;
+        class?: string;
+        style?: string;
+    },
+): HTMLSelectElement {
+    const {
+        value,
+        options,
+        size = 'md',
+        class: cls,
+        style = '',
+        ...rest
+    } = opts;
     const sel = h('select', {
-        class: cx('native-select', opts.class),
-        style: `--size:${fieldSize(size)};--fontsize:${FONT_SIZE[SIZES.indexOf(size)]};${opts.style ?? ''}`,
-        'aria-label': opts['aria-label'],
-        onchange: opts.onchange,
+        ...rest,
+        class: cx('native-select', cls),
+        style: `--size:${fieldSize(size)};--fontsize:${FONT_SIZE[SIZES.indexOf(size)]};${style}`,
+    });
+    // An in-page picker is a nested overlay: its Escape must not also dismiss the panel around it.
+    sel.addEventListener('keydown', (e) => {
+        if (
+            e.key === 'Escape' &&
+            CSS.supports('selector(:open)') &&
+            sel.matches(':open')
+        )
+            e.stopPropagation();
     });
     syncEffect(() => {
-        const listOpts = opts.options();
-        const cur = opts.value();
+        const listOpts = options();
+        const cur = value();
         sel.textContent = '';
         for (const o of listOpts) {
             const opt = document.createElement('option');
             opt.value = o.value;
             opt.textContent = o.label;
+            opt.disabled = !!o.disabled;
             sel.appendChild(opt);
         }
         sel.selectedIndex = listOpts.findIndex((o) => o.value === cur);

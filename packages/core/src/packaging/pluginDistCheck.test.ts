@@ -23,8 +23,19 @@ function writeDist(files: Record<string, string>): void {
     }
 }
 
+function writeManifest(exportsDot: Record<string, string>): void {
+    writeFileSync(
+        join(packageDir, 'package.json'),
+        JSON.stringify({ exports: { '.': exportsDot } }),
+    );
+}
+
 beforeEach(() => {
     packageDir = mkdtempSync(join(tmpdir(), 'plugin-dist-'));
+    writeManifest({
+        svelte: './dist/svelte/index.js',
+        import: './dist/index.js',
+    });
 });
 
 afterEach(() => {
@@ -71,6 +82,34 @@ describe('checkPluginDist', () => {
         writeDist({ 'index.js': CLEAN['index.js'] });
         expect(checkPluginDist(packageDir)).toEqual([
             'dist/svelte holds no build',
+        ]);
+    });
+});
+
+describe('checkPluginDist for a vanilla plugin', () => {
+    beforeEach(() => writeManifest({ import: './dist/index.js' }));
+
+    it('passes builds with no Svelte in them', () => {
+        writeDist({
+            'index.js': 'import{h}from"triiiceratops/ui";export const a=h;',
+            'iife.js': '(function(){})();',
+        });
+        expect(checkPluginDist(packageDir)).toEqual([]);
+    });
+
+    it('allows an on-demand import of the host Svelte', () => {
+        writeDist({ 'index.js': 'export const m=()=>import("svelte");' });
+        expect(checkPluginDist(packageDir)).toEqual([]);
+    });
+
+    it('fails any build that bundles or statically imports Svelte', () => {
+        writeDist({
+            'index.js': `${RUNTIME}export const a=1;`,
+            'iife.js': 'import{mount}from"svelte";',
+        });
+        expect(checkPluginDist(packageDir)).toEqual([
+            'iife.js carries Svelte',
+            'index.js carries Svelte',
         ]);
     });
 });

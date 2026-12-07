@@ -11,23 +11,17 @@ import { pluginBuild } from '../core/src/packaging/pluginBuild';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 /**
- * Build the annotation-editor plugin into a self-contained bundle per format.
+ * Build the annotation-editor plugin for one format.
  *
  * `BUILD_FORMAT=es`   → `dist/index.js` (the ESM entry) + `dist/testing/index.js`
  *                       (the adapter-conformance kit subpath).
- * `BUILD_FORMAT=svelte` → `dist/svelte/index.js` (the ESM entry, with the Svelte
- *                       runtime left external for the `svelte` condition).
  * `BUILD_FORMAT=iife` → `dist/iife.js` (a `<script>`-loadable bundle that
  *                       registers into `window.Triiiceratops.plugins`).
  *
- * Everything about the terser pass, the global-CSS minification, the bundled
- * Svelte runtime and the peer externals is `pluginBuild`'s; what is specific to
- * this package is the two-entry ESM build and `vitest`.
- *
  * The `/testing` entry imports vitest, which is left external so it resolves
- * from the consumer's own test runner rather than being bundled into the shipped
- * kit. It is the only entry that reaches it, and the IIFE does not ship it at
- * all.
+ * from the consumer's own test runner. Svelte is left to the host in both
+ * formats: it is only imported on demand, to mount a host's `bodyEditor`
+ * component with the host's own runtime.
  */
 export default defineConfig(
     pluginBuild({
@@ -38,8 +32,8 @@ export default defineConfig(
             index: 'src/index.ts',
             'testing/index': 'src/testing/index.ts',
         },
-        svelteEntries: ['index'],
         iifeEntry: 'src/iife.ts',
         extraExternal: ['vitest'],
+        hostExternal: [/^svelte(\/|$)/],
     }),
 );

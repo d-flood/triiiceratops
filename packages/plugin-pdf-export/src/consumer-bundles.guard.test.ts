@@ -2,7 +2,6 @@
 /** Consumer-bundle regression over the built ESM entry and IIFE. */
 
 import { mkdtempSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -113,9 +112,6 @@ describe('the built ESM entry survives a consumer bundle', () => {
             // What a consumer's bundle may still reference by bare specifier is
             // exactly the declared peers: anything else here is a dependency
             // this package bundled into the host's application by accident.
-            // `svelte` is absent from the set: though an optional peer, it is
-            // externalized only by the `svelte`-condition build in
-            // `dist/svelte/`; this default build bundles its own runtime.
             const specifiers = new Set<string>();
             for (const match of consumer.matchAll(/from\s*["']([^"']+)["']/g)) {
                 if (match[1]) specifiers.add(match[1]);
@@ -141,12 +137,13 @@ describe('the built ESM entry survives a consumer bundle', () => {
             // nothing but this notices if it goes. The marker is in its MINIFIED
             // shape — no space before the brace — so a build that stopped running
             // `minifyCss` over the `?raw` import fails here too.
-            expect(consumer).toContain('.tri-pdf{');
+            expect(consumer).toContain('.tri-pdf-summary{');
+            expect(consumer).toContain('.tri-kit-panel{');
         });
     });
 });
 
-describe('the built IIFE leaves pdf-lib to its sibling chunk', () => {
+describe('the built IIFE', () => {
     it('carries no pdf-lib code', () => {
         const iife = read(IIFE);
         expect(iife, `${IIFE} is missing`).not.toBe('');
@@ -154,30 +151,17 @@ describe('the built IIFE leaves pdf-lib to its sibling chunk', () => {
         expect(iife).toContain('"pdf-lib.js"');
     });
 
+    it("reads core's toolkit off the namespace instead of bundling it", () => {
+        const iife = read(IIFE);
+        expect(iife).toContain('window.Triiiceratops.ui');
+        // A bundled copy would be minified; only an external one is called by name.
+        expect(iife).toMatch(/\.uiButton\(/);
+    });
+
     it('ships pdf-lib as an import-free module beside it', () => {
         const chunk = read(PDF_LIB_CHUNK);
         expect(chunk, `${PDF_LIB_CHUNK} is missing`).toContain(PDF_LIB_MARKER);
         expect(chunk).not.toMatch(/\bimport\s*[({"'*]|\bfrom\s*["']/);
         expect(chunk).toMatch(/\bPDFDocument\b/);
-    });
-});
-
-describe('the optional svelte peer', () => {
-    it('starts at the Svelte version the svelte build is compiled with', () => {
-        const manifest = JSON.parse(
-            readFileSync(
-                resolve(
-                    dirname(fileURLToPath(import.meta.url)),
-                    '../package.json',
-                ),
-                'utf8',
-            ),
-        );
-        const { version } = createRequire(import.meta.url)(
-            'svelte/package.json',
-        ) as { version: string };
-
-        expect(manifest.peerDependencies.svelte).toBe(`^${version}`);
-        expect(manifest.peerDependenciesMeta.svelte.optional).toBe(true);
     });
 });

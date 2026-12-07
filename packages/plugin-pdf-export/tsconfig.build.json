@@ -20,6 +20,6 @@
         "skipLibCheck": true,
         "forceConsistentCasingInFileNames": true
     },
-    "include": ["src/**/*.ts", "src/svelte-shim.d.ts"],
+    "include": ["src/**/*.ts"],
     "exclude": ["src/**/*.test.ts", "dist", "node_modules"]
 }

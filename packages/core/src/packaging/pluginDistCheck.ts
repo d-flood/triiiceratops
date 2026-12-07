@@ -4,6 +4,10 @@
  * bundle none. The runtime marker must stay in the default builds, or a Svelte
  * rename would leave the `dist/svelte/` check passing vacuously.
  *
+ * A plugin whose manifest declares no `svelte` export condition is vanilla: no
+ * build may bundle or statically import Svelte. An on-demand `import("svelte")`
+ * is allowed, for mounting a host's own Svelte component.
+ *
  * Run from a plugin's package directory: `node ../core/src/packaging/pluginDistCheck.ts`.
  */
 import { readdirSync, readFileSync } from 'node:fs';
@@ -18,6 +22,8 @@ const INTERNAL_IMPORT =
     /(?:\bfrom\s*|\bimport\s*\(?\s*)["']svelte\/internal(?:\/[^"']*)?["']/;
 const SVELTE_IMPORT =
     /(?:\bfrom\s*|\bimport\s*\(?\s*)["']svelte(?:\/[^"']*)?["']/;
+const STATIC_SVELTE_IMPORT =
+    /(?:\bfrom\s*|\bimport\s*)["']svelte(?:\/[^"']*)?["']/;
 
 function jsFiles(dir: string): string[] {
     return readdirSync(dir, { withFileTypes: true, recursive: true })
@@ -28,6 +34,9 @@ function jsFiles(dir: string): string[] {
 
 /** Every problem with a built plugin's `dist/`; empty when it is clean. */
 export function checkPluginDist(packageDir: string): string[] {
+    const manifest = JSON.parse(
+        readFileSync(join(packageDir, 'package.json'), 'utf8'),
+    );
     const dist = join(packageDir, 'dist');
     const shared = join(dist, SVELTE_DIR);
     const files = jsFiles(dist).map((path) => ({
@@ -38,6 +47,18 @@ export function checkPluginDist(packageDir: string): string[] {
     const bundled = files.filter((f) => !inShared(f.name));
     const svelte = files.filter((f) => inShared(f.name));
     const problems: string[] = [];
+
+    if (!manifest.exports?.['.']?.svelte) {
+        for (const file of files) {
+            if (
+                STATIC_SVELTE_IMPORT.test(file.text) ||
+                file.text.includes(RUNTIME_MARKER)
+            ) {
+                problems.push(`${file.name} carries Svelte`);
+            }
+        }
+        return problems;
+    }
 
     for (const file of bundled) {
         if (INTERNAL_IMPORT.test(file.text)) {
@@ -72,7 +93,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
             `Plugin dist check failed:\n${problems.map((p) => `- ${p}`).join('\n')}`,
         );
     }
-    console.log(
-        'plugin-dist: default builds carry no svelte/internal import; the svelte build imports its runtime',
-    );
+    console.log('plugin-dist: ok');
 }

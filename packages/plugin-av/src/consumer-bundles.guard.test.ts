@@ -2,7 +2,6 @@
 /** Consumer-bundle regression over the built ESM entry. */
 
 import { mkdtempSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,7 +57,7 @@ type ExportName = keyof typeof CONSUMERS;
 const EXPORTS = Object.keys(CONSUMERS) as ExportName[];
 
 /** The peers the ESM build declares; a consumer's bundler resolves them. */
-const PEERS = ['svelte', '@triiiceratops/plugin-sdk', 'triiiceratops'];
+const PEERS = ['@triiiceratops/plugin-sdk', 'triiiceratops'];
 
 /**
  * Bundle one consumer that imports exactly one export and re-exports it.
@@ -66,7 +65,7 @@ const PEERS = ['svelte', '@triiiceratops/plugin-sdk', 'triiiceratops'];
  * Re-exported rather than merely referenced so the export cannot be shaken away
  * as unused, which would make every "is the rest gone?" assertion below pass
  * over an empty bundle. The peers stay external exactly as a host application's
- * build leaves them — a host has core and Svelte of its own — so what remains
+ * build leaves them — a host has core of its own — so what remains
  * is this package's own retained graph and nothing else.
  *
  * Only the ENTRY chunk is returned. The plugin's lazy halves stay lazy through
@@ -179,8 +178,8 @@ describe('the built ESM entry survives a consumer bundle', () => {
                 const bundle = bundles.get(name) ?? '';
                 // Not every export reaches every peer, so the assertion is that
                 // whatever IS reached is reached by bare specifier rather than
-                // bundled: a peer that got inlined would put a second Svelte or a
-                // second copy of core in the host's application.
+                // bundled: a peer that got inlined would put a second copy of core
+                // in the host's application.
                 for (const peer of PEERS) {
                     if (!bundle.includes(peer)) continue;
                     expect(bundle).toMatch(
@@ -191,25 +190,5 @@ describe('the built ESM entry survives a consumer bundle', () => {
                 }
             },
         );
-    });
-});
-
-describe('the optional svelte peer', () => {
-    it('starts at the Svelte version the ESM build is compiled with', () => {
-        const manifest = JSON.parse(
-            readFileSync(
-                resolve(
-                    dirname(fileURLToPath(import.meta.url)),
-                    '../package.json',
-                ),
-                'utf8',
-            ),
-        );
-        const { version } = createRequire(import.meta.url)(
-            'svelte/package.json',
-        ) as { version: string };
-
-        expect(manifest.peerDependencies.svelte).toBe(`^${version}`);
-        expect(manifest.peerDependenciesMeta.svelte.optional).toBe(true);
     });
 });

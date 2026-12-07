@@ -3,14 +3,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // A Svelte runtime diagnostic code: present once in every production runtime,
-// absent from a plugin build that imports Svelte instead of bundling it.
+// absent from a build that carries no Svelte.
 const RUNTIME_MARKER = 'effect_update_depth_exceeded';
 const ELEMENT_CHUNK = /^triiiceratops-element-/;
-const PLUGINS = [
-    '@triiiceratops/plugin-image-manipulation',
-    '@triiiceratops/plugin-image-export',
-    '@triiiceratops/plugin-pdf-export',
+const VANILLA = [
     '@triiiceratops/plugin-annotation-editor',
+    '@triiiceratops/plugin-image-export',
+    '@triiiceratops/plugin-image-manipulation',
+    '@triiiceratops/plugin-pdf-export',
 ];
 const AV = '@triiiceratops/plugin-av';
 const PANEL_STYLES = [
@@ -47,7 +47,7 @@ async function assertPluginStyles(host, label) {
                 host
                     .locator('.tri-im-cluster')
                     .evaluate((el) => getComputedStyle(el).display),
-            { message: `${label}: image-manipulation scoped CSS applies` },
+            { message: `${label}: image-manipulation stylesheet applies` },
         )
         .toBe('inline-flex');
 
@@ -76,36 +76,31 @@ async function assertPluginStyles(host, label) {
     }
 }
 
-// plugin-svelte-condition: the plugins' `svelte` builds share the app's runtime in both hosts.
+// plugin-svelte-condition: a Svelte app keeps its one Svelte runtime; no plugin adds another.
 export default {
     name: 'plugin-svelte-condition',
     buildScript: 'build',
     serveDir: 'dist',
     manifestTarget: 'public/manifest.json',
     browser: true,
-    tarballs: ['triiiceratops', '@triiiceratops/plugin-sdk', ...PLUGINS, AV],
+    tarballs: ['triiiceratops', '@triiiceratops/plugin-sdk', ...VANILLA, AV],
     async assert({ page, baseURL, pageErrors, fixtureDir, serveRoot }) {
-        for (const plugin of PLUGINS) {
-            const dist = join(fixtureDir, 'node_modules', plugin, 'dist');
+        for (const plugin of [...VANILLA, AV]) {
             expect(
-                count(readFileSync(join(dist, 'index.js'), 'utf8')),
-                `${plugin}: default build bundles the marked runtime`,
-            ).toBe(1);
-            expect(
-                count(readFileSync(join(dist, 'svelte/index.js'), 'utf8')),
-                `${plugin}: svelte build imports its runtime`,
+                count(
+                    readFileSync(
+                        join(
+                            fixtureDir,
+                            'node_modules',
+                            plugin,
+                            'dist/index.js',
+                        ),
+                        'utf8',
+                    ),
+                ),
+                `${plugin}: vanilla build carries no Svelte runtime`,
             ).toBe(0);
         }
-        expect(
-            count(
-                readFileSync(
-                    join(fixtureDir, 'node_modules', AV, 'dist/index.js'),
-                    'utf8',
-                ),
-            ),
-            `${AV}: ESM imports its runtime`,
-        ).toBe(0);
-
         const files = jsFiles(serveRoot);
         const element = files.filter((f) => ELEMENT_CHUNK.test(f.name));
         const elementSource = readFileSync(

@@ -350,15 +350,12 @@ importers:
 
   packages/plugin-annotation-editor:
     devDependencies:
-      '@sveltejs/vite-plugin-svelte':
-        specifier: ^6.2.4
-        version: 6.2.4(supports-color@10.2.2)(svelte@5.57.2(@typescript-eslint/types@8.68.0))(vite@6.4.1(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.49.2))
+      '@triiiceratops/plugin-kit':
+        specifier: workspace:*
+        version: link:../plugin-kit
       '@triiiceratops/plugin-sdk':
         specifier: workspace:*
         version: link:../plugin-sdk
-      '@triiiceratops/ui':
-        specifier: workspace:*
-        version: link:../ui
       '@types/node':
         specifier: ^24.10.1
         version: 24.10.1
@@ -368,9 +365,6 @@ importers:
       svelte:
         specifier: 5.57.2
         version: 5.57.2(@typescript-eslint/types@8.68.0)
-      svelte-check:
-        specifier: ^4.3.4
-        version: 4.3.4(picomatch@4.0.3)(svelte@5.57.2(@typescript-eslint/types@8.68.0))(typescript@5.9.3)
       triiiceratops:
         specifier: workspace:*
         version: link:../core
@@ -390,15 +384,9 @@ importers:
         specifier: ^1.7.0
         version: 1.7.0
     devDependencies:
-      '@sveltejs/vite-plugin-svelte':
-        specifier: ^6.2.4
-        version: 6.2.4(supports-color@10.2.2)(svelte@5.57.2(@typescript-eslint/types@8.68.0))(vite@6.4.1(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.49.2))
       '@triiiceratops/plugin-sdk':
         specifier: workspace:*
         version: link:../plugin-sdk
-      '@triiiceratops/ui':
-        specifier: workspace:*
-        version: link:../ui
       '@types/node':
         specifier: ^24.10.1
         version: 24.10.1
@@ -408,12 +396,6 @@ importers:
       happy-dom:
         specifier: ^20.11.6
         version: 20.11.6
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2(@typescript-eslint/types@8.68.0)
-      svelte-check:
-        specifier: ^4.3.4
-        version: 4.3.4(picomatch@4.0.3)(svelte@5.57.2(@typescript-eslint/types@8.68.0))(typescript@5.9.3)
       triiiceratops:
         specifier: workspace:*
         version: link:../core
@@ -429,24 +411,15 @@ importers:
 
   packages/plugin-image-export:
     devDependencies:
-      '@sveltejs/vite-plugin-svelte':
-        specifier: ^6.2.4
-        version: 6.2.4(supports-color@10.2.2)(svelte@5.57.2(@typescript-eslint/types@8.68.0))(vite@6.4.1(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.49.2))
+      '@triiiceratops/plugin-kit':
+        specifier: workspace:*
+        version: link:../plugin-kit
       '@triiiceratops/plugin-sdk':
         specifier: workspace:*
         version: link:../plugin-sdk
-      '@triiiceratops/ui':
-        specifier: workspace:*
-        version: link:../ui
       '@vitest/coverage-v8':
         specifier: 4.0.15
         version: 4.0.15(supports-color@10.2.2)(vitest@4.0.15(@opentelemetry/api@1.9.1)(@types/node@24.10.1)(happy-dom@20.11.6)(jiti@2.7.0)(jsdom@27.3.0(postcss@8.5.19)(supports-color@10.2.2))(lightningcss@1.32.0)(terser@5.49.2))
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2(@typescript-eslint/types@8.68.0)
-      svelte-check:
-        specifier: ^4.3.4
-        version: 4.3.4(picomatch@4.0.3)(svelte@5.57.2(@typescript-eslint/types@8.68.0))(typescript@5.9.3)
       triiiceratops:
         specifier: workspace:*
         version: link:../core
@@ -462,24 +435,15 @@ importers:
 
   packages/plugin-image-manipulation:
     devDependencies:
-      '@sveltejs/vite-plugin-svelte':
-        specifier: ^6.2.4
-        version: 6.2.4(supports-color@10.2.2)(svelte@5.57.2(@typescript-eslint/types@8.68.0))(vite@6.4.1(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.49.2))
+      '@triiiceratops/plugin-kit':
+        specifier: workspace:*
+        version: link:../plugin-kit
       '@triiiceratops/plugin-sdk':
         specifier: workspace:*
         version: link:../plugin-sdk
-      '@triiiceratops/ui':
-        specifier: workspace:*
-        version: link:../ui
       '@vitest/coverage-v8':
         specifier: 4.0.15
         version: 4.0.15(supports-color@10.2.2)(vitest@4.0.15(@opentelemetry/api@1.9.1)(@types/node@24.10.1)(happy-dom@20.11.6)(jiti@2.7.0)(jsdom@27.3.0(postcss@8.5.19)(supports-color@10.2.2))(lightningcss@1.32.0)(terser@5.49.2))
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2(@typescript-eslint/types@8.68.0)
-      svelte-check:
-        specifier: ^4.3.4
-        version: 4.3.4(picomatch@4.0.3)(svelte@5.57.2(@typescript-eslint/types@8.68.0))(typescript@5.9.3)
       triiiceratops:
         specifier: workspace:*
         version: link:../core
@@ -493,33 +457,45 @@ importers:
         specifier: ^4.0.15
         version: 4.0.15(@opentelemetry/api@1.9.1)(@types/node@24.10.1)(happy-dom@20.11.6)(jiti@2.7.0)(jsdom@27.3.0(postcss@8.5.19)(supports-color@10.2.2))(lightningcss@1.32.0)(terser@5.49.2)
 
+  packages/plugin-kit:
+    devDependencies:
+      '@triiiceratops/plugin-sdk':
+        specifier: workspace:*
+        version: link:../plugin-sdk
+      '@vitest/coverage-v8':
+        specifier: 4.0.15
+        version: 4.0.15(supports-color@10.2.2)(vitest@4.0.15(@opentelemetry/api@1.9.1)(@types/node@24.10.1)(happy-dom@20.11.6)(jiti@2.7.0)(jsdom@27.3.0(postcss@8.5.19)(supports-color@10.2.2))(lightningcss@1.32.0)(terser@5.49.2))
+      jsdom:
+        specifier: ^27.3.0
+        version: 27.3.0(postcss@8.5.19)(supports-color@10.2.2)
+      triiiceratops:
+        specifier: workspace:*
+        version: link:../core
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.15
+        version: 4.0.15(@opentelemetry/api@1.9.1)(@types/node@24.10.1)(happy-dom@20.11.6)(jiti@2.7.0)(jsdom@27.3.0(postcss@8.5.19)(supports-color@10.2.2))(lightningcss@1.32.0)(terser@5.49.2)
+
   packages/plugin-pdf-export:
     dependencies:
       pdf-lib:
         specifier: ^1.17.1
         version: 1.17.1
     devDependencies:
-      '@sveltejs/vite-plugin-svelte':
-        specifier: ^6.2.4
-        version: 6.2.4(supports-color@10.2.2)(svelte@5.57.2(@typescript-eslint/types@8.68.0))(vite@6.4.1(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.49.2))
+      '@triiiceratops/plugin-kit':
+        specifier: workspace:*
+        version: link:../plugin-kit
       '@triiiceratops/plugin-sdk':
         specifier: workspace:*
         version: link:../plugin-sdk
-      '@triiiceratops/ui':
-        specifier: workspace:*
-        version: link:../ui
       '@vitest/coverage-v8':
         specifier: 4.0.15
         version: 4.0.15(supports-color@10.2.2)(vitest@4.0.15(@opentelemetry/api@1.9.1)(@types/node@24.10.1)(happy-dom@20.11.6)(jiti@2.7.0)(jsdom@27.3.0(postcss@8.5.19)(supports-color@10.2.2))(lightningcss@1.32.0)(terser@5.49.2))
       happy-dom:
         specifier: ^20.11.6
         version: 20.11.6
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2(@typescript-eslint/types@8.68.0)
-      svelte-check:
-        specifier: ^4.3.4
-        version: 4.3.4(picomatch@4.0.3)(svelte@5.57.2(@typescript-eslint/types@8.68.0))(typescript@5.9.3)
       triiiceratops:
         specifier: workspace:*
         version: link:../core

@@ -108,7 +108,9 @@
     cursor: pointer;
     text-align: center;
     user-select: none;
-    font: 600 var(--fontsize, 0.875rem)/1.25 inherit;
+    font-weight: 600;
+    font-size: var(--fontsize, 0.875rem);
+    line-height: 1.25;
     padding-inline: var(--btn-p);
     color: var(--btn-fg);
     background: var(--btn-bg);
@@ -217,6 +219,48 @@
     background: var(--tri-input-bg);
     color: var(--tri-content);
 }
+/* Gated because unsupporting engines would otherwise apply the option padding to their OS picker. */
+@supports (appearance: base-select) {
+    .native-select,
+    .native-select::picker(select) {
+        appearance: base-select;
+    }
+    .native-select {
+        align-items: center;
+    }
+    .native-select::picker-icon,
+    .native-select option::checkmark {
+        display: none;
+    }
+    .native-select::picker(select) {
+        margin-block: 0.25rem;
+        padding: 0.25rem;
+        color: var(--tri-content);
+        background: var(--tri-input-bg);
+        border: var(--tri-border) solid
+            color-mix(in oklab, var(--tri-content) 20%, #0000);
+        border-radius: var(--tri-radius-buttons);
+        box-shadow: var(--ui-shadow-lg);
+    }
+    .native-select option {
+        padding: 0.375rem 0.625rem;
+        border-radius: calc(var(--tri-radius-buttons) - 2px);
+    }
+    .native-select option:hover:not(:checked, :disabled) {
+        background: color-mix(in oklab, var(--tri-content) 10%, transparent);
+    }
+    .native-select option:checked {
+        background: var(--tri-color-primary);
+        color: var(--tri-color-primary-content);
+    }
+    .native-select option:disabled {
+        opacity: 0.4;
+    }
+    .native-select option:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -2px;
+    }
+}
 
 .range {
     --range-thumb-size: calc(var(--tri-size-selector, 0.25rem) * 6);
@@ -239,13 +283,13 @@
     outline-offset: 2px;
 }
 .range::-webkit-slider-runnable-track {
-    background: color-mix(in oklab, currentColor 15%, #0000);
+    background: var(--range-bg, color-mix(in oklab, currentColor 15%, #0000));
     border-radius: var(--tri-radius-selector);
     width: 100%;
     height: calc(var(--range-thumb-size) * 0.5);
 }
 .range::-moz-range-track {
-    background: color-mix(in oklab, currentColor 15%, #0000);
+    background: var(--range-bg, color-mix(in oklab, currentColor 15%, #0000));
     border-radius: var(--tri-radius-selector);
     width: 100%;
     height: calc(var(--range-thumb-size) * 0.5);
@@ -256,9 +300,9 @@
     border-radius: 999px;
     width: var(--range-thumb-size);
     height: var(--range-thumb-size);
-    border: 0.25rem solid currentColor;
+    border: 0.25rem solid var(--range-progress, currentColor);
     background: var(--tri-input-bg);
-    box-shadow: -100rem 0 0 100rem currentColor;
+    box-shadow: -100rem 0 0 100rem var(--range-progress, currentColor);
     position: relative;
     top: 50%;
     transform: translateY(-50%);
@@ -268,9 +312,9 @@
     border-radius: 999px;
     width: var(--range-thumb-size);
     height: var(--range-thumb-size);
-    border: 0.25rem solid currentColor;
-    background: currentColor;
-    box-shadow: -100rem 0 0 100rem currentColor;
+    border: 0.25rem solid var(--range-progress, currentColor);
+    background: var(--range-progress, currentColor);
+    box-shadow: -100rem 0 0 100rem var(--range-progress, currentColor);
 }
 .range:disabled {
     cursor: not-allowed;
@@ -646,7 +690,9 @@
     align-items: center;
     gap: 0.5rem;
     padding: var(--ui-panel-header-pad, 1rem);
-    font: 600 0.8125rem/1.25rem inherit;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--panel-fg);
@@ -1222,7 +1268,9 @@
 }
 .mp .title,
 .mp .term {
-    font: 700 1.125rem/1.75rem inherit;
+    font-weight: 700;
+    font-size: 1.125rem;
+    line-height: 1.75rem;
     white-space: pre-line;
     overflow-wrap: break-word;
 }
@@ -1654,7 +1702,8 @@
 .thumb-placeholder {
     opacity: 0.2;
     text-align: center;
-    font: 2.25rem/2.5rem inherit;
+    font-size: 2.25rem;
+    line-height: 2.5rem;
     overflow: hidden;
 }
 .gallery-root.constrain-width .thumb-frame,
@@ -1670,7 +1719,9 @@
     height: 1em;
 }
 .thumb-label {
-    font: 500 0.75rem/var (--ui-thumb-label-line) inherit;
+    font-weight: 500;
+    font-size: 0.75rem;
+    line-height: var(--ui-thumb-label-line);
     opacity: 0.7;
     position: relative;
     align-self: stretch;

@@ -11,21 +11,18 @@ import { pluginBuild } from '../core/src/packaging/pluginBuild';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 /**
- * Build the image-export plugin into a SELF-CONTAINED bundle for one format.
+ * Build the image-export plugin for one format.
  *
  * `BUILD_FORMAT=es`   → `dist/index.js` (the ESM entry consumers import).
- * `BUILD_FORMAT=svelte` → `dist/svelte/index.js` (the same, with the Svelte
- *                       runtime left external for the `svelte` condition).
  * `BUILD_FORMAT=iife` → `dist/iife.js`  (a `<script>`-loadable bundle that
  *                       registers into `window.Triiiceratops.plugins`).
  *
- * The terser pass, the global-CSS minification, the bundled Svelte runtime and
- * the peer externals are all `pluginBuild`'s; this package adds nothing to them.
- * The one seam worth naming is `triiiceratops/image-export`, whose pure IIIF and
- * canvas helpers this plugin's export path consumes: `pluginBuild` externalizes
- * core's subpaths by pattern, so the ESM entry leaves it for the consumer's
- * bundler to dedupe, and the IIFE bundles it. It is framework-neutral and
- * carries no `svelte/internal`, so bundling it keeps `pluginDistCheck` clean.
+ * The terser pass, the global-CSS minification and the peer externals are all
+ * `pluginBuild`'s; this package adds nothing to them. The one seam worth naming
+ * is `triiiceratops/image-export`, whose pure IIIF and canvas helpers this
+ * plugin's export path consumes: `pluginBuild` externalizes core's subpaths by
+ * pattern, so the ESM entry leaves it for the consumer's bundler to dedupe, and
+ * the IIFE bundles it.
  */
 export default defineConfig(
     pluginBuild({

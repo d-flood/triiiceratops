@@ -10,6 +10,7 @@
 //   - dist/state/selectors/index.d.ts
 //   - dist/svelte.d.ts
 //   - dist/testing/index.d.ts
+//   - dist/ui.d.ts
 //   - dist/vue.d.ts
 
 // ======================================================================
@@ -34,11 +35,11 @@
  * activation is explicit, per viewer, and negotiated later (CONTEXT.md
  * **Activation**).
  *
- * The namespace also carries core's **shared Svelte runtime** — see
- * {@link SharedSvelteRuntime} — and its **shared core utilities** — see
- * {@link SharedCoreUtils}.
+ * The namespace also carries core's **shared core utilities** — see
+ * {@link SharedCoreUtils} — and `triiiceratops/ui` — see {@link SharedUi}.
  */
 import type { SdkPlugin } from './types/plugin.js';
+import type * as UiModule from './ui.js';
 import type { BROWSER_CONTENT_STATE } from './utils/contentState.js';
 /** The custom-element tag both Web Component entries register. */
 export declare const VIEWER_ELEMENT_TAG = "triiiceratops-viewer";
@@ -66,70 +67,11 @@ export interface PluginFactoryRegistry {
     list(): readonly SdkPlugin[];
 }
 /**
- * Core's **shared Svelte runtime**: an in-house reimplementation
- * (`shared-svelte-runtime.ts`) of the Svelte client helpers a first-party plugin
- * IIFE calls, read off this namespace instead of bundling Svelte.
- *
- * ## Why it exists
- *
- * The published bundle-size comparison measures `triiiceratops-element.iife.js`
- * against viewers that already do audio and video, and the headroom is small. A
- * Svelte plugin that ships its own runtime spends roughly half of it on bytes no
- * reader can see: a representative transport component measured 13.24 KB gzip
- * bundled against 1.51 KB sharing core's. Core carries only the shim's small
- * reimplementation of the helpers listed here.
- *
- * ## Three rules, none optional
- *
- * 1. **The list is curated and small.** Every helper is core bytes each reader
- *    downloads, so the shim implements only what first-party plugins call, and
- *    `shared-svelte-runtime.test.ts` pins that set against real Svelte. Derive
- *    additions by compiling the plugin's real components and reading the
- *    `$.<name>` references out of the output — never by guessing, and never by
- *    adding "while we are here".
- * 2. **Growth is gated by the size ratchet.** A plugin reaching for a helper
- *    the shim lacks adds one to it, and `pnpm size:check` fails against the
- *    recorded element baseline. That is the intended alarm: a core-size
- *    increase from a plugin change means plugin bytes are moving into core, and
- *    it must be read that way rather than re-baselined.
- * 3. **Version skew fails closed**, and in two places, because one is not
- *    enough. A consuming plugin declares the `shared-svelte-runtime` capability
- *    and an EXACT `coreRange`, so activation refuses a core that shares no
- *    runtime or is not the one the plugin was built against — `svelte/internal`
- *    is private API with no semver guarantee, so the contract is "same repo,
- *    same release", with the shim parity-tested against this repo's Svelte. But
- *    activation is far too late on its own: a compiled component dereferences
- *    these helpers at MODULE scope, so a plugin IIFE loaded against an absent or
- *    skewed core throws before it can register, let alone negotiate. The consuming bundle therefore also carries
- *    a gate ahead of its own body that checks this namespace and reports what is
- *    missing (see `sharedRuntimeGate.ts` in `@triiiceratops/plugin-av`).
- *    This is a FIRST-PARTY-ONLY privilege: a third-party plugin is released
- *    independently of core and must keep bundling its own runtime, which is what
- *    the `/docs/plugin-authoring/` page goes on telling external authors to do.
- *
- * A plugin consuming this reads it before it can do anything else, so its script
- * must load AFTER core's — the one ordering constraint in an otherwise
- * order-independent namespace.
- */
-export interface SharedSvelteRuntime {
-    /**
-     * The public `svelte` entry points a plugin's own code calls: `mount`,
-     * `unmount`, `getContext`.
-     */
-    readonly svelte: Readonly<Record<string, unknown>>;
-    /**
-     * The `svelte/internal/client` helpers the plugin's COMPILED components
-     * reference.
-     */
-    readonly svelteInternal: Readonly<Record<string, unknown>>;
-}
-/**
  * Core's **shared core utilities**: a curated handful of core's own functions a
  * first-party plugin IIFE reads off this namespace instead of bundling a second
  * copy of the modules behind them.
  *
- * Same privilege as {@link SharedSvelteRuntime}, granted the same way and fenced
- * by the same three rules:
+ * Fenced by three rules:
  *
  * 1. **The list is curated and small; never `export *`.** A name goes on it
  *    because a first-party plugin reads it now, and the set is exactly what
@@ -150,13 +92,18 @@ export interface SharedSvelteRuntime {
  *    module statement, because a compiled module dereferences these at load,
  *    long before activation could refuse anything.
  *
- * This is a FIRST-PARTY-ONLY privilege, as the Svelte runtime is, and for the
- * same reason: it holds only because core and plugin are built and released from
- * one repository at one version. The `/docs/plugin-authoring/` page goes on
+ * This is a FIRST-PARTY-ONLY privilege: it holds only because core and plugin
+ * are built and released from one repository at one version. The `/docs/plugin-authoring/` page goes on
  * telling third-party authors to bundle their own copies.
  */
 export type SharedCoreUtils = Readonly<Record<string, unknown>>;
 export type BrowserContentState = typeof BROWSER_CONTENT_STATE;
+/**
+ * `triiiceratops/ui`, published for plugin IIFEs that leave it unbundled. Public,
+ * semver-governed API, so it needs no exact version pin; the `shared-ui`
+ * capability refuses a core that predates it.
+ */
+export type SharedUi = typeof UiModule;
 /**
  * The browser runtime descriptor. `coreVersion`,
  * `pluginApiVersion`, and `capabilities` are empty until core loads and fills
@@ -168,12 +115,10 @@ export interface TriiiceratopsBrowserRuntime {
     readonly pluginApiVersion: string;
     readonly capabilities: readonly string[];
     readonly plugins: PluginFactoryRegistry;
-    /** See {@link SharedSvelteRuntime}. Filled only by core. */
-    readonly svelte: SharedSvelteRuntime['svelte'];
-    /** See {@link SharedSvelteRuntime}. Filled only by core. */
-    readonly svelteInternal: SharedSvelteRuntime['svelteInternal'];
     /** See {@link SharedCoreUtils}. Filled only by core. */
     readonly core: SharedCoreUtils;
+    /** See {@link SharedUi}. Empty until core loads. */
+    readonly ui: Partial<SharedUi>;
     /** Absent until core loads. */
     readonly contentState?: BrowserContentState;
 }
@@ -217,18 +162,14 @@ export interface InstallCoreOptions {
     /** The custom-element constructor to register for {@link tag}. */
     elementCtor: CustomElementConstructor;
     /**
-     * The {@link SharedSvelteRuntime} to publish on the namespace. Supplied by
-     * the Web Component entries from `shared-svelte-runtime.ts`; omitted by
-     * callers that have no business shipping a Svelte runtime.
-     */
-    svelteRuntime?: SharedSvelteRuntime;
-    /**
      * The {@link SharedCoreUtils} to publish on the namespace. Supplied by the
      * Web Component entries from `shared-core-utils.ts`, and passed in rather
-     * than imported here for the same reason the Svelte runtime is: this module
-     * is reached by the framework substrate behind `./react` and `./vue`.
+     * than imported here because this module is reached by the framework
+     * substrate behind `./react` and `./vue`.
      */
     coreUtils?: SharedCoreUtils;
+    /** See {@link SharedUi}; passed in for the same reason as {@link coreUtils}. */
+    ui?: SharedUi;
     contentState?: BrowserContentState;
     /** Tag to register. Defaults to {@link VIEWER_ELEMENT_TAG}. */
     tag?: string;
@@ -522,6 +463,110 @@ export { getCanvasId };
 export declare function getPagedCanvasGroups(canvases: any[], pagedOffset: number): PagedCanvasGroup[];
 export declare function getVisibleCanvasEntries({ canvases, currentCanvasId, currentCanvasIndex, viewingMode, pagedOffset, }: Omit<VisibleChoiceGroupArgs, 'viewingDirection' | 'getSelectedChoice'>): VisibleCanvasEntry[];
 export declare function getVisibleChoiceGroups({ canvases, currentCanvasId, currentCanvasIndex, viewingMode, pagedOffset, viewingDirection, getSelectedChoice, }: VisibleChoiceGroupArgs): ChoiceGroup[];
+
+// ======================================================================
+// FILE: dist/dom.d.ts
+// ======================================================================
+/**
+ * Compact reactive DOM builder & core UI primitives.
+ */
+import { type IconName, type IconWeight } from './generated/icons.js';
+import type { IconDescriptor, PluginMountThunk } from './types/plugin.js';
+export type MaybeFn<T> = T | (() => T);
+export type Child = Node | string | number | boolean | null | undefined | Child[] | (() => Child);
+export interface Props {
+    class?: MaybeFn<string | false | null | undefined>;
+    style?: MaybeFn<string | false | null | undefined>;
+    ref?(el: Element): void;
+    [key: string]: unknown;
+}
+export declare function h<K extends keyof HTMLElementTagNameMap>(tag: K, props?: Props | string | null, ...children: Child[]): HTMLElementTagNameMap[K];
+export declare function h(tag: string, props?: Props | string | null, ...children: Child[]): HTMLElement;
+export declare const svg: (tag: string, props?: Props | string | null, ...children: Child[]) => SVGElement;
+export declare function show<T>(when: () => T, render: (value: () => NonNullable<T>) => Child, fallback?: () => Child): Node;
+export declare function keyed<K>(keyFn: () => K, render: (key: K) => Child): Node;
+export declare function list<T, K>(itemsFn: () => readonly T[], keyFn: (item: T, index: number) => K, render: (item: () => T, index: () => number) => Node): Node;
+export declare function mountView(target: ParentNode, build: () => Child): () => void;
+export declare const cx: (...parts: (string | false | null | undefined)[]) => string;
+export declare function icon(name: MaybeFn<IconName>, opts?: {
+    size?: number | string;
+    weight?: MaybeFn<IconWeight>;
+    color?: string;
+    class?: MaybeFn<string>;
+    label?: string;
+}): SVGElement;
+export declare function sanitizedHtml(opts: {
+    html: MaybeFn<string | undefined>;
+    class?: MaybeFn<string | undefined>;
+    tag?: 'div' | 'dd';
+}): HTMLElement;
+export declare function pluginMountHost(getThunk: () => PluginMountThunk): HTMLElement;
+export declare function attachAction<T>(node: HTMLElement, action: (el: HTMLElement, opts: T) => {
+    update?: (o: T) => void;
+    destroy?: () => void;
+}, getOpts: () => T): void;
+export declare function pluginIcon(desc: MaybeFn<IconDescriptor | undefined>, opts?: {
+    size?: number | string;
+    color?: string;
+    class?: string;
+    label?: string;
+}): SVGElement;
+export type UiVariant = 'default' | 'primary' | 'neutral' | 'success' | 'warning' | 'error';
+export type UiSize = 'xs' | 'sm' | 'md' | 'lg';
+export interface ButtonOpts extends Props {
+    variant?: MaybeFn<UiVariant>;
+    size?: UiSize;
+    circle?: boolean;
+    square?: boolean;
+    ghost?: boolean;
+    outline?: boolean;
+    active?: MaybeFn<boolean>;
+}
+export declare function uiButton(opts: ButtonOpts, ...children: Child[]): HTMLButtonElement;
+export declare function uiBadge(opts: {
+    variant?: UiVariant;
+    size?: UiSize;
+    outline?: boolean;
+    soft?: boolean;
+    class?: string;
+    style?: string;
+}, ...children: Child[]): HTMLSpanElement;
+export declare const uiSpinner: (opts?: {
+    size?: UiSize | "xl";
+    class?: string;
+    style?: string;
+}) => HTMLSpanElement;
+export declare function uiTextInput(opts: {
+    value: () => string;
+    onInput: (val: string) => void;
+    size?: UiSize;
+    ghost?: boolean;
+    type?: string;
+    placeholder?: MaybeFn<string>;
+    disabled?: MaybeFn<boolean>;
+    class?: string;
+    style?: string;
+    onkeydown?: (e: KeyboardEvent) => void;
+    'aria-label'?: MaybeFn<string>;
+    ref?: (el: HTMLInputElement) => void;
+}): HTMLInputElement;
+export interface NativeSelectOption {
+    value: string;
+    label: string;
+    disabled?: boolean;
+}
+export declare function uiNativeSelect(opts: Props & {
+    value: () => string;
+    options: () => NativeSelectOption[];
+    size?: UiSize;
+    class?: string;
+    style?: string;
+}): HTMLSelectElement;
+export declare function uiRange(opts: Props & {
+    value: () => number;
+    size?: UiSize;
+    onInput?: (value: number, e: Event) => void;
+}): HTMLInputElement;
 
 // ======================================================================
 // FILE: dist/framework/applier.d.ts
@@ -1375,7 +1420,8 @@ export declare const pluginApiVersion = "1.6.0";
  * first-party and governed by core's own semver, which `coreRange` already
  * negotiates, so that capability was **retired with no successor** and a plugin
  * still declaring the retired identifier fails activation. That is the correct
- * outcome: it needs a renderer object that no longer exists.
+ * outcome: it needs a renderer object that no longer exists. `shared-svelte-runtime`
+ * was retired the same way once no first-party plugin used Svelte.
  *
  * - `canvas-claim` — `ViewerState.claimCanvas`, the seam a plugin owning a
  *   canvas's non-image content activates over (ADR 0017). Without it such a
@@ -1386,16 +1432,6 @@ export declare const pluginApiVersion = "1.6.0";
  *   `viewerState.getPluginState(pluginId)` (ADR 0018). A plugin whose whole
  *   external control surface is its published state requires it, so an older
  *   core refuses activation instead of mounting a plugin no host can drive.
- * - `shared-svelte-runtime` — core publishes the curated `svelte` and
- *   `svelte/internal/client` helpers on `window.Triiiceratops`
- *   (`SharedSvelteRuntime` in `browser-runtime.ts`), which a FIRST-PARTY plugin
- *   IIFE consumes instead of bundling a second copy. `svelte/internal` is
- *   private API with no semver guarantee, so a plugin built against it must
- *   fail closed on a core that shares no runtime — or shares a different one —
- *   rather than throw an unnamed `TypeError` out of a compiled component. A
- *   plugin declaring this must also pin `coreRange` exactly: the capability
- *   says the runtime is shared, and only the exact version says it is the same
- *   runtime.
  * - `shared-core-utils` — core publishes a curated handful of its own utility
  *   functions on `window.Triiiceratops.core` (`SharedCoreUtils` in
  *   `browser-runtime.ts`), which a FIRST-PARTY plugin IIFE reads instead of
@@ -1403,6 +1439,10 @@ export declare const pluginApiVersion = "1.6.0";
  *   externalizes `triiiceratops` requires it, so a core that publishes no such
  *   member refuses activation rather than leaving the plugin dereferencing
  *   `undefined`.
+ * - `shared-ui` — core publishes `triiiceratops/ui` on `window.Triiiceratops.ui`
+ *   (`SharedUi` in `browser-runtime.ts`). A plugin IIFE that leaves the toolkit
+ *   unbundled requires it, so an older core refuses activation instead of
+ *   mounting a view whose `h` is undefined.
  * - `transport-chrome` — a claimant of timed media may register a view model of
  *   playback facts and a port of playback commands
  *   (`ViewerState.registerTransportChrome`), which core renders as playback
@@ -1762,6 +1802,101 @@ export interface TriiiceratopsViewerProps extends ViewerElementProps, ViewerEven
 /** The imperative value a forwarded `ref` receives. */
 export type TriiiceratopsViewerRef = ViewerHandle;
 export declare function TriiiceratopsViewer(props: TriiiceratopsViewerProps): ReactElement;
+
+// ======================================================================
+// FILE: dist/reactive.d.ts
+// ======================================================================
+/**
+ * Minimal push-pull reactive engine (signals, lazy glitch-free computeds,
+ * microtask-batched effects, disposable scopes, and tracked collections).
+ */
+type Cleanup = () => void;
+interface Source {
+    v: number;
+    s: Set<Subscriber>;
+    r?(): void;
+    /** First subscriber arrived. */
+    on?(): void;
+    /** Last subscriber left. */
+    off?(): void;
+}
+interface Subscriber {
+    d: Map<Source, number>;
+    st: number;
+    n(dirty: boolean): void;
+}
+export declare function flushSync(): void;
+/** Runs `fn` once every pending effect has, i.e. after this flush's DOM writes. */
+export declare function afterFlush(fn: () => void): void;
+export declare function batch<T>(fn: () => T): T;
+export declare const untrack: <T>(fn: () => T) => T;
+export declare function onCleanup(fn: Cleanup): void;
+export declare function effectRoot(fn: () => void): Cleanup;
+export declare class Signal<T> implements Source {
+    #private;
+    v: number;
+    s: Set<Subscriber>;
+    constructor(initial: T);
+    get(): T;
+    peek(): T;
+    set(next: T): void;
+}
+export declare const signal: <T>(initial: T) => Signal<T>;
+/**
+ * Lets a host framework track reads its own code makes (markup, deriveds).
+ * Returns the function that watches one of the reported sources for changes.
+ */
+export declare function setReadHook(hook: ((source: object) => void) | null): (source: object, onChange: () => void) => Cleanup;
+export declare class Computed<T> implements Source, Subscriber {
+    #private;
+    v: number;
+    s: Set<Subscriber>;
+    d: Map<Source, number>;
+    st: number;
+    constructor(fn: () => T);
+    n(dirty: boolean): void;
+    on(): void;
+    off(): void;
+    r(): void;
+    get(): T;
+    peek(): T;
+}
+export declare const computed: <T>(fn: () => T) => Computed<T>;
+export interface Pausable<T> {
+    value: T;
+    pause(): void;
+    resume(): void;
+}
+/**
+ * Runs `fn` so every effect it creates, then or later, can be frozen together:
+ * while paused they hold their re-runs, and run once on resume.
+ */
+export declare function pausable<T>(fn: () => T): Pausable<T>;
+/** Calls `fn(true)` when the enclosing pausable group pauses and `fn(false)` when it resumes. */
+export declare function onPause(fn: (paused: boolean) => void): void;
+export declare const effect: (fn: () => void | Cleanup) => Cleanup;
+export declare const syncEffect: (fn: () => void | Cleanup) => Cleanup;
+export declare class TrackedSet<T> extends Set<T> {
+    #private;
+    constructor(values?: Iterable<T> | null);
+    add(value: T): this;
+    delete(value: T): boolean;
+    clear(): void;
+}
+export declare class TrackedMap<K, V> extends Map<K, V> {
+    #private;
+    constructor(entries?: Iterable<readonly [K, V]> | null);
+    set(key: K, value: V): this;
+    delete(key: K): boolean;
+    clear(): void;
+}
+export declare const withContext: <T>(fn: () => T) => T;
+export declare const setCtx: (key: unknown, value: unknown) => void;
+export declare const getCtx: <T>(key: unknown) => T | undefined;
+export declare const captureContext: () => Map<unknown, unknown> | undefined;
+export declare function runWithContext<T>(ctx: Map<unknown, unknown> | undefined, fn: () => T): T;
+export declare function defineSignalProps(proto: object, defaults: Record<string, unknown>): void;
+export {};
 
 // ======================================================================
 // FILE: dist/renderer/companionCanvases.d.ts
@@ -5906,6 +6041,20 @@ export declare function isNeutralImageAdjustments(adjustments: ImageAdjustments)
  * while they coexist behind the development-only flag.
  */
 export declare function imageAdjustmentsToCssFilter(adjustments: ImageAdjustments): string;
+
+// ======================================================================
+// FILE: dist/ui.d.ts
+// ======================================================================
+/**
+ * `triiiceratops/ui` — the reactive DOM toolkit core renders its own views
+ * with, for plugin UI. Element builds publish this same object as
+ * `window.Triiiceratops.ui`.
+ *
+ * Every export is one core already ships, so adding a name costs core nothing;
+ * a widget only plugins use belongs in the plugin, not here.
+ */
+export { computed, effect, flushSync, onCleanup, signal, untrack, TrackedMap, type Computed, type Signal, } from './reactive.js';
+export { cx, h, list, mountView, pluginIcon, show, svg, uiButton, uiNativeSelect, uiRange, uiTextInput, type ButtonOpts, type Child, type MaybeFn, type NativeSelectOption, type Props, type UiSize, type UiVariant, } from './dom.js';
 
 // ======================================================================
 // FILE: dist/utils/annotationAdapter.d.ts

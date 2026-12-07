@@ -1,11 +1,8 @@
 import { svgIcon, type IconDescriptor } from '@triiiceratops/plugin-sdk';
 
 /**
- * Icon glyphs, authored as full SVG strings. The toolbar glyph is validated and
- * sanitized through the SDK's {@link svgIcon} into a core-owned
- * {@link IconDescriptor} (core owns the `<svg>` wrapper, sizing, color, and
- * a11y). The in-panel glyph is trusted static markup rendered inline by the
- * component.
+ * Icon glyphs, authored as full SVG strings and validated through the SDK's
+ * {@link svgIcon} into {@link IconDescriptor}s.
  *
  * The paths are the Phosphor "regular" glyphs core also ships (icon codegen
  * source: `FilePdf`, `DownloadSimple`), on the Phosphor `0 0 256 256` viewBox.
@@ -21,10 +18,7 @@ export const FILE_PDF_ICON: IconDescriptor = svgIcon(
     `<svg viewBox="${VIEW_BOX}">${FILE_PDF_PATH}</svg>`,
 );
 
-/** Inner SVG markup for the in-panel glyphs (trusted static paths). */
-export const GLYPHS = {
-    viewBox: VIEW_BOX,
-    filePdf: FILE_PDF_PATH,
-    download:
-        '<path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/>',
-} as const;
+/** The export button's download glyph. */
+export const DOWNLOAD_ICON: IconDescriptor = svgIcon(
+    `<svg viewBox="${VIEW_BOX}"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/></svg>`,
+);
