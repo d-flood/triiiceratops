@@ -1690,11 +1690,11 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "Inside this repository, "
+					"text": "Inside this repository, core's plugin build tooling ("
 				},
 				{
 					"type": "text",
-					"text": "check-shared-runtime.mjs",
+					"text": "packages/core/src/packaging/pluginBuild.ts",
 					"marks": [
 						{
 							"type": "code"
@@ -1703,7 +1703,7 @@
 				},
 				{
 					"type": "text",
-					"text": " keeps the "
+					"text": ") keeps "
 				},
 				{
 					"type": "text",
@@ -1716,7 +1716,33 @@
 				},
 				{
 					"type": "text",
-					"text": " list safe. The list core publishes is "
+					"text": " safe by construction. The list core publishes ("
+				},
+				{
+					"type": "text",
+					"text": "SHARED_CORE_UTILS",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " in "
+				},
+				{
+					"type": "text",
+					"text": "packages/core/src/lib/shared-core-utils.ts",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ") is "
 				},
 				{
 					"type": "text",
@@ -1742,7 +1768,7 @@
 				},
 				{
 					"type": "text",
-					"text": ". A plugin IIFE that reads an unpublished name from "
+					"text": ". For both script-tag and ESM builds, the build generates lazy forwarders to "
 				},
 				{
 					"type": "text",
@@ -1755,33 +1781,7 @@
 				},
 				{
 					"type": "text",
-					"text": " still builds and passes unit tests (which import "
-				},
-				{
-					"type": "text",
-					"text": "triiiceratops",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " directly), then fails in a browser; the script scans the "
-				},
-				{
-					"type": "text",
-					"text": "built",
-					"marks": [
-						{
-							"type": "italic"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " bundle and fails the build if it references any utility core does not publish or omits it from the plugin's load-time check."
+					"text": " directly from that published list; any name core does not publish stays bundled in the plugin, so a plugin cannot read a missing name from the namespace."
 				}
 			],
 			"attrs": {

@@ -11,7 +11,6 @@ import { defineConfig, type Plugin } from 'vite';
 import { minifyCss } from '../core/src/packaging/minifyCss';
 import { esExternal, runtimeImports } from '../core/src/packaging/pluginBuild';
 import { terserPass } from '../core/src/packaging/terserPass';
-import { sharedRuntimeGateSource } from './src/sharedRuntimeGate';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -61,20 +60,16 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  * be fetched degrades exactly as an absent one does — an ungraduated lane, or that
  * canvas's "can't play" treatment — never an activation failure.
  *
- * ## The deliberate deviation: core's utilities are not bundled
+ * ## Core's utilities come from the running viewer
  *
- * Importing core's curated utilities drags the painting classifier, the IIIF
- * parsing helpers and the companion resolution behind them into this bundle —
- * all of it already parsed and retained by the core script sitting beside it on
- * the page. So the IIFE externalizes core and reads them off
- * `window.Triiiceratops.core`, fenced by a pair of gates: the
- * `shared-core-utils` capability at activation, and `output.intro` ahead of the
- * bundle body. That is why the script order is core-then-plugin.
- *
- * The ESM half reads the same utilities from the running viewer through the
- * forwarders every first-party plugin uses (`runtimeImports` in core's
- * `pluginBuild.ts`). They look the namespace up per call rather than at load,
- * so that half needs no gate.
+ * Importing core's curated utilities would drag the painting classifier, the
+ * IIIF parsing helpers and the companion resolution behind them into this
+ * bundle, all of it already retained by the viewer on the page. Both formats
+ * read them off `window.Triiiceratops.core` instead, through the forwarders
+ * every first-party plugin uses (`runtimeImports` in core's `pluginBuild.ts`).
+ * They look the namespace up per call rather than at load, so the scripts may
+ * load in either order, and the `shared-core-utils` capability refuses a core
+ * without them at activation.
  */
 const format = process.env.BUILD_FORMAT === 'iife' ? 'iife' : 'es';
 
@@ -141,26 +136,10 @@ const LAZY_CHUNK_FACADES: Record<string, string> = Object.fromEntries(
  *     none of its bundled third-party notices that way and Vite's esbuild pass
  *     drops them long before this one, so today nothing survives to be kept;
  *     this setting is what stops the second pass from being the reason.
- *   - `mangle` is OFF for the IIFE, and it is the one place this pass is
- *     deliberately left un-maximal. esbuild has already mangled that artifact;
- *     re-mangling it measures a further 448 gzip bytes, and it spends them
- *     renaming two-character locals to single letters. That is what
- *     `scripts/check-shared-runtime.mjs` cannot survive: it finds the locals
- *     holding `window.Triiiceratops.core` by name and then follows aliases of
- *     them textually, so once `p` is a namespace local the unrelated `s=p` and
- *     `c=f(p)` in every other function scope in the bundle join the set, and
- *     the gate reports hundreds of unpublished utilities instead of the real
- *     handful. That gate is the only thing standing between a module reaching
- *     a utility core does not publish and a browser throwing "is not a
- *     function", so it is not weakened to
- *     collect the 448 bytes; making it scope-aware means parsing the artifact,
- *     which is its own change. The ESM entry and the lazy chunks have no
- *     globals wiring and no such gate, and keep full mangling — which is where
- *     most of the bytes are anyway.
  */
 const terserOptions = {
     compress: { passes: 3 },
-    mangle: format !== 'iife',
+    mangle: true,
     module: format !== 'iife',
     format: {
         comments: 'some' as const,
@@ -268,16 +247,13 @@ function chunkedIife(): Plugin {
 // The ESM build externalizes the declared peers for the consumer's bundler to
 // resolve; the IIFE bundles them, because a script-tag consumer has no bundler
 // to resolve anything with.
-const CORE = /^triiiceratops(\/|$)/;
-// The IIFE externalizes core's PACKAGE ENTRY only. `window.Triiiceratops.core`
-// is the one curated namespace member, and core's subpath entries — the selector
-// runtime the SDK re-exports, in particular — are not on it, so externalizing
-// them would leave an unresolvable bare global at runtime. They stay bundled.
-const CORE_ENTRY = /^triiiceratops$/;
 const external =
     format === 'iife'
-        ? [CORE_ENTRY]
-        : esExternal([/^@triiiceratops\/plugin-sdk(\/|$)/, CORE]);
+        ? []
+        : esExternal([
+              /^@triiiceratops\/plugin-sdk(\/|$)/,
+              /^triiiceratops(\/|$)/,
+          ]);
 
 // None of these externals reaches a lazy chunk, and a chunk is the one place
 // they must not: it is also fetched by a `<script>` page, which has no import
@@ -286,25 +262,11 @@ const external =
 // `check-shared-runtime.mjs` fails the build if one grows an import — which is
 // what lets the ES build's chunks serve the IIFE as well.
 
-/**
- * Where the IIFE reads core's curated utilities from at runtime.
- *
- * Optional-chained rather than bare: an IIFE's arguments are evaluated before
- * its body, so `Triiiceratops.core` on a page with no core throws a bare
- * `ReferenceError` before the skew gate in `output.intro` can run and say what
- * actually went wrong. `?.` yields `undefined` instead, and the gate then
- * returns without registering.
- */
-const globals = {
-    triiiceratops: 'window.Triiiceratops?.core',
-};
-
 export default defineConfig({
     plugins: [
         minifiedRawCss(),
-        ...(format === 'iife'
-            ? [chunkedIife()]
-            : [runtimeImports('tri-av', true)]),
+        runtimeImports('tri-av', format === 'es'),
+        ...(format === 'iife' ? [chunkedIife()] : []),
         terserPass('tri-av-terser', terserOptions),
     ],
     build: {
@@ -315,7 +277,6 @@ export default defineConfig({
         rollupOptions: {
             external,
             output: {
-                globals,
                 /*
                     Nothing is inlined in either format. The ESM build splits
                     its dynamic imports into the chunks named in `LAZY_CHUNKS`;
@@ -333,17 +294,7 @@ export default defineConfig({
                     (chunk.facadeModuleId &&
                         LAZY_CHUNK_FACADES[chunk.facadeModuleId]) ||
                     '[name]-[hash].js',
-                // Only the IIFE reads core's utilities off a global, so only it
-                // needs the gate. `intro` is the one hook that lands inside the
-                // generated function and ahead of every module statement, which
-                // is what lets the gate `return` before the bundle body runs —
-                // see src/sharedRuntimeGate.ts. The chunk-base capture goes ahead
-                // of the gate so its `return` cannot skip it.
-                ...(format === 'iife'
-                    ? {
-                          intro: CHUNK_BASE_SOURCE + sharedRuntimeGateSource(),
-                      }
-                    : {}),
+                ...(format === 'iife' ? { intro: CHUNK_BASE_SOURCE } : {}),
             },
         },
         outDir: 'dist',

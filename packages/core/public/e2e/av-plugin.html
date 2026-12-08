@@ -20,25 +20,21 @@
         <triiiceratops-viewer id="v" theme="dark"></triiiceratops-viewer>
         <script type="module">
             /*
-                The two BUILT artifacts a consumer loads, in the order a real
-                page loads them: the core element IIFE, then
-                `@triiiceratops/plugin-av`'s IIFE. Both must have been built
-                (`pnpm build:all`); the plugin's whole `dist/` directory is
-                served under `/plugin-av/` by the route the spec installs
+                The two BUILT artifacts a consumer loads: the core element
+                IIFE and `@triiiceratops/plugin-av`'s IIFE. Both must have been
+                built (`pnpm build:all`); the plugin's whole `dist/` directory
+                is served under `/plugin-av/` by the route the spec installs
                 (`helpers/avPluginDist.ts`), since the plugin lives outside the
                 dev server's root. The directory, not the one file: this
                 plugin's entry fetches its waveform and hls.js chunks from
                 beside its own script URL.
 
-                The order is load-bearing for THIS plugin and no other: it reads
-                core's utilities off `window.Triiiceratops` as its very first
-                statement, so core's script has to have run. That is why the
-                plugin is injected from script here rather than written as a
-                second `<script src>`: a classic script would run before a
-                module one, whichever order they are written in.
+                Plugin first: it reads core only once activated, so either
+                order works, and this is the order a stricter plugin would
+                reject.
             */
-            await loadScript('/dist/triiiceratops-element.iife.js');
             await loadScript('/plugin-av/iife.js');
+            await loadScript('/dist/triiiceratops-element.iife.js');
 
             const params = new URLSearchParams(location.search);
             const viewer = document.getElementById('v');

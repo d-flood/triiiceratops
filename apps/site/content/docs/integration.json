@@ -2395,7 +2395,7 @@
 								},
 								{
 									"type": "text",
-									"text": ", loaded from a second script tag in the required order and registered per viewer."
+									"text": ", loaded from a second script tag and registered per viewer."
 								}
 							],
 							"attrs": {
@@ -2483,20 +2483,7 @@
 				},
 				{
 					"type": "text",
-					"text": " script orders, which "
-				},
-				{
-					"type": "text",
-					"text": "@triiiceratops/plugin-image-manipulation",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " supports because it reads "
+					"text": " script orders; all first-party plugin IIFEs support either order because they read "
 				},
 				{
 					"type": "text",
@@ -2509,20 +2496,7 @@
 				},
 				{
 					"type": "text",
-					"text": " lazily on first use; "
-				},
-				{
-					"type": "text",
-					"text": "@triiiceratops/plugin-av",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " reads "
+					"text": " and "
 				},
 				{
 					"type": "text",
@@ -2535,7 +2509,7 @@
 				},
 				{
 					"type": "text",
-					"text": " at load time and must load after core; see "
+					"text": " lazily on first use—see "
 				},
 				{
 					"type": "text",
@@ -2544,7 +2518,7 @@
 						{
 							"type": "link",
 							"attrs": {
-								"href": "/docs/plugins/#script-order-triiiceratops-plugin-av-loads-after-core"
+								"href": "/docs/plugins/#script-order"
 							}
 						}
 					]

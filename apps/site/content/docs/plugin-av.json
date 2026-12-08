@@ -441,18 +441,6 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "This plugin differs from every other Triiiceratops plugin in two ways."
-				}
-			],
-			"attrs": {
-				"id": "070022d2-16a0-4f3f-893b-dddd4100b4c1"
-			}
-		},
-		{
-			"type": "paragraph",
-			"content": [
-				{
-					"type": "text",
 					"text": "Host the ",
 					"marks": [
 						{
@@ -547,7 +535,7 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "Core's script must load first.",
+					"text": "Either script order works.",
 					"marks": [
 						{
 							"type": "bold"
@@ -556,7 +544,7 @@
 				},
 				{
 					"type": "text",
-					"text": " Rather than bundling a second copy of core's IIIF parsing helpers, this IIFE reads curated utilities off "
+					"text": " Rather than bundling a second copy of core's IIIF helpers, this plugin reads curated utilities off "
 				},
 				{
 					"type": "text",
@@ -569,7 +557,7 @@
 				},
 				{
 					"type": "text",
-					"text": " at load time. See "
+					"text": " lazily on first use through generated forwarders, so the plugin and core scripts may load in either order; core only needs to be on the page by the time the plugin activates. See "
 				},
 				{
 					"type": "text",
@@ -578,14 +566,14 @@
 						{
 							"type": "link",
 							"attrs": {
-								"href": "/docs/plugins/#script-order-triiiceratops-plugin-av-loads-after-core"
+								"href": "/docs/plugins/#script-order"
 							}
 						}
 					]
 				},
 				{
 					"type": "text",
-					"text": " for what the diagnostic looks like when the order is wrong."
+					"text": "."
 				}
 			],
 			"attrs": {
@@ -632,11 +620,11 @@
 				},
 				{
 					"type": "text",
-					"text": ": its curated utility list can change with any core release and is not a public contract. "
+					"text": ": its curated utility list can change with any core release and is not a public contract. Core's build tooling generates the forwarders directly from core's published list—any name core does not publish stays bundled in the plugin—and the plugin requires the "
 				},
 				{
 					"type": "text",
-					"text": "check-shared-runtime.mjs",
+					"text": "shared-core-utils",
 					"marks": [
 						{
 							"type": "code"
@@ -645,7 +633,7 @@
 				},
 				{
 					"type": "text",
-					"text": " fails the plugin build if its IIFE reads a name core does not publish, and the plugin pins "
+					"text": " capability and pins "
 				},
 				{
 					"type": "text",
@@ -658,7 +646,7 @@
 				},
 				{
 					"type": "text",
-					"text": " to the 1.x line and refuses to activate against anything else. If you are writing your own plugin, "
+					"text": " to the 1.x line, refusing to activate against an incompatible core. If you are writing your own plugin, "
 				},
 				{
 					"type": "text",
@@ -4424,7 +4412,7 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "there are no curated core utilities on the namespace, and its IIFE bundles no copies"
+											"text": "there are no curated core utilities on the namespace, and the plugin bundles no copies"
 										}
 									],
 									"attrs": {

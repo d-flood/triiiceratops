@@ -450,32 +450,7 @@
 								},
 								{
 									"type": "text",
-									"text": " activate the plugin; activation is explicit and per-viewer. Scripts may load in any order, "
-								},
-								{
-									"type": "text",
-									"text": "except ",
-									"marks": [
-										{
-											"type": "bold"
-										}
-									]
-								},
-								{
-									"type": "text",
-									"text": "@triiiceratops/plugin-av",
-									"marks": [
-										{
-											"type": "code"
-										},
-										{
-											"type": "bold"
-										}
-									]
-								},
-								{
-									"type": "text",
-									"text": " (see below)."
+									"text": " activate the plugin; activation is explicit and per-viewer. Scripts may load in any order."
 								}
 							],
 							"attrs": {
@@ -496,26 +471,13 @@
 			"type": "heading",
 			"attrs": {
 				"level": 3,
-				"slug": "script-order-triiiceratops-plugin-av-loads-after-core",
+				"slug": "script-order",
 				"id": "2eeb53a4-b44c-4281-8f13-7dc30b3ae29a"
 			},
 			"content": [
 				{
 					"type": "text",
-					"text": "Script order: "
-				},
-				{
-					"type": "text",
-					"text": "@triiiceratops/plugin-av",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " loads after core"
+					"text": "Script order"
 				}
 			]
 		},
@@ -524,59 +486,7 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "Four of the five plugin IIFEs ("
-				},
-				{
-					"type": "text",
-					"text": "image-manipulation",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ", "
-				},
-				{
-					"type": "text",
-					"text": "image-export",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ", "
-				},
-				{
-					"type": "text",
-					"text": "pdf-export",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ", and "
-				},
-				{
-					"type": "text",
-					"text": "annotation-editor",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ") read core's UI toolkit from "
+					"text": "All five first-party plugin IIFEs read core's UI toolkit from "
 				},
 				{
 					"type": "text",
@@ -589,20 +499,7 @@
 				},
 				{
 					"type": "text",
-					"text": " lazily on first use, so they may load before or after the core script; core only needs to be on the page by the time the plugin activates. "
-				},
-				{
-					"type": "text",
-					"text": "@triiiceratops/plugin-av",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " is the exception: it reads core's curated utilities from "
+					"text": " and core's IIIF helpers from "
 				},
 				{
 					"type": "text",
@@ -615,36 +512,11 @@
 				},
 				{
 					"type": "text",
-					"text": " at load time rather than bundling a second copy of core's IIIF helpers, so core's script must run first:"
-				}
-			],
-			"attrs": {
-				"id": "96a2088f-7368-483e-a8e0-37cfe35a7004"
-			}
-		},
-		{
-			"type": "codeBlock",
-			"attrs": {
-				"language": "html",
-				"id": "7eba18d8-948e-4249-ab02-1ee7d727124e"
-			},
-			"content": [
-				{
-					"type": "text",
-					"text": "<script src=\"triiiceratops-element.iife.js\"></script>\n<script src=\"triiiceratops-plugin-av.iife.js\"></script>"
-				}
-			]
-		},
-		{
-			"type": "paragraph",
-			"content": [
-				{
-					"type": "text",
-					"text": "If the order is wrong, the plugin reports it instead of breaking the page. Its bundle checks the namespace before it evaluates anything, logs one "
+					"text": " lazily on first use, so every plugin script may load before or after the core script; core only needs to be on the page by the time the plugin activates. A core without those members is refused at activation through the "
 				},
 				{
 					"type": "text",
-					"text": "console.error",
+					"text": "shared-ui",
 					"marks": [
 						{
 							"type": "code"
@@ -653,33 +525,7 @@
 				},
 				{
 					"type": "text",
-					"text": " saying which part is missing, and does not register, so "
-				},
-				{
-					"type": "text",
-					"text": "window.Triiiceratops.plugins.get('@triiiceratops/plugin-av')",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " returns "
-				},
-				{
-					"type": "text",
-					"text": "undefined",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ". A core too old to publish those utilities is refused the same way, and a core that does not declare the "
+					"text": " and "
 				},
 				{
 					"type": "text",
@@ -692,7 +538,7 @@
 				},
 				{
 					"type": "text",
-					"text": " capability is refused at activation with a "
+					"text": " capabilities (a "
 				},
 				{
 					"type": "text",
@@ -705,20 +551,16 @@
 				},
 				{
 					"type": "text",
-					"text": "."
+					"text": ")."
 				}
 			],
 			"attrs": {
-				"id": "58af7504-d032-4127-b928-a7c876c2b5eb"
+				"id": "96a2088f-7368-483e-a8e0-37cfe35a7004"
 			}
 		},
 		{
 			"type": "paragraph",
 			"content": [
-				{
-					"type": "text",
-					"text": "Sharing "
-				},
 				{
 					"type": "text",
 					"text": "window.Triiiceratops.core",
@@ -730,7 +572,7 @@
 				},
 				{
 					"type": "text",
-					"text": " is a "
+					"text": " is "
 				},
 				{
 					"type": "text",
@@ -743,46 +585,7 @@
 				},
 				{
 					"type": "text",
-					"text": " arrangement. Its curated utility list is not a public contract and can change with any core release; "
-				},
-				{
-					"type": "text",
-					"marks": [
-						{
-							"type": "code"
-						}
-					],
-					"text": "check-shared-runtime.mjs"
-				},
-				{
-					"type": "text",
-					"text": " fails the AV plugin build if its IIFE reads a name core does not publish, and the plugin pins "
-				},
-				{
-					"type": "text",
-					"text": "coreRange",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " to core's 1.x line. A third-party plugin is released on its own schedule, so it must "
-				},
-				{
-					"type": "text",
-					"text": "bundle its own dependencies",
-					"marks": [
-						{
-							"type": "bold"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " (including any UI framework runtime it uses), as "
+					"text": ": its curated utility list is not a public contract and can change with any core release, so third-party plugins bundle their own copies (see "
 				},
 				{
 					"type": "text",
@@ -798,7 +601,7 @@
 				},
 				{
 					"type": "text",
-					"text": " describes."
+					"text": ")."
 				}
 			],
 			"attrs": {
@@ -1261,20 +1064,7 @@
 								},
 								{
 									"type": "text",
-									"text": " registry. Apart from "
-								},
-								{
-									"type": "text",
-									"text": "@triiiceratops/plugin-av",
-									"marks": [
-										{
-											"type": "code"
-										}
-									]
-								},
-								{
-									"type": "text",
-									"text": ", which needs core's script first, the scripts may load in any order:"
+									"text": " registry. The scripts may load in any order:"
 								}
 							],
 							"attrs": {
@@ -4513,7 +4303,7 @@
 										},
 										{
 											"type": "text",
-											"text": " directory, and load it after core)"
+											"text": " directory)"
 										}
 									],
 									"attrs": {

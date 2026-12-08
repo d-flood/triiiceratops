@@ -15,9 +15,9 @@
         "brotli": 19306
     },
     "plugin-av/dist/iife.js": {
-        "raw": 41951,
-        "gzip": 15616,
-        "brotli": 14005
+        "raw": 41425,
+        "gzip": 15033,
+        "brotli": 13424
     },
     "plugin-image-export/dist/iife.js": {
         "raw": 36173,

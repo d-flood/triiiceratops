@@ -299,34 +299,7 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-08-13 · **Review by:** 2027-02-13
 
-### 7. bare `console.error` — `packages/plugin-av/src/sharedRuntimeGate.ts` (the version-skew gate)
-
-- **Code:** bare `console.*` in `packages/plugin-*/src/**`, banned by the plugin
-  distribution-cleanup guard (`distribution-cleanup.guard.test.ts`).
-- **Mechanism:** `// triiiceratops-console-allow` marker comments inside the
-  generated gate source, one per call site. The gate emits at most ONE line per
-  page load and then returns.
-- **Rationale:** this is the diagnostic of a bundle that has no core to report
-  through. The plugin's IIFE reads core's curated utilities off
-  `window.Triiiceratops.core` rather than bundling them, before any structured
-  channel exists and before `definePlugin`'s activation-time negotiation can
-  refuse anything. Without this gate the real failure modes are a bare
-  `ReferenceError: Triiiceratops is not defined` (core absent, or loaded after
-  this script) and a bare `TypeError … is not a function` (core too old to
-  publish a utility this build needs), both thrown ahead of registration,
-  leaving the host's `plugins.get(...)` returning `undefined` with nothing to
-  explain it. There is no channel to route this to: `pluginerror` and
-  `viewererror` are reached through the very namespace that is missing.
-- **Behavior test:** `packages/plugin-av/src/sharedRuntimeGate.test.ts` evaluates
-  the generated gate source against a page with no core, a core publishing no
-  utilities, and a core whose utility was renamed, and pins that each emits exactly
-  one diagnostic naming the cause, throws nothing, and does not let the bundle
-  body run; `packages/plugin-av/scripts/check-shared-runtime.mjs` fails the build
-  if the built IIFE ever ships without the gate.
-- **Owner:** David Flood <david_flood@fas.harvard.edu>
-- **Recorded:** 2026-08-13 · **Review by:** 2027-02-13
-
-### 8. `svelte/no-at-html-tags` — `apps/site/src/lib/Search.svelte` (the Pagefind excerpt)
+### 7. `svelte/no-at-html-tags` — `apps/site/src/lib/Search.svelte` (the Pagefind excerpt)
 
 - **Code:** `svelte/no-at-html-tags` (eslint, `eslint-plugin-svelte`)
 - **Mechanism:** one rule-named `eslint-disable-next-line` on the single

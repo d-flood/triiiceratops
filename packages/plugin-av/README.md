@@ -41,9 +41,6 @@ document.querySelector('triiiceratops-viewer').plugins = [AvPlugin];
 
 ### As a script tag (IIFE)
 
-Two things are different here from every other Triiiceratops plugin, and both
-matter.
-
 **Host the `dist` DIRECTORY, not one file out of it.** The lazy chunks are
 sibling ES modules that the entry `import()`s by a URL resolved against its own
 `document.currentScript.src`. Copy `node_modules/@triiiceratops/plugin-av/dist/`
@@ -55,12 +52,14 @@ graduate (`av-timeline.js`), a canvas whose duration is tiled by several media f
 that loaded with cues in it, a linked `text/plain` transcript, timed annotations
 (`av-transcript.js`) — and then 404s.
 
-**Core's script must load first.** Rather than bundling a second copy of core's
-IIIF parsing helpers, this IIFE reads curated utilities off
-`window.Triiiceratops.core` at load time. Get the order wrong and you get one
-named `console.error` and no registration — not a broken page.
+**Either script order works.** Rather than bundling a second copy of core's IIIF
+helpers, this plugin reads curated utilities off `window.Triiiceratops.core`
+lazily on first use through generated forwarders, so the plugin and core scripts
+may load in either order; core only needs to be on the page by the time the
+plugin activates.
 
 ```html
+<!-- Core and plugin scripts may load in either order. -->
 <script src="/assets/triiiceratops-element.iife.js"></script>
 <script src="/assets/plugin-av/iife.js"></script>
 
@@ -75,11 +74,12 @@ named `console.error` and no registration — not a broken page.
 
 `window.Triiiceratops.core` is a **first-party arrangement, not a pattern to
 copy**: the curated utility list can change with any core release and is not a
-public contract. `check-shared-runtime.mjs` fails the plugin build if its IIFE
-reads a name core does not publish, and the plugin requires the
-`shared-core-utils` capability at activation. The plugin pins `coreRange` to the
-1.x line and refuses to activate against anything else. If you are writing your
-own plugin, [bundle your own dependencies](https://triiiceratops.org/docs/plugin-authoring/).
+public contract. Core's build tooling generates the forwarders directly from
+core's published list — any name core does not publish stays bundled in the
+plugin — and the plugin requires the `shared-core-utils` capability at
+activation. The plugin pins `coreRange` to the 1.x line and refuses to activate
+against anything else. If you are writing your own plugin,
+[bundle your own dependencies](https://triiiceratops.org/docs/plugin-authoring/).
 
 ## Commanding playback: `AVState`
 

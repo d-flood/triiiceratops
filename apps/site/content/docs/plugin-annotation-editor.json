@@ -671,23 +671,23 @@
 				},
 				{
 					"type": "text",
-					"text": ", unlike "
+					"text": " (see "
 				},
 				{
 					"type": "text",
-					"text": "@triiiceratops/plugin-av",
+					"text": "script order",
 					"marks": [
 						{
 							"type": "link",
 							"attrs": {
-								"href": "/docs/plugins/#script-order-triiiceratops-plugin-av-loads-after-core"
+								"href": "/docs/plugins/#script-order"
 							}
 						}
 					]
 				},
 				{
 					"type": "text",
-					"text": "; core only needs to be on the page by the time the plugin activates. Loading the script only registers a factory; activation is per-viewer."
+					"text": "); core only needs to be on the page by the time the plugin activates. Loading the script only registers a factory; activation is per-viewer."
 				}
 			],
 			"attrs": {
