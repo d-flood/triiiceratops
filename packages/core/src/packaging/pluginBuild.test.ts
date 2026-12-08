@@ -11,8 +11,7 @@ const OPTIONS: PluginBuildOptions = {
     root: '/pkg',
     name: 'demo',
     globalName: 'TriiiceratopsDemo',
-    entries: { index: 'src/index.ts', svelte: 'src/svelte.ts' },
-    svelteEntries: ['svelte'],
+    entries: { index: 'src/index.ts', testing: 'src/testing.ts' },
     iifeEntry: 'src/iife.ts',
     extraExternal: ['extra'],
     iifeLazyChunks: { 'lazy-lib': 'lazy.js' },
@@ -44,7 +43,10 @@ describe('pluginBuild', () => {
     it('builds every entry as split ES with peers external', () => {
         const { build } = configFor(undefined);
         expect(build?.lib).toEqual({
-            entry: { index: '/pkg/src/index.ts', svelte: '/pkg/src/svelte.ts' },
+            entry: {
+                index: '/pkg/src/index.ts',
+                testing: '/pkg/src/testing.ts',
+            },
             formats: ['es'],
         });
         expect(build?.rollupOptions?.external).toHaveLength(3);
@@ -55,35 +57,20 @@ describe('pluginBuild', () => {
         expect(build?.outDir).toBe('dist');
     });
 
-    it('builds only the Svelte entries, with Svelte external, for the svelte condition', () => {
-        const config = configFor('svelte');
+    it('builds a single entry as one ES file', () => {
+        const config = configFor('es', {
+            ...OPTIONS,
+            entries: { index: 'src/index.ts' },
+        });
         const lib = config.build?.lib as unknown as { fileName: () => string };
         expect(lib).toMatchObject({
-            entry: '/pkg/src/svelte.ts',
+            entry: '/pkg/src/index.ts',
             formats: ['es'],
         });
-        expect(lib.fileName()).toBe('svelte.js');
-        const external = config.build?.rollupOptions?.external as RegExp[];
-        expect(
-            external.some(
-                (e) => e instanceof RegExp && e.test('svelte/internal'),
-            ),
-        ).toBe(true);
+        expect(lib.fileName()).toBe('index.js');
         expect(config.build?.rollupOptions?.output).toEqual({
             inlineDynamicImports: true,
         });
-        expect(config.build?.outDir).toBe('dist/svelte');
-    });
-
-    it('falls back to every entry when no Svelte entries are named', () => {
-        const { build } = configFor('svelte', {
-            ...OPTIONS,
-            svelteEntries: undefined,
-        });
-        expect(Object.keys((build?.lib as { entry: object }).entry)).toEqual([
-            'index',
-            'svelte',
-        ]);
     });
 
     it('bundles everything into one IIFE with the lazy-chunk loader', () => {
@@ -108,16 +95,6 @@ describe('pluginBuild', () => {
             intro: expect.stringContaining('__triChunkImport'),
         });
         expect(plugin(config, 'demo-lazy-chunks')).toBeDefined();
-    });
-
-    it('leaves host externals to the host in both formats', () => {
-        const options = { ...OPTIONS, hostExternal: [/^svelte(\/|$)/] };
-        expect(
-            configFor('iife', options).build?.rollupOptions?.external,
-        ).toEqual(['triiiceratops/ui', /^svelte(\/|$)/]);
-        expect(
-            configFor('es', options).build?.rollupOptions?.external,
-        ).toContainEqual(/^svelte(\/|$)/);
     });
 
     it('adds no loader to an IIFE without lazy chunks', () => {

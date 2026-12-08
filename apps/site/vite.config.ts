@@ -3,7 +3,6 @@ import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { sveltekit } from '@sveltejs/kit/vite';
-import { bundledCss } from '@triiiceratops/ui/vite';
 import { createLocalVitePlugin } from 'uncial-cms/local';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -15,11 +14,6 @@ const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 // The write endpoint addresses paths from the repo root, so the content dir is declared relative to it.
 const CONTENT_DIR_FROM_ROOT = relative(REPO_ROOT, CONTENT_DIR);
 const CORE_PACKAGE_JSON = 'packages/core/package.json';
-
-/** Serve only: in a build the same plugin strips standalone `.css` assets. */
-function pluginBundledCss(): Plugin {
-    return { ...bundledCss(), apply: 'serve' };
-}
 
 /** Serve-only aliases to workspace source; dev never exercises package exports. */
 function workspaceSource(): Plugin {
@@ -101,7 +95,6 @@ export default defineConfig({
     plugins: [
         workspaceSource(),
         assertPublishedResolution(),
-        pluginBundledCss(),
         /* Serve-only loopback write endpoint, confined to the content dir. */
         createLocalVitePlugin({
             root: REPO_ROOT,

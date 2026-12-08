@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 import { defineConfig } from 'vitest/config';
 
 import { coverage } from '../../vitest.coverage.js';
@@ -7,7 +9,14 @@ import { coverage } from '../../vitest.coverage.js';
 // (`pnpm build:all`). The browser condition selects Svelte's client runtime for
 // the host-component body-editor test.
 export default defineConfig({
-    resolve: { conditions: ['browser'] },
+    resolve: {
+        conditions: ['browser'],
+        alias: {
+            '#svelte-mount': fileURLToPath(
+                new URL('./src/svelteMount.ts', import.meta.url),
+            ),
+        },
+    },
     test: {
         coverage,
         environment: 'jsdom',

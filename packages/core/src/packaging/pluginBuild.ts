@@ -6,8 +6,6 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { bundledCss } from '@triiiceratops/ui/vite';
 import { build, type Plugin, type Rollup, type UserConfig } from 'vite';
 
 import { minifyCss } from './minifyCss';
@@ -36,12 +34,6 @@ const PEERS = [/^@triiiceratops\/plugin-sdk(\/|$)/, /^triiiceratops(\/|$)/];
 const UI = 'triiiceratops/ui';
 const UI_GLOBAL = 'new Proxy({},{get:(_,k)=>window.Triiiceratops.ui[k]})';
 
-/**
- * Externalized only by the `svelte`-condition build, never by the default ES
- * build, even though `svelte` is also a declared optional peer.
- */
-const SVELTE = /^svelte(\/|$)/;
-
 export interface PluginBuildOptions {
     /** The package directory: `dirname(fileURLToPath(import.meta.url))`. */
     root: string;
@@ -51,17 +43,10 @@ export interface PluginBuildOptions {
     globalName: string;
     /** ESM entries: emitted base name → source path relative to {@link root}. */
     entries: Record<string, string>;
-    /**
-     * The {@link entries} that hold Svelte components and so get a
-     * `svelte`-condition build in `dist/svelte/`. Defaults to all of them.
-     */
-    svelteEntries?: string[];
     /** The IIFE entry, relative to {@link root}. */
     iifeEntry: string;
     /** Specifiers the ESM build externalizes on top of core and the SDK. */
     extraExternal?: (string | RegExp)[];
-    /** Specifiers both builds leave for the host to resolve, such as a host framework. */
-    hostExternal?: (string | RegExp)[];
     /**
      * IIFE only: dynamically imported specifiers the IIFE fetches from a
      * self-contained sibling ES module instead of inlining, keyed to that
@@ -185,29 +170,21 @@ function lazyChunks(
 
 /**
  * The Vite config for one first-party plugin in one output format, chosen by
- * `BUILD_FORMAT` (`iife`, `svelte`, else `es`). Svelte is bundled in the `es`
- * and `iife` formats; the formats differ only in what is left external. The
- * `svelte` format is the `es` build with the Svelte runtime left external too,
- * for Svelte apps that resolve the `svelte` export condition.
+ * `BUILD_FORMAT` (`iife`, else `es`).
  */
 export function pluginBuild({
     root,
     name,
     globalName,
     entries,
-    svelteEntries,
     iifeEntry,
     extraExternal = [],
-    hostExternal = [],
     iifeLazyChunks = {},
 }: PluginBuildOptions): UserConfig {
     const iife = process.env.BUILD_FORMAT === 'iife';
-    const shared = process.env.BUILD_FORMAT === 'svelte';
     const chunked = iife && Object.keys(iifeLazyChunks).length > 0;
 
-    const names = shared
-        ? (svelteEntries ?? Object.keys(entries))
-        : Object.keys(entries);
+    const names = Object.keys(entries);
     const single = names.length === 1 ? names[0] : undefined;
     const path = (relative: string) => resolve(root, relative);
 
@@ -233,20 +210,6 @@ export function pluginBuild({
 
     return {
         plugins: [
-            // `emitCss: true` extracts each component's (still Svelte-scoped)
-            // CSS through Vite's CSS pipeline instead of Svelte's runtime
-            // `append_styles` injection — which would append an un-nonced
-            // `<style>` to the document head and be blocked under a strict
-            // `style-src` CSP. `bundledCss()` collects that extracted CSS into
-            // the `virtual:tri-bundled-css` module and strips the stray `.css`
-            // asset, so the entry installs it through the root-aware,
-            // nonce-aware SDK style service and the package keeps shipping one
-            // self-contained JS file per format with no stylesheet beside it.
-            svelte({
-                emitCss: true,
-                compilerOptions: { customElement: false },
-            }),
-            bundledCss(),
             minifiedRawCss(name),
             ...(chunked ? [lazyChunks(name, root, iifeLazyChunks)] : []),
             terserPass(`${name}-terser`, {
@@ -262,25 +225,10 @@ export function pluginBuild({
         build: {
             // Lowering private fields leaks helpers outside Vite's generated IIFE.
             target: 'es2022',
-            // Production build so no dev-only `svelte/internal` strings or
-            // warnings leak into the bundle. `pluginDistCheck.ts`, the last
-            // step of each plugin's `build`, fails a default ES or IIFE output
-            // that imports `svelte/internal`, and a `svelte` output that
-            // bundles the runtime instead of importing it.
             minify: true,
-            // One extracted CSS asset (bundledCss concatenates + strips it)
-            // rather than a per-entry split.
-            cssCodeSplit: false,
             lib,
             rollupOptions: {
-                external: iife
-                    ? [UI, ...hostExternal]
-                    : [
-                          ...PEERS,
-                          ...extraExternal,
-                          ...hostExternal,
-                          ...(shared ? [SVELTE] : []),
-                      ],
+                external: iife ? [UI] : [...PEERS, ...extraExternal],
                 output:
                     // A multi-entry ES build cannot inline its dynamic imports;
                     // it splits shared code into hashed chunks a consumer's
@@ -296,7 +244,7 @@ export function pluginBuild({
                               chunkFileNames: 'chunks/[name]-[hash].js',
                           },
             },
-            outDir: shared ? 'dist/svelte' : 'dist',
+            outDir: 'dist',
             emptyOutDir: false,
         },
     };

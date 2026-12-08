@@ -192,32 +192,51 @@ export declare function installBrowserRuntime(options: InstallCoreOptions): Trii
 // ======================================================================
 // FILE: dist/components/TriiiceratopsViewer.svelte.d.ts
 // ======================================================================
+import { type ViewerAttributeProps } from '../framework/props.js';
 import type { BuiltInTheme, ThemeConfig } from '../theme/types.js';
 import type { SearchProvider, ViewerConfig } from '../types/config.js';
 import { type PluginError, type SdkPlugin } from '../types/plugin.js';
 import { type ViewerError } from '../types/viewerError.js';
 import type { ViewerState } from '../state/viewer.js';
 import type { CanvasRegion } from '../utils/contentState.js';
-interface Props {
-    manifestId?: string;
+interface Props extends Omit<ViewerAttributeProps, 'theme'> {
+    /** Inline IIIF Manifest, as parsed JSON. */
     manifestJson?: any;
-    canvasId?: string;
-    contentState?: string;
-    readContentStateFromUrl?: boolean;
-    writeContentStateToUrl?: boolean;
-    contentStateUrlParam?: string;
-    acceptDroppedContentState?: boolean;
-    plugins?: readonly SdkPlugin[] | null | boolean;
+    /** Built-in theme name. Unset paints the defaults, which are `light`. */
     theme?: BuiltInTheme;
+    /** Custom theme configuration to override the base theme's values. */
     themeConfig?: ThemeConfig;
+    /** Configuration options for the viewer UI */
     config?: ViewerConfig;
+    /**
+     * Framework-neutral SDK plugins. Activation lifetime is keyed to plugin
+     * identity, so re-supplying an equal list leaves running plugins untouched.
+     */
+    plugins?: readonly SdkPlugin[] | null | boolean;
+    /** Host-supplied custom search backend, or `null` for the built-in path. */
     searchProvider?: SearchProvider | null;
     /** Bindable viewer state instance for external access (Svelte consumers) */
     viewerState?: ViewerState;
+    /** Region of the first canvas to frame on load. */
     initialCanvasRegion?: CanvasRegion | null;
+    /**
+     * Host callback for the structured plugin-failure channel. Called with
+     * the SAME {@link PluginError} object dispatched as the bubbling,
+     * composed `pluginerror` CustomEvent from the viewer root, so a host
+     * can present or report the failure and call `retry()`.
+     */
     onpluginerror?: (error: PluginError) => void;
+    /**
+     * Host callback for the structured viewer-failure channel. Called with
+     * the SAME {@link ViewerError} object dispatched as the bubbling,
+     * composed `viewererror` CustomEvent from the viewer root, so a host
+     * can present or report actionable configuration, content, and
+     * operation failures without scraping the console.
+     */
     onviewererror?: (error: ViewerError) => void;
+    /** Class for the `<triiiceratops-viewer>` element. */
     class?: string;
+    /** Inline style for the element, applied after its full-size defaults. */
     style?: string;
 }
 declare const TriiiceratopsViewer: import("svelte").Component<Props, {}, "viewerState">;

@@ -29,25 +29,7 @@ Rules:
 
 ## Active suppressions
 
-### 1. `a11y_interactive_supports_focus`, `a11y_click_events_have_key_events` — `packages/ui/src/Select.svelte`
-
-- **Codes:** `a11y_interactive_supports_focus`,
-  `a11y_click_events_have_key_events` (Svelte compiler)
-- **Mechanism:** two rule-named `<!-- svelte-ignore ... -->` comments on the
-  `role="option"` element inside the listbox `{#each}`.
-- **Rationale:** this is the ARIA combobox + `aria-activedescendant` pattern.
-  The option elements are intentionally **not** individually focusable and carry
-  **no** per-option keyboard handler: the combobox trigger (`role="combobox"`,
-  `aria-activedescendant`, `onkeydown={onTriggerKeydown}`) owns all keyboard
-  interaction, and the option's `onclick` is the pointer affordance only. Adding
-  per-option `tabindex`/keyboard handlers would break the roving
-  active-descendant model. False positive for this pattern.
-- **Behavior test:** `packages/ui/src/Select.test.ts` — "drives its listbox from
-  the combobox through aria-activedescendant".
-- **Owner:** David Flood <david_flood@fas.harvard.edu>
-- **Recorded:** 2026-07-18 · **Review by:** 2027-01-18
-
-### 2. bare `console.warn` — `packages/plugin-sdk/src/register.ts` (duplicate-registration notice)
+### 1. bare `console.warn` — `packages/plugin-sdk/src/register.ts` (duplicate-registration notice)
 
 - **Code:** bare `console.*` in `packages/plugin-*/src/**`, banned by the plugin
   distribution-cleanup guard (`distribution-cleanup.guard.test.ts`).
@@ -63,7 +45,7 @@ Rules:
   `register.ts`, rather than in each plugin package.
   One further report-channel-first fallback carries the same marker and is
   covered by the same guard:
-  `packages/plugin-annotation-editor/src/AnnotationStore.svelte.ts` (persistence
+  `packages/plugin-annotation-editor/src/AnnotationStore.ts` (persistence
   fallback when the host supplied no `onPersistenceError`).
 - **Behavior test:** `packages/plugin-sdk/src/register.test.ts` — duplicate
   registration keeps the first factory and warns; the plugin
@@ -72,7 +54,7 @@ Rules:
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-07-19 · **Review by:** 2027-01-19
 
-### 3. Public-declaration `any` — IIIF resources crossing the raw-JSON boundary
+### 2. Public-declaration `any` — IIIF resources crossing the raw-JSON boundary
 
 - **Code:** public-`any` in emitted `.d.ts` (guarded by `scripts/check-public-api.mjs`)
 - **File / target:** `api-reports/dts-any-allowlist.txt` — the machine-readable
@@ -108,7 +90,7 @@ Rules:
   `defineComponent` inlines the runtime
   prop declaration (including `manifestJson`'s `PropType`) into the emitted
   component type. The other eight lines added with it are NOT this boundary
-  and are recorded separately in entry 5.
+  and are recorded separately in entry 4.
   **2026-08-07:** the boundary's ORIGINAL
   justification — "`manifesto.js` is untyped" — is retired with the dependency.
   The entry is **not** retired with it: the same `any`s remain, for a different
@@ -168,7 +150,7 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-07-19 · **Updated:** 2026-09-11 · **Review by:** 2027-01-19
 
-### 4. `@ts-expect-error` (TS2307) — `packages/core/src/lib/framework/registration.ts`
+### 3. `@ts-expect-error` (TS2307) — `packages/core/src/lib/framework/registration.ts`
 
 - **Code:** `ts(2307)` "Cannot find module `../triiiceratops-element.js`",
   suppressed by a single inline `@ts-expect-error` with a description.
@@ -197,7 +179,7 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-07-31 · **Review by:** 2027-01-31
 
-### 5. Public-declaration `any` — Vue's own component typing in `triiiceratops/vue`
+### 4. Public-declaration `any` — Vue's own component typing in `triiiceratops/vue`
 
 - **Code:** public-`any` in emitted `.d.ts` (guarded by `scripts/check-public-api.mjs`)
 - **File / target:** eight lines in `api-reports/dts-any-allowlist.txt` under
@@ -223,7 +205,7 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
   or abandoning `defineComponent`, which the authoring constraint
   (plain `.ts`, `h()` + `defineComponent`, no `.vue` files) rules out. They are
   a single documented boundary at the Vue seam, exactly parallel to the
-  raw-IIIF-JSON boundary in entry 3. **Update protocol:** same as entry 3 —
+  raw-IIIF-JSON boundary in entry 2. **Update protocol:** same as entry 2 —
   regenerate the txt via `node scripts/check-public-api.mjs --write-allowlist`
   AND update this entry in the same commit.
 - **Behavior test / gate:** `scripts/check-public-api.mjs` (run via
@@ -234,7 +216,7 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-07-31 · **Review by:** 2027-01-31
 
-### 6. bare `console.warn` — `packages/plugin-image-export/src/Panel.ts` (cross-origin refusal)
+### 5. bare `console.warn` — `packages/plugin-image-export/src/Panel.ts` (cross-origin refusal)
 
 - **Code:** bare `console.*` in `packages/plugin-*/src/**`, banned by the plugin
   distribution-cleanup guard (`distribution-cleanup.guard.test.ts`).
@@ -263,7 +245,7 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-08-11 · **Review by:** 2027-02-11
 
-### 7. bare `console.warn` — `packages/plugin-av/src/degradation.ts` and `packages/plugin-av/src/sequencer/segments.ts` (manifest degradation warnings)
+### 6. bare `console.warn` — `packages/plugin-av/src/degradation.ts` and `packages/plugin-av/src/sequencer/segments.ts` (manifest degradation warnings)
 
 - **Code:** bare `console.*` in `packages/plugin-*/src/**`, banned by the plugin
   distribution-cleanup guard (`distribution-cleanup.guard.test.ts`).
@@ -317,7 +299,7 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-08-13 · **Review by:** 2027-02-13
 
-### 8. bare `console.error` — `packages/plugin-av/src/sharedRuntimeGate.ts` (the version-skew gate)
+### 7. bare `console.error` — `packages/plugin-av/src/sharedRuntimeGate.ts` (the version-skew gate)
 
 - **Code:** bare `console.*` in `packages/plugin-*/src/**`, banned by the plugin
   distribution-cleanup guard (`distribution-cleanup.guard.test.ts`).
@@ -344,7 +326,7 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-08-13 · **Review by:** 2027-02-13
 
-### 9. `svelte/no-at-html-tags` — `apps/site/src/lib/Search.svelte` (the Pagefind excerpt)
+### 8. `svelte/no-at-html-tags` — `apps/site/src/lib/Search.svelte` (the Pagefind excerpt)
 
 - **Code:** `svelte/no-at-html-tags` (eslint, `eslint-plugin-svelte`)
 - **Mechanism:** one rule-named `eslint-disable-next-line` on the single

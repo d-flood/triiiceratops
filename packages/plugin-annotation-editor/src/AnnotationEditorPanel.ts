@@ -129,16 +129,12 @@ function mountBodyEditor(
             container.remove();
         };
     }
-    // A host's Svelte component mounts with the host's own Svelte runtime.
+    // Resolves to the host's Svelte runtime only under the `svelte` condition.
     let unmount: (() => void) | null = null;
     let disposed = false;
-    void import('svelte').then(({ mount, unmount: svelteUnmount }) => {
+    void import('#svelte-mount').then(({ mountSvelte }) => {
         if (disposed) return;
-        const instance = mount(editor.component, {
-            target: container,
-            props: { api },
-        });
-        unmount = () => void svelteUnmount(instance);
+        unmount = mountSvelte(editor.component, container, api);
     });
     return () => {
         disposed = true;

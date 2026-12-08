@@ -6,12 +6,6 @@ import { dirname, join } from 'node:path';
 import { RUNTIME_MARKER, checkPluginDist } from './pluginDistCheck';
 
 const RUNTIME = `function e(){throw new Error("https://svelte.dev/e/${RUNTIME_MARKER}")}`;
-const CLEAN = {
-    'index.js': `${RUNTIME}export const a=1;`,
-    'iife.js': `(function(){${RUNTIME}})();`,
-    'svelte/index.js':
-        'import{mount as m}from"svelte";import*as $ from"svelte/internal/client";export{m};',
-};
 
 let packageDir: string;
 
@@ -23,19 +17,13 @@ function writeDist(files: Record<string, string>): void {
     }
 }
 
-function writeManifest(exportsDot: Record<string, string>): void {
-    writeFileSync(
-        join(packageDir, 'package.json'),
-        JSON.stringify({ exports: { '.': exportsDot } }),
-    );
+function writeManifest(manifest: object): void {
+    writeFileSync(join(packageDir, 'package.json'), JSON.stringify(manifest));
 }
 
 beforeEach(() => {
     packageDir = mkdtempSync(join(tmpdir(), 'plugin-dist-'));
-    writeManifest({
-        svelte: './dist/svelte/index.js',
-        import: './dist/index.js',
-    });
+    writeManifest({});
 });
 
 afterEach(() => {
@@ -43,52 +31,6 @@ afterEach(() => {
 });
 
 describe('checkPluginDist', () => {
-    it('passes a bundled default build beside an importing svelte build', () => {
-        writeDist(CLEAN);
-        expect(checkPluginDist(packageDir)).toEqual([]);
-    });
-
-    it('fails a svelte build that bundles the runtime', () => {
-        writeDist({
-            ...CLEAN,
-            'svelte/index.js': `${RUNTIME}export const a=1;`,
-        });
-        expect(checkPluginDist(packageDir)).toEqual([
-            'svelte/index.js bundles the Svelte runtime',
-            'the svelte/ build imports no svelte module',
-        ]);
-    });
-
-    it('fails a default build that imports svelte/internal', () => {
-        writeDist({
-            ...CLEAN,
-            'chunks/a.js': 'import*as $ from "svelte/internal/client";',
-            'iife.js': `${RUNTIME}import("svelte/internal")`,
-        });
-        expect(checkPluginDist(packageDir)).toEqual([
-            'chunks/a.js imports svelte/internal',
-            'iife.js imports svelte/internal',
-        ]);
-    });
-
-    it('fails when the marker is gone from the default builds', () => {
-        writeDist({ ...CLEAN, 'index.js': 'export const a=1;', 'iife.js': '' });
-        expect(checkPluginDist(packageDir)).toEqual([
-            `no default build contains the runtime marker \`${RUNTIME_MARKER}\`; Svelte renamed it, so pick a new one`,
-        ]);
-    });
-
-    it('fails when there is no svelte build', () => {
-        writeDist({ 'index.js': CLEAN['index.js'] });
-        expect(checkPluginDist(packageDir)).toEqual([
-            'dist/svelte holds no build',
-        ]);
-    });
-});
-
-describe('checkPluginDist for a vanilla plugin', () => {
-    beforeEach(() => writeManifest({ import: './dist/index.js' }));
-
     it('passes builds with no Svelte in them', () => {
         writeDist({
             'index.js': 'import{h}from"triiiceratops/ui";export const a=h;',
@@ -97,19 +39,43 @@ describe('checkPluginDist for a vanilla plugin', () => {
         expect(checkPluginDist(packageDir)).toEqual([]);
     });
 
-    it('allows an on-demand import of the host Svelte', () => {
-        writeDist({ 'index.js': 'export const m=()=>import("svelte");' });
-        expect(checkPluginDist(packageDir)).toEqual([]);
-    });
-
-    it('fails any build that bundles or statically imports Svelte', () => {
+    it('fails any build that bundles or imports Svelte, even on demand', () => {
         writeDist({
             'index.js': `${RUNTIME}export const a=1;`,
             'iife.js': 'import{mount}from"svelte";',
+            'chunks/a.js': 'export const m=()=>import("svelte");',
         });
         expect(checkPluginDist(packageDir)).toEqual([
-            'iife.js carries Svelte',
-            'index.js carries Svelte',
+            'chunks/a.js imports Svelte',
+            'iife.js imports Svelte',
+            'index.js bundles Svelte',
+        ]);
+    });
+
+    it('lets only a svelte-condition import target import the host Svelte', () => {
+        writeManifest({
+            imports: {
+                '#mount': {
+                    svelte: './dist/mount.js',
+                    default: './dist/noMount.js',
+                },
+            },
+        });
+        writeDist({
+            'index.js': 'export const m=()=>import("#mount");',
+            'mount.js': 'import{mount}from"svelte";export{mount};',
+            'noMount.js': 'import{mount}from"svelte";export{mount};',
+        });
+        expect(checkPluginDist(packageDir)).toEqual([
+            'noMount.js imports Svelte',
+        ]);
+    });
+
+    it('fails a svelte-condition import target that bundles Svelte', () => {
+        writeManifest({ imports: { '#mount': { svelte: './dist/mount.js' } } });
+        writeDist({ 'mount.js': `${RUNTIME}export const a=1;` });
+        expect(checkPluginDist(packageDir)).toEqual([
+            'mount.js bundles Svelte',
         ]);
     });
 });

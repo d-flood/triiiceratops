@@ -39,6 +39,12 @@
         },
         "./iife": "./dist/iife.js"
     },
+    "imports": {
+        "#svelte-mount": {
+            "svelte": "./dist/svelteMount.js",
+            "default": "./dist/noSvelteMount.js"
+        }
+    },
     "scripts": {
         "build": "pnpm clean && pnpm build:esm && pnpm build:iife && pnpm build:types && pnpm check:dist",
         "build:esm": "BUILD_FORMAT=es vite build",

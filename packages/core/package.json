@@ -131,7 +131,6 @@
         "@triiiceratops/plugin-image-manipulation": "workspace:*",
         "@triiiceratops/plugin-pdf-export": "workspace:*",
         "@triiiceratops/plugin-sdk": "workspace:*",
-        "@triiiceratops/ui": "workspace:*",
         "@tsconfig/svelte": "^5.0.6",
         "@types/node": "^24.10.1",
         "@types/react": "19.2.17",

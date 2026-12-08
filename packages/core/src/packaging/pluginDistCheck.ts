@@ -1,12 +1,9 @@
 /*
- * A first-party plugin's default ESM and IIFE builds bundle Svelte and must
- * import no `svelte/internal`; its `dist/svelte/` build must import Svelte and
- * bundle none. The runtime marker must stay in the default builds, or a Svelte
- * rename would leave the `dist/svelte/` check passing vacuously.
- *
- * A plugin whose manifest declares no `svelte` export condition is vanilla: no
- * build may bundle or statically import Svelte. An on-demand `import("svelte")`
- * is allowed, for mounting a host's own Svelte component.
+ * A first-party plugin's builds must neither bundle nor import Svelte: a bare
+ * `svelte` specifier fails the host's build wherever the optional peer is not
+ * installed. The one exception is a module the manifest's `imports` selects
+ * under the `svelte` condition, which only a Svelte host resolves; it may
+ * import the host's Svelte but still not bundle one.
  *
  * Run from a plugin's package directory: `node ../core/src/packaging/pluginDistCheck.ts`.
  */
@@ -16,14 +13,8 @@ import { fileURLToPath } from 'node:url';
 
 export const RUNTIME_MARKER = 'effect_update_depth_exceeded';
 
-const SVELTE_DIR = 'svelte';
-
-const INTERNAL_IMPORT =
-    /(?:\bfrom\s*|\bimport\s*\(?\s*)["']svelte\/internal(?:\/[^"']*)?["']/;
 const SVELTE_IMPORT =
     /(?:\bfrom\s*|\bimport\s*\(?\s*)["']svelte(?:\/[^"']*)?["']/;
-const STATIC_SVELTE_IMPORT =
-    /(?:\bfrom\s*|\bimport\s*)["']svelte(?:\/[^"']*)?["']/;
 
 function jsFiles(dir: string): string[] {
     return readdirSync(dir, { withFileTypes: true, recursive: true })
@@ -32,57 +23,34 @@ function jsFiles(dir: string): string[] {
         .sort();
 }
 
-/** Every problem with a built plugin's `dist/`; empty when it is clean. */
-export function checkPluginDist(packageDir: string): string[] {
+function svelteConditionTargets(packageDir: string): Set<string> {
     const manifest = JSON.parse(
         readFileSync(join(packageDir, 'package.json'), 'utf8'),
     );
+    return new Set(
+        Object.values<Record<string, string>>(manifest.imports ?? {}).flatMap(
+            (target) =>
+                typeof target.svelte === 'string'
+                    ? [target.svelte.replace(/^\.\/dist\//, '')]
+                    : [],
+        ),
+    );
+}
+
+/** Every problem with a built plugin's `dist/`; empty when it is clean. */
+export function checkPluginDist(packageDir: string): string[] {
     const dist = join(packageDir, 'dist');
-    const shared = join(dist, SVELTE_DIR);
-    const files = jsFiles(dist).map((path) => ({
-        name: relative(dist, path).split('\\').join('/'),
-        text: readFileSync(path, 'utf8'),
-    }));
-    const inShared = (name: string) => name.startsWith(`${SVELTE_DIR}/`);
-    const bundled = files.filter((f) => !inShared(f.name));
-    const svelte = files.filter((f) => inShared(f.name));
+    const svelteOnly = svelteConditionTargets(packageDir);
     const problems: string[] = [];
-
-    if (!manifest.exports?.['.']?.svelte) {
-        for (const file of files) {
-            if (
-                STATIC_SVELTE_IMPORT.test(file.text) ||
-                file.text.includes(RUNTIME_MARKER)
-            ) {
-                problems.push(`${file.name} carries Svelte`);
-            }
-        }
-        return problems;
-    }
-
-    for (const file of bundled) {
-        if (INTERNAL_IMPORT.test(file.text)) {
-            problems.push(`${file.name} imports svelte/internal`);
+    for (const path of jsFiles(dist)) {
+        const name = relative(dist, path).split('\\').join('/');
+        const text = readFileSync(path, 'utf8');
+        if (text.includes(RUNTIME_MARKER)) {
+            problems.push(`${name} bundles Svelte`);
+        } else if (!svelteOnly.has(name) && SVELTE_IMPORT.test(text)) {
+            problems.push(`${name} imports Svelte`);
         }
     }
-    if (!bundled.some((f) => f.text.includes(RUNTIME_MARKER))) {
-        problems.push(
-            `no default build contains the runtime marker \`${RUNTIME_MARKER}\`; Svelte renamed it, so pick a new one`,
-        );
-    }
-
-    if (svelte.length === 0) {
-        problems.push(`${relative(packageDir, shared)} holds no build`);
-    }
-    for (const file of svelte) {
-        if (file.text.includes(RUNTIME_MARKER)) {
-            problems.push(`${file.name} bundles the Svelte runtime`);
-        }
-    }
-    if (svelte.length > 0 && !svelte.some((f) => SVELTE_IMPORT.test(f.text))) {
-        problems.push(`the ${SVELTE_DIR}/ build imports no svelte module`);
-    }
-
     return problems;
 }
 

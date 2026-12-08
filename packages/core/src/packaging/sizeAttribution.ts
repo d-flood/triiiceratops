@@ -17,7 +17,6 @@ export function classifyModule(repoRoot: string, moduleId: string) {
     if (id === 'packages/core/src/app.css?inline') {
         return { id, slice: 'stylesheet' };
     }
-    if (id.startsWith('packages/ui/src/')) return { id, slice: 'components' };
     const core =
         /^packages\/core\/src\/lib\/(components|views|renderer|utils|state)\//.exec(
             id,

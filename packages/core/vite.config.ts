@@ -57,12 +57,8 @@ export default defineConfig({
         // In tests, force the browser condition so Svelte resolves correctly.
         ...(process.env.VITEST ? { conditions: ['browser'] } : {}),
         alias: {
-            // The internal, unpublished shared UI primitives and the
-            // SDK resolve to SOURCE so the dev server and core's tests compile
-            // them from `.svelte`/`.ts` with HMR.
-            '@triiiceratops/ui': fileURLToPath(
-                new URL('../ui/src/index.ts', import.meta.url),
-            ),
+            // The SDK resolves to SOURCE so the dev server and core's tests
+            // compile it with HMR.
             '@triiiceratops/plugin-sdk': fileURLToPath(
                 new URL('../plugin-sdk/src/index.ts', import.meta.url),
             ),
@@ -73,17 +69,9 @@ export default defineConfig({
             'triiiceratops/selectors': fileURLToPath(
                 new URL('./src/lib/state/selectors/index.ts', import.meta.url),
             ),
-            // The first-party plugins resolve to their BUILT `dist/` (not source).
-            // Their CSP-safe styling contract is build-time: `emitCss:true` +
-            // `bundledCss()` extract each component's CSS into a string the plugin
-            // installs through the root-aware SDK style service (reaching the Web
-            // Component's shadow root). Consuming plugin SOURCE in dev would skip
-            // that build step, so Svelte's `append_styles` would inject the CSS
-            // into `document.head` — which never reaches the shadow-root viewer,
-            // leaving plugin panels/flyouts unstyled. Using `dist/` makes the dev
-            // demo + e2e faithfully match a real consumer. Run `pnpm build:all`
-            // (already required before `check`/tests) so the dist exists; rebuild
-            // a plugin to see its source edits in the demo.
+            // The first-party plugins resolve to their BUILT `dist/` so the dev
+            // demo and e2e run exactly what a consumer installs. Rebuild a
+            // plugin to see its source edits in the demo.
             '@triiiceratops/plugin-image-manipulation': fileURLToPath(
                 new URL(
                     '../plugin-image-manipulation/dist/index.js',

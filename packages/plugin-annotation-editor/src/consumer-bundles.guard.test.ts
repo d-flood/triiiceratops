@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { build, type Rollup } from 'vite';
+import { build, defaultClientConditions, type Rollup } from 'vite';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 const ENTRY = resolve(
@@ -16,12 +16,7 @@ const ENTRY = resolve(
 );
 
 /** The peers the ESM build declares; a consumer's bundler resolves them. */
-const PEERS = [
-    '@triiiceratops/plugin-sdk',
-    'svelte',
-    'triiiceratops',
-    'vitest',
-];
+const PEERS = ['@triiiceratops/plugin-sdk', 'triiiceratops', 'vitest'];
 
 /**
  * Bundle a consumer that imports one export and re-exports it.
@@ -31,7 +26,7 @@ const PEERS = [
  * bundle. The peers stay external exactly as a host application's build leaves
  * them, so what remains is this package's own retained graph and nothing else.
  */
-async function bundleConsumer(): Promise<string> {
+async function bundleConsumer(conditions?: string[]): Promise<string> {
     const dir = mkdtempSync(join(tmpdir(), 'tri-consumer-'));
     const entry = join(dir, 'consumer.js');
     writeFileSync(
@@ -42,24 +37,29 @@ async function bundleConsumer(): Promise<string> {
     const result = (await build({
         logLevel: 'error',
         configFile: false,
+        ...(conditions ? { resolve: { conditions } } : {}),
         build: {
             write: false,
             minify: false,
             lib: { entry, formats: ['es'], fileName: () => 'consumer.js' },
             rollupOptions: {
-                external: PEERS.map((peer) => new RegExp(`^${peer}(/|$)`)),
+                external: [...PEERS, 'svelte'].map(
+                    (peer) => new RegExp(`^${peer}(/|$)`),
+                ),
             },
         },
     })) as Rollup.RollupOutput[];
 
-    const chunk = result[0]?.output.find(
-        (output) => output.type === 'chunk' && output.isEntry,
+    const chunks = (result[0]?.output ?? []).filter(
+        (output) => output.type === 'chunk',
     );
-    if (chunk?.type !== 'chunk') {
+    if (!chunks.some((chunk) => chunk.isEntry)) {
         throw new Error('bundling the consumer emitted no entry chunk');
     }
-    return chunk.code;
+    return chunks.map((chunk) => chunk.code).join('\n');
 }
+
+const SVELTE_SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(?\s*)["']svelte["']/;
 
 describe('the built ESM entry survives a consumer bundle', () => {
     it('has a build to inspect', () => {
@@ -112,11 +112,18 @@ describe('the built ESM entry survives a consumer bundle', () => {
             expect([...specifiers]).toContain('@triiiceratops/plugin-sdk');
         });
 
-        it('reaches svelte only through the lazy body-editor import', () => {
-            expect(consumer).not.toMatch(/from\s*["']svelte/);
-            expect(consumer).toMatch(/import\(\s*["']svelte["']\s*\)/);
+        it('names no svelte for a host without the optional peer to resolve', () => {
+            expect(consumer).not.toMatch(SVELTE_SPECIFIER);
         });
     });
+
+    it("mounts body editors with a Svelte host's own runtime", async () => {
+        const consumer = await bundleConsumer([
+            'svelte',
+            ...defaultClientConditions,
+        ]);
+        expect(consumer).toMatch(SVELTE_SPECIFIER);
+    }, 120_000);
 });
 
 describe('the built IIFE', () => {

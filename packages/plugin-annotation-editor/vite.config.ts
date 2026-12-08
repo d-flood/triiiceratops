@@ -1,4 +1,4 @@
-import { dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vite';
@@ -19,21 +19,36 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  *                       registers into `window.Triiiceratops.plugins`).
  *
  * The `/testing` entry imports vitest, which is left external so it resolves
- * from the consumer's own test runner. Svelte is left to the host in both
- * formats: it is only imported on demand, to mount a host's `bodyEditor`
- * component with the host's own runtime.
+ * from the consumer's own test runner. `#svelte-mount` stays a specifier so the
+ * host's bundler picks, by the `svelte` condition, between mounting a
+ * `bodyEditor` component with the host's runtime and a stub without Svelte.
  */
+const config = pluginBuild({
+    root: __dirname,
+    name: 'tri-annotation-editor',
+    globalName: 'TriiiceratopsPluginAnnotationEditor',
+    entries: {
+        index: 'src/index.ts',
+        'testing/index': 'src/testing/index.ts',
+        svelteMount: 'src/svelteMount.ts',
+        noSvelteMount: 'src/noSvelteMount.ts',
+    },
+    iifeEntry: 'src/iife.ts',
+    extraExternal: ['vitest', '#svelte-mount', /^svelte(\/|$)/],
+});
+
 export default defineConfig(
-    pluginBuild({
-        root: __dirname,
-        name: 'tri-annotation-editor',
-        globalName: 'TriiiceratopsPluginAnnotationEditor',
-        entries: {
-            index: 'src/index.ts',
-            'testing/index': 'src/testing/index.ts',
-        },
-        iifeEntry: 'src/iife.ts',
-        extraExternal: ['vitest'],
-        hostExternal: [/^svelte(\/|$)/],
-    }),
+    process.env.BUILD_FORMAT === 'iife'
+        ? {
+              ...config,
+              resolve: {
+                  alias: {
+                      '#svelte-mount': resolve(
+                          __dirname,
+                          'src/noSvelteMount.ts',
+                      ),
+                  },
+              },
+          }
+        : config,
 );
