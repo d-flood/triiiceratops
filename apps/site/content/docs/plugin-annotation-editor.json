@@ -362,7 +362,20 @@
 				},
 				{
 					"type": "text",
-					"text": " capability. Against an incompatible core it refuses to activate and reports the failure on core’s "
+					"text": " and "
+				},
+				{
+					"type": "text",
+					"text": "shared-core-utils",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " capabilities. Against an incompatible core it refuses to activate and reports the failure on core’s "
 				},
 				{
 					"type": "text",
@@ -5484,7 +5497,20 @@
 				},
 				{
 					"type": "text",
-					"text": " (for core's UI toolkit) alongside its "
+					"text": " and "
+				},
+				{
+					"type": "text",
+					"text": "shared-core-utils",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " (for core's UI toolkit and shared helpers) alongside its "
 				},
 				{
 					"type": "text",

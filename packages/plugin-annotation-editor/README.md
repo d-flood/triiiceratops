@@ -27,7 +27,8 @@ pnpm add @triiiceratops/plugin-annotation-editor
 `triiiceratops` and `@triiiceratops/plugin-sdk` are peers, and `svelte` is an
 optional peer used only for `bodyEditor.component`. The plugin declares a core
 floor (`coreRange: '>=1.0.0-rc.36'`) — the first core that ships overlay-layer
-registration — and requires the `shared-ui` capability, refusing to activate
+registration — and requires the `shared-ui` and `shared-core-utils`
+capabilities, refusing to activate
 against an incompatible core on core's plugin-error channel rather than mounting
 a button that does nothing.
 
@@ -321,8 +322,8 @@ call site:
 - **`drawingStyle` is removed.** It was typed with an Annotorious type and only
   ever read inside the deleted Annotorious binding. Style the drawing layer with
   the CSS custom properties above instead.
-- **`requiredCapabilities` declares `['shared-ui']`**, for core's shared UI
-  toolkit. Overlay layers are not optional in core, so the `coreRange` floor
+- **`requiredCapabilities` declares `['shared-core-utils', 'shared-ui']`**,
+  for core's shared helpers and UI toolkit. Overlay layers are not optional in core, so the `coreRange` floor
   covers those.
 - **`user` keeps its `{ id, name }` shape** but is a locally declared type
   rather than an Annotorious one. No call-site change; replace an `import type

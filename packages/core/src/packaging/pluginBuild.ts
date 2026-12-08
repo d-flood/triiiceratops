@@ -28,12 +28,7 @@ const RAW_CSS_QUERY = '.css?raw';
  */
 const PEERS = [/^@triiiceratops\/plugin-sdk(\/|$)/, /^triiiceratops(\/|$)/];
 
-const UI = 'triiiceratops/ui';
-const UI_RUNTIME_ID = '\0triiiceratops-ui-runtime';
-const UI_SOURCE = resolve(
-    dirname(fileURLToPath(import.meta.url)),
-    '../lib/ui.ts',
-);
+const LIB = resolve(dirname(fileURLToPath(import.meta.url)), '../lib');
 
 /** The value names `triiiceratops/ui` exports, read from its re-export list. */
 export function uiExportNames(source: string): string[] {
@@ -44,16 +39,60 @@ export function uiExportNames(source: string): string[] {
         .map((name) => name.split(/\s+as\s+/).pop()!);
 }
 
+/** The names core publishes on `window.Triiiceratops.core`, read from its source. */
+export function coreUtilNames(source: string): string[] {
+    const body =
+        /SHARED_CORE_UTILS[^=]*=\s*\{([^}]*)\}/.exec(source)?.[1] ?? '';
+    return body
+        .split(',')
+        .map((name) => name.trim())
+        .filter((name) => name !== '');
+}
+
+const readCoreUtilNames = async () =>
+    coreUtilNames(await readFile(resolve(LIB, 'shared-core-utils.ts'), 'utf8'));
+
 /**
- * `triiiceratops/ui` as forwarders to the running core's copy, so a plugin
- * shares the viewer's engine and bundles none of its own in either format.
- * Each call reads the namespace, so a plugin module may load before core.
+ * Core subpaths a plugin reads from the running viewer instead of bundling,
+ * each served by a `window.Triiiceratops` member. A partial one serves only the
+ * names core publishes; its other names still come from the module itself.
  */
-export function runtimeUiModule(names: readonly string[]): string {
+const RUNTIME_SOURCES: Record<
+    string,
+    { member: string; partial: boolean; names: () => Promise<string[]> }
+> = {
+    'triiiceratops/ui': {
+        member: 'ui',
+        partial: false,
+        names: async () =>
+            uiExportNames(await readFile(resolve(LIB, 'ui.ts'), 'utf8')),
+    },
+    'triiiceratops/image-export': {
+        member: 'core',
+        partial: true,
+        names: readCoreUtilNames,
+    },
+    triiiceratops: { member: 'core', partial: true, names: readCoreUtilNames },
+};
+
+const RUNTIME_PREFIX = '\0triiiceratops-runtime:';
+
+/**
+ * Forwarders to `window.Triiiceratops[member]`, so a plugin shares the running
+ * viewer's copy and bundles none of its own in either format. Each call reads
+ * the namespace, so a plugin module may load before core. `fallback`, when
+ * given, supplies every name not forwarded.
+ */
+export function runtimeModule(
+    member: string,
+    names: readonly string[],
+    fallback?: string,
+): string {
     return [
-        'const ui = () => window.Triiiceratops.ui;',
-        'const call = (name) => (...args) => ui()[name](...args);',
-        'const construct = (name) => new Proxy(class {}, { construct: (_, args) => new (ui()[name])(...args) });',
+        `const ns = () => window.Triiiceratops.${member};`,
+        'const call = (name) => (...args) => ns()[name](...args);',
+        'const construct = (name) => new Proxy(class {}, { construct: (_, args) => new (ns()[name])(...args) });',
+        ...(fallback ? [`export * from '${fallback}';`] : []),
         ...names.map(
             (name) =>
                 `export const ${name} = /*#__PURE__*/ ${/^[A-Z]/.test(name) ? 'construct' : 'call'}('${name}');`,
@@ -61,18 +100,46 @@ export function runtimeUiModule(names: readonly string[]): string {
     ].join('\n');
 }
 
-function runtimeUi(name: string): Plugin {
+/**
+ * Serves {@link RUNTIME_SOURCES} imports from the running viewer. With
+ * `peerFallback`, an ES build's fallback names stay a peer import, which a host
+ * drops when no name from it is used.
+ */
+export function runtimeImports(name: string, peerFallback: boolean): Plugin {
     return {
-        name: `${name}-runtime-ui`,
+        name: `${name}-runtime-imports`,
         enforce: 'pre',
-        resolveId: (source) => (source === UI ? UI_RUNTIME_ID : null),
+        resolveId(source, importer) {
+            if (!(source in RUNTIME_SOURCES)) return null;
+            if (importer !== RUNTIME_PREFIX + source) {
+                return RUNTIME_PREFIX + source;
+            }
+            return peerFallback
+                ? { id: source, external: true, moduleSideEffects: false }
+                : null;
+        },
         async load(id) {
-            if (id !== UI_RUNTIME_ID) return null;
-            return runtimeUiModule(
-                uiExportNames(await readFile(UI_SOURCE, 'utf8')),
+            if (!id.startsWith(RUNTIME_PREFIX)) return null;
+            const source = id.slice(RUNTIME_PREFIX.length);
+            const { member, partial, names } = RUNTIME_SOURCES[source]!;
+            return runtimeModule(
+                member,
+                await names(),
+                partial ? source : undefined,
             );
         },
     };
+}
+
+/** An ES build's `external`: the given peers, less what {@link runtimeImports} serves. */
+export function esExternal(
+    peers: readonly (string | RegExp)[],
+): (id: string) => boolean {
+    return (id) =>
+        !(id in RUNTIME_SOURCES) &&
+        peers.some((pattern) =>
+            typeof pattern === 'string' ? id === pattern : pattern.test(id),
+        );
 }
 
 export interface PluginBuildOptions {
@@ -251,7 +318,7 @@ export function pluginBuild({
 
     return {
         plugins: [
-            runtimeUi(name),
+            runtimeImports(name, !iife),
             minifiedRawCss(name),
             ...(chunked ? [lazyChunks(name, root, iifeLazyChunks)] : []),
             terserPass(`${name}-terser`, {
@@ -270,15 +337,7 @@ export function pluginBuild({
             minify: true,
             lib,
             rollupOptions: {
-                external: iife
-                    ? []
-                    : (id) =>
-                          id !== UI &&
-                          [...PEERS, ...extraExternal].some((pattern) =>
-                              typeof pattern === 'string'
-                                  ? id === pattern
-                                  : pattern.test(id),
-                          ),
+                external: iife ? [] : esExternal([...PEERS, ...extraExternal]),
                 output:
                     // A multi-entry ES build cannot inline its dynamic imports;
                     // it splits shared code into hashed chunks a consumer's

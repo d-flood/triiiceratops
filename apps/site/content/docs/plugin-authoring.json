@@ -1626,7 +1626,7 @@
 				},
 				{
 					"type": "text",
-					"text": ", carrying a handful of core's own functions ("
+					"text": ", carrying a curated set of core's own functions, such as "
 				},
 				{
 					"type": "text",
@@ -1639,76 +1639,11 @@
 				},
 				{
 					"type": "text",
-					"text": ", "
-				},
-				{
-					"type": "text",
-					"text": "isImageBody",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ", "
-				},
-				{
-					"type": "text",
-					"text": "paintingBodyAlternatives",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ", "
-				},
-				{
-					"type": "text",
-					"text": "isUnsupportedCanvasFor",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ", "
-				},
-				{
-					"type": "text",
-					"text": "companionPaintable",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ", "
-				},
-				{
-					"type": "text",
-					"text": "formatMediaTime",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
 					"text": " and "
 				},
 				{
 					"type": "text",
-					"text": "parseIiifTime",
+					"text": "resolveCanvasImage",
 					"marks": [
 						{
 							"type": "code"
@@ -1717,20 +1652,7 @@
 				},
 				{
 					"type": "text",
-					"text": "), which "
-				},
-				{
-					"type": "text",
-					"text": "@triiiceratops/plugin-av",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": "'s IIFE reads instead of bundling the painting classifier and the IIIF parsing helpers behind them a second time. Core and that plugin are built and released together, at one version, from one repository, so the list can change with any core release and is not a public contract. A plugin on its own release schedule cannot rely on it. Import what you need from "
+					"text": ", which the first-party plugins read instead of bundling the IIIF helpers behind them a second time. Core and those plugins are built and released together, at one version, from one repository, so the list can change with any core release and is not a public contract. A plugin on its own release schedule cannot rely on it. Import what you need from "
 				},
 				{
 					"type": "text",

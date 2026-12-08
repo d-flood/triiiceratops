@@ -27,7 +27,7 @@ export function createAnnotationEditorPlugin(
         version: PLUGIN_META.version,
         coreRange: '>=1.0.0-rc.36',
         pluginApiRange: '^1.0.0',
-        requiredCapabilities: ['shared-ui'],
+        requiredCapabilities: ['shared-core-utils', 'shared-ui'],
         icon: ICON,
         target: config.target ?? 'panel',
         dismiss: 'explicit',

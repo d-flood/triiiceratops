@@ -9,6 +9,7 @@ import { defineConfig, type Plugin } from 'vite';
 // it by. `scripts/check-shared-runtime.mjs` reads core's source the same way and
 // for the same reason — both are monorepo build tooling, never shipped.
 import { minifyCss } from '../core/src/packaging/minifyCss';
+import { esExternal, runtimeImports } from '../core/src/packaging/pluginBuild';
 import { terserPass } from '../core/src/packaging/terserPass';
 import { sharedRuntimeGateSource } from './src/sharedRuntimeGate';
 
@@ -70,9 +71,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  * `shared-core-utils` capability at activation, and `output.intro` ahead of the
  * bundle body. That is why the script order is core-then-plugin.
  *
- * The ESM half needs no globals and no special pleading: `triiiceratops` is left
- * external as an ordinary peer, which a consumer's bundler dedupes against
- * core's copy exactly as it dedupes any other shared dependency.
+ * The ESM half reads the same utilities from the running viewer through the
+ * forwarders every first-party plugin uses (`runtimeImports` in core's
+ * `pluginBuild.ts`). They look the namespace up per call rather than at load,
+ * so that half needs no gate.
  */
 const format = process.env.BUILD_FORMAT === 'iife' ? 'iife' : 'es';
 
@@ -275,7 +277,7 @@ const CORE_ENTRY = /^triiiceratops$/;
 const external =
     format === 'iife'
         ? [CORE_ENTRY]
-        : [/^@triiiceratops\/plugin-sdk(\/|$)/, CORE];
+        : esExternal([/^@triiiceratops\/plugin-sdk(\/|$)/, CORE]);
 
 // None of these externals reaches a lazy chunk, and a chunk is the one place
 // they must not: it is also fetched by a `<script>` page, which has no import
@@ -300,7 +302,9 @@ const globals = {
 export default defineConfig({
     plugins: [
         minifiedRawCss(),
-        ...(format === 'iife' ? [chunkedIife()] : []),
+        ...(format === 'iife'
+            ? [chunkedIife()]
+            : [runtimeImports('tri-av', true)]),
         terserPass('tri-av-terser', terserOptions),
     ],
     build: {

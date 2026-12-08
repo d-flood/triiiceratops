@@ -7,7 +7,8 @@ import type { Plugin } from 'vite';
 
 import {
     pluginBuild,
-    runtimeUiModule,
+    coreUtilNames,
+    runtimeModule,
     uiExportNames,
     type PluginBuildOptions,
 } from './pluginBuild';
@@ -59,14 +60,20 @@ describe('pluginBuild', () => {
         ) => boolean;
         expect(
             [
-                'triiiceratops',
-                'triiiceratops/image-export',
+                'triiiceratops/selectors',
                 '@triiiceratops/plugin-sdk',
                 'extra',
             ].every(external),
         ).toBe(true);
-        expect(external('triiiceratops/ui')).toBe(false);
         expect(external('pdf-lib')).toBe(false);
+        // Served from the running viewer instead; see the runtime plugin.
+        for (const id of [
+            'triiiceratops',
+            'triiiceratops/image-export',
+            'triiiceratops/ui',
+        ]) {
+            expect(external(id), id).toBe(false);
+        }
         expect(build?.rollupOptions?.output).toEqual({
             entryFileNames: '[name].js',
             chunkFileNames: 'chunks/[name]-[hash].js',
@@ -133,13 +140,31 @@ describe('the runtime toolkit', () => {
         }
     });
 
+    it('lists every utility core publishes on its namespace', async () => {
+        const source = readFileSync(
+            new URL('../lib/shared-core-utils.ts', import.meta.url),
+            'utf8',
+        );
+        const { SHARED_CORE_UTILS } = await import('../lib/shared-core-utils');
+        expect(coreUtilNames(source).sort()).toEqual(
+            Object.keys(SHARED_CORE_UTILS).sort(),
+        );
+    });
+
+    it('re-exports the names it does not forward from the module itself', () => {
+        const code = runtimeModule('core', ['getCanvasId'], 'triiiceratops/x');
+        expect(code).toContain("export * from 'triiiceratops/x';");
+        expect(code).toContain('window.Triiiceratops.core');
+        expect(code).toContain("call('getCanvasId')");
+    });
+
     it('forwards calls and construction to the running core, read per use', async () => {
         class Box {
             constructor(readonly value: number) {}
         }
         const module = await import(
             `data:text/javascript,${encodeURIComponent(
-                runtimeUiModule(['double', 'Box']),
+                runtimeModule('ui', ['double', 'Box']),
             )}`
         );
         vi.stubGlobal('window', {

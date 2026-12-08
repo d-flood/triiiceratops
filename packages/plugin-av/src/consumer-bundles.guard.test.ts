@@ -172,6 +172,12 @@ describe('the built ESM entry survives a consumer bundle', () => {
             expect(bundles.get('AvPlugin')).toContain('.tri-av-stage{');
         });
 
+        it("reads core's utilities from the running viewer", () => {
+            const bundle = bundles.get('AvPlugin') ?? '';
+            expect(bundle).toContain('window.Triiiceratops.core');
+            expect(bundle).not.toMatch(/from\s*["']triiiceratops["']/);
+        });
+
         it.each(EXPORTS)(
             'leaves the declared peers external for %s',
             (name) => {
@@ -181,7 +187,10 @@ describe('the built ESM entry survives a consumer bundle', () => {
                 // bundled: a peer that got inlined would put a second copy of core
                 // in the host's application.
                 for (const peer of PEERS) {
-                    if (!bundle.includes(peer)) continue;
+                    const specifier = new RegExp(
+                        String.raw`["']${peer.replace('/', '\\/')}(\/[^"']*)?["']`,
+                    );
+                    if (!specifier.test(bundle)) continue;
                     expect(bundle).toMatch(
                         new RegExp(
                             String.raw`from\s*["']${peer.replace('/', '\\/')}`,

@@ -22,7 +22,7 @@ export function createPdfExportPlugin(config: PdfExportConfig = {}): SdkPlugin {
         version: VERSION,
         coreRange: '>=1.0.0-rc.0',
         pluginApiRange: '^1.0.0',
-        requiredCapabilities: ['shared-ui'],
+        requiredCapabilities: ['shared-core-utils', 'shared-ui'],
         icon: FILE_PDF_ICON,
         target: 'panel',
         catalog,

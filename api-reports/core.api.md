@@ -75,7 +75,7 @@ export interface PluginFactoryRegistry {
  *
  * 1. **The list is curated and small; never `export *`.** A name goes on it
  *    because a first-party plugin reads it now, and the set is exactly what
- *    `@triiiceratops/plugin-av` reads. `export *` would defeat tree-shaking and
+ *    the first-party plugins read. `export *` would defeat tree-shaking and
  *    retain core's whole utility surface, which is the thing this mechanism
  *    exists to avoid.
  * 2. **Growth is gated by the size ratchet.** Exposing a function whose logic

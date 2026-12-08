@@ -106,14 +106,24 @@ describe('the shared core utilities', () => {
 
         const shared = window.Triiiceratops!.core;
         expect(Object.keys(shared).sort()).toEqual([
+            'buildIiifImageRequestUrl',
             'companionPaintable',
             'formatMediaTime',
+            'getCanvasId',
+            'getCanvasLabel',
             'getContainerType',
+            'getDeclaredCanvasDimensions',
             'getPaintingAnnotations',
+            'getThumbnailSrc',
+            'getVisibleCanvasEntries',
             'isImageBody',
             'isUnsupportedCanvasFor',
+            'observePointDiameter',
             'paintingBodyAlternatives',
             'parseIiifTime',
+            'resolveAllCanvasImages',
+            'resolveCanvasImage',
+            'resolveLanguageValue',
         ]);
         for (const name of Object.keys(shared)) {
             expect(typeof shared[name]).toBe('function');

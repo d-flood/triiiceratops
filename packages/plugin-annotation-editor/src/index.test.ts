@@ -35,7 +35,10 @@ describe('createAnnotationEditorPlugin', () => {
         const plugin = createAnnotationEditorPlugin();
 
         expect(plugin.coreRange).toBe('>=1.0.0-rc.36');
-        expect(plugin.requiredCapabilities).toEqual(['shared-ui']);
+        expect(plugin.requiredCapabilities).toEqual([
+            'shared-core-utils',
+            'shared-ui',
+        ]);
     });
 
     it('exposes a pre-configured default plugin', () => {
