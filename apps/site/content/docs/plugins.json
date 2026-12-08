@@ -369,20 +369,7 @@
 								},
 								{
 									"type": "text",
-									"text": " (including "
-								},
-								{
-									"type": "text",
-									"text": "triiiceratops/ui",
-									"marks": [
-										{
-											"type": "code"
-										}
-									]
-								},
-								{
-									"type": "text",
-									"text": ") and "
+									"text": " and "
 								},
 								{
 									"type": "text",
@@ -395,7 +382,7 @@
 								},
 								{
 									"type": "text",
-									"text": " external as ordinary peers, so your bundler dedupes them across plugins and against core the way it dedupes any other shared dependency."
+									"text": " external as ordinary peers, so your bundler dedupes them across plugins. UI comes from the running viewer: each plugin reads core's toolkit from window.Triiiceratops.ui rather than bundling a copy."
 								}
 							],
 							"attrs": {

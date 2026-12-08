@@ -1,32 +1,6 @@
 <script module lang="ts">
-    import { createSubscriber } from 'svelte/reactivity';
     import { VIEWER_ELEMENT_TAG } from '../framework/registration.js';
-    import { VIEWER_READ_HOOK } from '../types/viewerElement.js';
-
-    type WatchSource = (source: object, onChange: () => void) => () => void;
-    type ReadHookInstaller = (hook: (source: object) => void) => WatchSource;
-
-    const subscribers = new WeakMap<object, () => void>();
-    let bridged = false;
-
-    /** Makes every signal-backed viewer-state read in Svelte markup or a `$derived` reactive. */
-    function bridgeReactivity(): void {
-        if (bridged) return;
-        const owner = customElements.get(VIEWER_ELEMENT_TAG) as
-            | Partial<Record<symbol, ReadHookInstaller>>
-            | undefined;
-        const install = owner?.[VIEWER_READ_HOOK];
-        if (!install) return;
-        bridged = true;
-        const watch: WatchSource = install((source) => {
-            let subscribe = subscribers.get(source);
-            if (!subscribe) {
-                subscribe = createSubscriber((update) => watch(source, update));
-                subscribers.set(source, subscribe);
-            }
-            subscribe();
-        });
-    }
+    import { bridgeReactivity, readHookOf } from './reactivityBridge.js';
 </script>
 
 <script lang="ts">
@@ -161,7 +135,9 @@
         const el = host as TriiiceratopsViewerElement | undefined;
         if (!el) return;
         const adopt = (state: ViewerState) => {
-            bridgeReactivity();
+            bridgeReactivity(
+                readHookOf(customElements.get(VIEWER_ELEMENT_TAG)),
+            );
             viewerState = state;
         };
         const onAvailable = (event: Event) => {

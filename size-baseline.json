@@ -10,9 +10,9 @@
         "brotli": 77965
     },
     "plugin-annotation-editor/dist/iife.js": {
-        "raw": 71197,
-        "gzip": 21916,
-        "brotli": 19320
+        "raw": 70456,
+        "gzip": 22003,
+        "brotli": 19393
     },
     "plugin-av/dist/iife.js": {
         "raw": 41951,
@@ -20,18 +20,18 @@
         "brotli": 14005
     },
     "plugin-image-export/dist/iife.js": {
-        "raw": 42679,
-        "gzip": 14486,
-        "brotli": 13046
+        "raw": 42559,
+        "gzip": 14528,
+        "brotli": 13090
     },
     "plugin-image-manipulation/dist/iife.js": {
-        "raw": 18010,
-        "gzip": 7037,
-        "brotli": 6171
+        "raw": 17978,
+        "gzip": 7065,
+        "brotli": 6158
     },
     "plugin-pdf-export/dist/iife.js": {
-        "raw": 51556,
-        "gzip": 17634,
-        "brotli": 15805
+        "raw": 51513,
+        "gzip": 17659,
+        "brotli": 15903
     }
 }

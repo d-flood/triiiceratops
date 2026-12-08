@@ -4,7 +4,8 @@
  */
 
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { build, type Plugin, type Rollup, type UserConfig } from 'vite';
 
@@ -27,12 +28,52 @@ const RAW_CSS_QUERY = '.css?raw';
  */
 const PEERS = [/^@triiiceratops\/plugin-sdk(\/|$)/, /^triiiceratops(\/|$)/];
 
-/**
- * The IIFE reads `triiiceratops/ui` off core's namespace instead of bundling a
- * second engine. Resolved per access so a plugin script may still load first.
- */
 const UI = 'triiiceratops/ui';
-const UI_GLOBAL = 'new Proxy({},{get:(_,k)=>window.Triiiceratops.ui[k]})';
+const UI_RUNTIME_ID = '\0triiiceratops-ui-runtime';
+const UI_SOURCE = resolve(
+    dirname(fileURLToPath(import.meta.url)),
+    '../lib/ui.ts',
+);
+
+/** The value names `triiiceratops/ui` exports, read from its re-export list. */
+export function uiExportNames(source: string): string[] {
+    return [...source.matchAll(/export\s*\{([^}]*)\}\s*from/g)]
+        .flatMap((match) => match[1]!.split(','))
+        .map((name) => name.trim())
+        .filter((name) => name !== '' && !name.startsWith('type '))
+        .map((name) => name.split(/\s+as\s+/).pop()!);
+}
+
+/**
+ * `triiiceratops/ui` as forwarders to the running core's copy, so a plugin
+ * shares the viewer's engine and bundles none of its own in either format.
+ * Each call reads the namespace, so a plugin module may load before core.
+ */
+export function runtimeUiModule(names: readonly string[]): string {
+    return [
+        'const ui = () => window.Triiiceratops.ui;',
+        'const call = (name) => (...args) => ui()[name](...args);',
+        'const construct = (name) => new Proxy(class {}, { construct: (_, args) => new (ui()[name])(...args) });',
+        ...names.map(
+            (name) =>
+                `export const ${name} = /*#__PURE__*/ ${/^[A-Z]/.test(name) ? 'construct' : 'call'}('${name}');`,
+        ),
+    ].join('\n');
+}
+
+function runtimeUi(name: string): Plugin {
+    return {
+        name: `${name}-runtime-ui`,
+        enforce: 'pre',
+        resolveId: (source) => (source === UI ? UI_RUNTIME_ID : null),
+        async load(id) {
+            if (id !== UI_RUNTIME_ID) return null;
+            return runtimeUiModule(
+                uiExportNames(await readFile(UI_SOURCE, 'utf8')),
+            );
+        },
+    };
+}
 
 export interface PluginBuildOptions {
     /** The package directory: `dirname(fileURLToPath(import.meta.url))`. */
@@ -210,6 +251,7 @@ export function pluginBuild({
 
     return {
         plugins: [
+            runtimeUi(name),
             minifiedRawCss(name),
             ...(chunked ? [lazyChunks(name, root, iifeLazyChunks)] : []),
             terserPass(`${name}-terser`, {
@@ -228,7 +270,15 @@ export function pluginBuild({
             minify: true,
             lib,
             rollupOptions: {
-                external: iife ? [UI] : [...PEERS, ...extraExternal],
+                external: iife
+                    ? []
+                    : (id) =>
+                          id !== UI &&
+                          [...PEERS, ...extraExternal].some((pattern) =>
+                              typeof pattern === 'string'
+                                  ? id === pattern
+                                  : pattern.test(id),
+                          ),
                 output:
                     // A multi-entry ES build cannot inline its dynamic imports;
                     // it splits shared code into hashed chunks a consumer's
@@ -236,7 +286,6 @@ export function pluginBuild({
                     iife || single !== undefined
                         ? {
                               inlineDynamicImports: true,
-                              ...(iife ? { globals: { [UI]: UI_GLOBAL } } : {}),
                               ...(chunked ? { intro: LAZY_CHUNK_INTRO } : {}),
                           }
                         : {

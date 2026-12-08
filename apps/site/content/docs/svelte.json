@@ -1835,6 +1835,49 @@
 			"content": [
 				{
 					"type": "text",
+					"text": "Viewers on a page share one manifest cache. To open a manifest your app already has, such as one a collection browser fetched, pass it as "
+				},
+				{
+					"type": "text",
+					"text": "manifestJson",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " instead of "
+				},
+				{
+					"type": "text",
+					"text": "manifestId",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ", and read what a viewer loaded through "
+				},
+				{
+					"type": "text",
+					"text": "bind:viewerState",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ". The exported "
+				},
+				{
+					"type": "text",
 					"text": "manifestsState",
 					"marks": [
 						{
@@ -1844,7 +1887,7 @@
 				},
 				{
 					"type": "text",
-					"text": " (and its "
+					"text": " and "
 				},
 				{
 					"type": "text",
@@ -1857,7 +1900,7 @@
 				},
 				{
 					"type": "text",
-					"text": " class) is exported from this entry for apps that coordinate several manifests outside any single viewer instance, such as a collection browser."
+					"text": " are deprecated: they are a cache separate from the viewer's own."
 				}
 			],
 			"attrs": {
@@ -1867,13 +1910,13 @@
 		{
 			"type": "codeBlock",
 			"attrs": {
-				"language": "ts",
+				"language": "html",
 				"id": "42e38301-69a6-4037-bc77-c95677e8b958"
 			},
 			"content": [
 				{
 					"type": "text",
-					"text": "import { manifestsState } from 'triiiceratops/svelte';"
+					"text": "<script lang=\"ts\">\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n\n    // A manifest your app already fetched, such as a collection browser's pick.\n    let { manifest } = $props();\n</script>\n\n<TriiiceratopsViewer manifestJson={manifest} />"
 				}
 			]
 		},

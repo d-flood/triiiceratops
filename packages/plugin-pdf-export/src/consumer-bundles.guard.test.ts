@@ -104,6 +104,11 @@ describe('the built ESM entry survives a consumer bundle', () => {
             consumer = await bundleConsumer();
         }, 120_000);
 
+        it("reads core's toolkit off the namespace instead of bundling it", () => {
+            expect(consumer).toContain('window.Triiiceratops.ui');
+            expect(consumer).not.toMatch(/from\s*["']triiiceratops\/ui["']/);
+        });
+
         it('re-exports PdfExportPlugin', () => {
             expect(consumer).toMatch(/\bPdfExportPlugin\b/);
         });
@@ -154,8 +159,8 @@ describe('the built IIFE', () => {
     it("reads core's toolkit off the namespace instead of bundling it", () => {
         const iife = read(IIFE);
         expect(iife).toContain('window.Triiiceratops.ui');
-        // A bundled copy would be minified; only an external one is called by name.
-        expect(iife).toMatch(/\.uiButton\(/);
+        // A bundled copy would be minified; only a forwarder names its member.
+        expect(iife).toMatch(/["']uiButton["']/);
     });
 
     it('ships pdf-lib as an import-free module beside it', () => {

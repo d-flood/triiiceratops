@@ -1,11 +1,16 @@
 // @vitest-environment node
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
 
-import { pluginBuild, type PluginBuildOptions } from './pluginBuild';
+import {
+    pluginBuild,
+    runtimeUiModule,
+    uiExportNames,
+    type PluginBuildOptions,
+} from './pluginBuild';
 
 const OPTIONS: PluginBuildOptions = {
     root: '/pkg',
@@ -49,7 +54,19 @@ describe('pluginBuild', () => {
             },
             formats: ['es'],
         });
-        expect(build?.rollupOptions?.external).toHaveLength(3);
+        const external = build?.rollupOptions?.external as (
+            id: string,
+        ) => boolean;
+        expect(
+            [
+                'triiiceratops',
+                'triiiceratops/image-export',
+                '@triiiceratops/plugin-sdk',
+                'extra',
+            ].every(external),
+        ).toBe(true);
+        expect(external('triiiceratops/ui')).toBe(false);
+        expect(external('pdf-lib')).toBe(false);
         expect(build?.rollupOptions?.output).toEqual({
             entryFileNames: '[name].js',
             chunkFileNames: 'chunks/[name]-[hash].js',
@@ -82,16 +99,9 @@ describe('pluginBuild', () => {
             name: 'TriiiceratopsDemo',
         });
         expect(lib.fileName()).toBe('iife.js');
-        expect(config.build?.rollupOptions?.external).toEqual([
-            'triiiceratops/ui',
-        ]);
+        expect(config.build?.rollupOptions?.external).toEqual([]);
         expect(config.build?.rollupOptions?.output).toMatchObject({
             inlineDynamicImports: true,
-            globals: {
-                'triiiceratops/ui': expect.stringContaining(
-                    'window.Triiiceratops.ui[k]',
-                ),
-            },
             intro: expect.stringContaining('__triChunkImport'),
         });
         expect(plugin(config, 'demo-lazy-chunks')).toBeDefined();
@@ -101,9 +111,43 @@ describe('pluginBuild', () => {
         const config = configFor('iife', { ...OPTIONS, iifeLazyChunks: {} });
         expect(config.build?.rollupOptions?.output).toEqual({
             inlineDynamicImports: true,
-            globals: { 'triiiceratops/ui': expect.any(String) },
         });
         expect(plugin(config, 'demo-lazy-chunks')).toBeUndefined();
+    });
+});
+
+describe('the runtime toolkit', () => {
+    it('lists every value triiiceratops/ui exports', async () => {
+        const source = readFileSync(
+            new URL('../lib/ui.ts', import.meta.url),
+            'utf8',
+        );
+        const ui = await import('../lib/ui');
+        expect(uiExportNames(source).sort()).toEqual(Object.keys(ui).sort());
+        // The forwarders construct capitalized names and call the rest.
+        for (const [name, value] of Object.entries(ui)) {
+            expect(typeof value, name).toBe('function');
+            expect(/^class\b/.test(String(value)), name).toBe(
+                /^[A-Z]/.test(name),
+            );
+        }
+    });
+
+    it('forwards calls and construction to the running core, read per use', async () => {
+        class Box {
+            constructor(readonly value: number) {}
+        }
+        const module = await import(
+            `data:text/javascript,${encodeURIComponent(
+                runtimeUiModule(['double', 'Box']),
+            )}`
+        );
+        vi.stubGlobal('window', {
+            Triiiceratops: { ui: { double: (n: number) => n * 2, Box } },
+        });
+        expect(module.double(4)).toBe(8);
+        expect(new module.Box(3)).toEqual(new Box(3));
+        vi.unstubAllGlobals();
     });
 });
 

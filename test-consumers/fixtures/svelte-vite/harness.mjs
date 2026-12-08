@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 
-// svelte-vite: Vite + Svelte app on `triiiceratops/svelte`, importing the empty stylesheet.
+// svelte-vite: Vite + Svelte app on `triiiceratops/svelte`: component, exported state, empty stylesheet.
 export default {
     name: 'svelte-vite',
     buildScript: 'build',
@@ -28,6 +28,12 @@ export default {
             'viewer root should be styled by its shadow stylesheet',
         ).not.toBeNull();
         expect(bg).not.toBe('rgba(0, 0, 0, 0)');
+
+        // Bound and standalone state both update Svelte markup.
+        await expect(page.locator('[data-bound-canvas]')).not.toHaveText('');
+        await expect(page.locator('[data-standalone]')).toHaveText('false');
+        await page.locator('[data-toggle]').click();
+        await expect(page.locator('[data-standalone]')).toHaveText('true');
 
         expect(
             pageErrors.map((e) => e.message),

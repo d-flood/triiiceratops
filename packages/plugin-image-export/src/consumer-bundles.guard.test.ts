@@ -69,6 +69,11 @@ describe('the built ESM entry survives a consumer bundle', () => {
             consumer = await bundleConsumer();
         }, 120_000);
 
+        it("reads core's toolkit off the namespace instead of bundling it", () => {
+            expect(consumer).toContain('window.Triiiceratops.ui');
+            expect(consumer).not.toMatch(/from\s*["']triiiceratops\/ui["']/);
+        });
+
         it('re-exports ImageDownloadPlugin', () => {
             expect(consumer).toMatch(/\bImageDownloadPlugin\b/);
         });
@@ -112,7 +117,7 @@ describe('the built IIFE', () => {
         const iife = existsSync(IIFE) ? readFileSync(IIFE, 'utf8') : '';
         expect(iife, `${IIFE} is missing`).not.toBe('');
         expect(iife).toContain('window.Triiiceratops.ui');
-        // A bundled copy would be minified; only an external one is called by name.
-        expect(iife).toMatch(/\.uiButton\(/);
+        // A bundled copy would be minified; only a forwarder names its member.
+        expect(iife).toMatch(/["']uiButton["']/);
     });
 });

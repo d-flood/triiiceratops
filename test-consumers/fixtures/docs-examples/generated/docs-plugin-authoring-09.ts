@@ -1,7 +1,7 @@
 // GENERATED from apps/site/content/docs/plugin-authoring.json — do not edit by hand.
 // Regenerate with: node scripts/docs-examples.mjs
 import { CORE_VERSION, pluginApiVersion, capabilities } from 'triiiceratops';
-import { ViewerState } from 'triiiceratops/svelte';
+import { ViewerState } from 'triiiceratops/testing';
 import { activatePlugin } from '@triiiceratops/plugin-sdk';
 import {
     createStubLocaleService,
