@@ -46,7 +46,20 @@
 				},
 				{
 					"type": "text",
-					"text": " for scripts. Runtime styles (the plugin/global style service) prefer constructable stylesheets ("
+					"text": " for scripts or "
+				},
+				{
+					"type": "text",
+					"text": "<style>",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " elements. Both the viewer's shadow-root stylesheet and plugin styles prefer constructable stylesheets ("
 				},
 				{
 					"type": "text",
@@ -72,7 +85,7 @@
 				},
 				{
 					"type": "text",
-					"text": " and are CSP-friendly by default. The service falls back to a "
+					"text": " and are CSP-friendly by default. Both fall back to a "
 				},
 				{
 					"type": "text",
@@ -111,7 +124,7 @@
 				},
 				{
 					"type": "text",
-					"text": " whenever the host advertises a nonce at all. Nonces cannot attach to constructable stylesheets, so advertising one always opts back into the "
+					"text": " whenever the host advertises a nonce at all. Nonces cannot attach to constructable stylesheets, so advertising one always opts into the "
 				},
 				{
 					"type": "text",
@@ -175,7 +188,7 @@
 				},
 				{
 					"type": "text",
-					"text": " does, so every policy below allows them via "
+					"text": " does, so the policy below allows them via "
 				},
 				{
 					"type": "text",
@@ -200,403 +213,110 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "The two recipes need slightly different policies, because only the light-DOM Svelte package's component styles are nonce-addressable."
-				}
-			],
-			"attrs": {
-				"id": "474a67a4-e315-4ffb-a9a3-1f5c219b169c"
-			}
-		},
-		{
-			"type": "paragraph",
-			"content": [
+					"text": "One policy covers every integration — "
+				},
 				{
 					"type": "text",
-					"text": "Which recipe applies to you?",
+					"text": "Svelte",
 					"marks": [
 						{
-							"type": "bold"
+							"type": "link",
+							"attrs": {
+								"href": "/docs/svelte/"
+							}
 						}
 					]
-				}
-			],
-			"attrs": {
-				"id": "55882b1d-0f20-4993-a6cc-80f2146ca2b8"
-			}
-		},
-		{
-			"type": "table",
-			"content": [
-				{
-					"type": "tableRow",
-					"content": [
-						{
-							"type": "tableHeader",
-							"content": [
-								{
-									"type": "paragraph",
-									"content": [
-										{
-											"type": "text",
-											"text": "Your integration"
-										}
-									],
-									"attrs": {
-										"id": "ee467c07-6420-4e98-ad38-c4b73dcf669a"
-									}
-								}
-							],
-							"attrs": {
-								"id": "d51fee9a-0c15-4236-9dfd-d02724f03427"
-							}
-						},
-						{
-							"type": "tableHeader",
-							"content": [
-								{
-									"type": "paragraph",
-									"content": [
-										{
-											"type": "text",
-											"text": "Recipe"
-										}
-									],
-									"attrs": {
-										"id": "79e2b8b1-ae30-4766-ade4-f0f95c2df606"
-									}
-								}
-							],
-							"attrs": {
-								"id": "fd632ee2-703d-4306-9de3-0f23c6083a81"
-							}
-						}
-					],
-					"attrs": {
-						"id": "e71441f0-afc9-4296-b208-4d768ca88f50"
-					}
 				},
-				{
-					"type": "tableRow",
-					"content": [
-						{
-							"type": "tableCell",
-							"content": [
-								{
-									"type": "paragraph",
-									"content": [
-										{
-											"type": "text",
-											"text": "Svelte",
-											"marks": [
-												{
-													"type": "link",
-													"attrs": {
-														"href": "/docs/svelte/"
-													}
-												}
-											]
-										},
-										{
-											"type": "text",
-											"text": " ("
-										},
-										{
-											"type": "text",
-											"text": "triiiceratops/svelte",
-											"marks": [
-												{
-													"type": "code"
-												}
-											]
-										},
-										{
-											"type": "text",
-											"text": ")"
-										}
-									],
-									"attrs": {
-										"id": "bcd42925-398d-4434-83c4-fbc51d843efc"
-									}
-								}
-							],
-							"attrs": {
-								"id": "bdc90ba7-dbd6-45c5-aafe-f9d485badd4d"
-							}
-						},
-						{
-							"type": "tableCell",
-							"content": [
-								{
-									"type": "paragraph",
-									"content": [
-										{
-											"type": "text",
-											"text": "Light DOM",
-											"marks": [
-												{
-													"type": "link",
-													"attrs": {
-														"href": "#light-dom-svelte-component"
-													}
-												}
-											]
-										}
-									],
-									"attrs": {
-										"id": "265ab655-be6a-486c-8aa6-5f34b545cb03"
-									}
-								}
-							],
-							"attrs": {
-								"id": "f3d26016-458e-4f2e-a99f-b434878e2f6f"
-							}
-						}
-					],
-					"attrs": {
-						"id": "2a685dbf-cb97-426e-9b83-c86983132ed9"
-					}
-				},
-				{
-					"type": "tableRow",
-					"content": [
-						{
-							"type": "tableCell",
-							"content": [
-								{
-									"type": "paragraph",
-									"content": [
-										{
-											"type": "text",
-											"text": "React",
-											"marks": [
-												{
-													"type": "link",
-													"attrs": {
-														"href": "/docs/react/"
-													}
-												}
-											]
-										},
-										{
-											"type": "text",
-											"text": " ("
-										},
-										{
-											"type": "text",
-											"text": "triiiceratops/react",
-											"marks": [
-												{
-													"type": "code"
-												}
-											]
-										},
-										{
-											"type": "text",
-											"text": ")"
-										}
-									],
-									"attrs": {
-										"id": "ba5830be-7cd0-44ed-ad84-0b12909fb0a0"
-									}
-								}
-							],
-							"attrs": {
-								"id": "20836361-ae92-4ffc-87f5-c07dcd7d8979"
-							}
-						},
-						{
-							"type": "tableCell",
-							"content": [
-								{
-									"type": "paragraph",
-									"content": [
-										{
-											"type": "text",
-											"text": "Shadow DOM",
-											"marks": [
-												{
-													"type": "link",
-													"attrs": {
-														"href": "#shadow-dom-custom-element"
-													}
-												}
-											]
-										}
-									],
-									"attrs": {
-										"id": "4624146a-bacc-48b9-9eeb-ba5f5eb58473"
-									}
-								}
-							],
-							"attrs": {
-								"id": "2498b315-da9e-4fb3-b498-ffca672806b8"
-							}
-						}
-					],
-					"attrs": {
-						"id": "e370de29-b716-4142-8224-e41aacaf12e9"
-					}
-				},
-				{
-					"type": "tableRow",
-					"content": [
-						{
-							"type": "tableCell",
-							"content": [
-								{
-									"type": "paragraph",
-									"content": [
-										{
-											"type": "text",
-											"text": "Vue",
-											"marks": [
-												{
-													"type": "link",
-													"attrs": {
-														"href": "/docs/vue/"
-													}
-												}
-											]
-										},
-										{
-											"type": "text",
-											"text": " ("
-										},
-										{
-											"type": "text",
-											"text": "triiiceratops/vue",
-											"marks": [
-												{
-													"type": "code"
-												}
-											]
-										},
-										{
-											"type": "text",
-											"text": ")"
-										}
-									],
-									"attrs": {
-										"id": "d6ab7bda-e272-461f-ad2a-3500b5e72465"
-									}
-								}
-							],
-							"attrs": {
-								"id": "8800f7d4-7eb5-4fba-9463-cd7a4a1718ae"
-							}
-						},
-						{
-							"type": "tableCell",
-							"content": [
-								{
-									"type": "paragraph",
-									"content": [
-										{
-											"type": "text",
-											"text": "Shadow DOM",
-											"marks": [
-												{
-													"type": "link",
-													"attrs": {
-														"href": "#shadow-dom-custom-element"
-													}
-												}
-											]
-										}
-									],
-									"attrs": {
-										"id": "ba983b7e-da6d-4838-b6ea-28ac0a9031f0"
-									}
-								}
-							],
-							"attrs": {
-								"id": "444284a9-47f5-4579-a777-bbbaf19d3119"
-							}
-						}
-					],
-					"attrs": {
-						"id": "8001cb02-59b7-4a6d-8484-cd7bf51a0f0a"
-					}
-				},
-				{
-					"type": "tableRow",
-					"content": [
-						{
-							"type": "tableCell",
-							"content": [
-								{
-									"type": "paragraph",
-									"content": [
-										{
-											"type": "text",
-											"text": "Any framework",
-											"marks": [
-												{
-													"type": "link",
-													"attrs": {
-														"href": "/docs/integration/"
-													}
-												}
-											]
-										},
-										{
-											"type": "text",
-											"text": " (the custom element)"
-										}
-									],
-									"attrs": {
-										"id": "83c92de6-6829-4a79-85c6-7af0052344b2"
-									}
-								}
-							],
-							"attrs": {
-								"id": "e308997a-0a74-4ed1-a5c8-15ce1279ba01"
-							}
-						},
-						{
-							"type": "tableCell",
-							"content": [
-								{
-									"type": "paragraph",
-									"content": [
-										{
-											"type": "text",
-											"text": "Shadow DOM",
-											"marks": [
-												{
-													"type": "link",
-													"attrs": {
-														"href": "#shadow-dom-custom-element"
-													}
-												}
-											]
-										}
-									],
-									"attrs": {
-										"id": "80339c8e-ab09-4eb7-aea1-76b82db71204"
-									}
-								}
-							],
-							"attrs": {
-								"id": "08511e28-9c88-41f0-9259-0974c4e73df4"
-							}
-						}
-					],
-					"attrs": {
-						"id": "7e8b48e3-83b7-49a5-b0e9-ec9651029381"
-					}
-				}
-			],
-			"attrs": {
-				"id": "baae92cc-6b9d-4902-b0a1-be37056a7ad5"
-			}
-		},
-		{
-			"type": "paragraph",
-			"content": [
 				{
 					"type": "text",
-					"text": "The React and Vue wrappers host the same "
+					"text": " ("
+				},
+				{
+					"type": "text",
+					"text": "triiiceratops/svelte",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": "), "
+				},
+				{
+					"type": "text",
+					"text": "React",
+					"marks": [
+						{
+							"type": "link",
+							"attrs": {
+								"href": "/docs/react/"
+							}
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " ("
+				},
+				{
+					"type": "text",
+					"text": "triiiceratops/react",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": "), "
+				},
+				{
+					"type": "text",
+					"text": "Vue",
+					"marks": [
+						{
+							"type": "link",
+							"attrs": {
+								"href": "/docs/vue/"
+							}
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " ("
+				},
+				{
+					"type": "text",
+					"text": "triiiceratops/vue",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": "), and "
+				},
+				{
+					"type": "text",
+					"text": "any framework or plain HTML",
+					"marks": [
+						{
+							"type": "link",
+							"attrs": {
+								"href": "/docs/integration/"
+							}
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ". Every wrapper renders the same "
 				},
 				{
 					"type": "text",
@@ -609,7 +329,7 @@
 				},
 				{
 					"type": "text",
-					"text": " custom element every other non-Svelte integration uses, so they have the same shadow-root style requirements. They follow the shadow-DOM recipe, and there is no nonce for them to advertise."
+					"text": " custom element with a shadow root, so all of them share the same stylesheet and nonce behavior."
 				}
 			],
 			"attrs": {
@@ -631,25 +351,24 @@
 			]
 		},
 		{
-			"type": "heading",
-			"attrs": {
-				"level": 3,
-				"slug": "light-dom-svelte-component",
-				"id": "f53f79de-5654-4fee-b26d-6d63869a075b"
-			},
-			"content": [
-				{
-					"type": "text",
-					"text": "Light DOM (Svelte component)"
-				}
-			]
-		},
-		{
 			"type": "paragraph",
 			"content": [
 				{
 					"type": "text",
-					"text": "Component styles are extracted to a same-origin stylesheet at build time, so "
+					"text": "Because the viewer's shadow-root stylesheet and plugin styles either adopt constructable stylesheets or carry your advertised nonce on a "
+				},
+				{
+					"type": "text",
+					"text": "<style>",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " element, "
 				},
 				{
 					"type": "text",
@@ -688,7 +407,7 @@
 				},
 				{
 					"type": "text",
-					"text": " plus a nonce:"
+					"text": " plus a nonce across every integration:"
 				}
 			],
 			"attrs": {
@@ -704,21 +423,7 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "Content-Security-Policy:\n    default-src 'self';\n    script-src 'self';\n    style-src 'self' 'nonce-<RANDOM>';\n    style-src-attr 'unsafe-inline';\n    img-src 'self' data: blob: https:;\n    media-src 'self' blob: https:;\n    connect-src 'self' https:;\n    worker-src 'self' blob:;\n    object-src 'none';\n    base-uri 'self'"
-				}
-			]
-		},
-		{
-			"type": "heading",
-			"attrs": {
-				"level": 3,
-				"slug": "shadow-dom-custom-element",
-				"id": "b2cc43d7-b5c9-4a7e-8d3a-d429c576d653"
-			},
-			"content": [
-				{
-					"type": "text",
-					"text": "Shadow DOM (custom element)"
+					"text": "Content-Security-Policy:\n    default-src 'self';\n    script-src 'self';\n    style-src 'self' 'nonce-<RANDOM>';\n    style-src-attr 'unsafe-inline';\n    img-src 'self' data: blob: https:;\n    media-src 'self' blob: https:;\n    connect-src 'self' https:;\n    worker-src 'self' blob:;\n    object-src 'none';\n    base-uri 'none'"
 				}
 			]
 		},
@@ -727,96 +432,7 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "Used by the custom element directly "
-				},
-				{
-					"type": "text",
-					"text": "and",
-					"marks": [
-						{
-							"type": "bold"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " by the React and Vue wrappers."
-				}
-			],
-			"attrs": {
-				"id": "9eb78986-8a39-4d82-8482-fe70fb6fb15f"
-			}
-		},
-		{
-			"type": "paragraph",
-			"content": [
-				{
-					"type": "text",
-					"text": "The custom element injects each Svelte component's scoped CSS into its shadow root as a "
-				},
-				{
-					"type": "text",
-					"text": "<style>",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " element at runtime. Svelte has no per-element style nonce hook for this path, so the shadow root needs "
-				},
-				{
-					"type": "text",
-					"text": "'unsafe-inline'",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " in "
-				},
-				{
-					"type": "text",
-					"text": "style-src",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " itself, not just a nonce:"
-				}
-			],
-			"attrs": {
-				"id": "adcdbf36-b3d7-4f44-a565-099f6fb5969b"
-			}
-		},
-		{
-			"type": "codeBlock",
-			"attrs": {
-				"language": "plaintext",
-				"id": "192abd20-76da-430c-8fe8-a2603bbb1e2b"
-			},
-			"content": [
-				{
-					"type": "text",
-					"text": "Content-Security-Policy:\n    default-src 'self';\n    script-src 'self';\n    style-src 'self' 'unsafe-inline';\n    style-src-attr 'unsafe-inline';\n    img-src 'self' data: blob: https:;\n    media-src 'self' blob: https:;\n    connect-src 'self' https:;\n    worker-src 'self' blob:;\n    object-src 'none';\n    base-uri 'self'"
-				}
-			]
-		},
-		{
-			"type": "paragraph",
-			"content": [
-				{
-					"type": "text",
-					"text": "Notes (both recipes):"
+					"text": "Notes:"
 				}
 			],
 			"attrs": {
@@ -869,7 +485,46 @@
 								},
 								{
 									"type": "text",
-									"text": ". Serve the viewer and plugin scripts from your own origin (or add the CDN origin you load them from)."
+									"text": ". Serve the viewer and plugin scripts from your own origin (or add the CDN origin you load them from). If your own page has inline "
+								},
+								{
+									"type": "text",
+									"text": "<script>",
+									"marks": [
+										{
+											"type": "code"
+										}
+									]
+								},
+								{
+									"type": "text",
+									"text": " tags (for example, to attach plugins on an IIFE page), add "
+								},
+								{
+									"type": "text",
+									"text": "'nonce-<RANDOM>'",
+									"marks": [
+										{
+											"type": "code"
+										}
+									]
+								},
+								{
+									"type": "text",
+									"text": " to "
+								},
+								{
+									"type": "text",
+									"text": "script-src",
+									"marks": [
+										{
+											"type": "code"
+										}
+									]
+								},
+								{
+									"type": "text",
+									"text": " and stamp those scripts with the same nonce."
 								}
 							],
 							"attrs": {
@@ -879,6 +534,103 @@
 					],
 					"attrs": {
 						"id": "67f44d6c-74cf-4d4d-8302-fbc1b085cab0"
+					}
+				},
+				{
+					"type": "listItem",
+					"content": [
+						{
+							"type": "paragraph",
+							"content": [
+								{
+									"type": "text",
+									"text": "style-src 'self' 'nonce-<RANDOM>'",
+									"marks": [
+										{
+											"type": "code"
+										}
+									]
+								},
+								{
+									"type": "text",
+									"text": ": no "
+								},
+								{
+									"type": "text",
+									"text": "'unsafe-inline'",
+									"marks": [
+										{
+											"type": "code"
+										}
+									]
+								},
+								{
+									"type": "text",
+									"text": " for "
+								},
+								{
+									"type": "text",
+									"text": "<style>",
+									"marks": [
+										{
+											"type": "code"
+										}
+									]
+								},
+								{
+									"type": "text",
+									"text": " elements. Advertise the nonce via "
+								},
+								{
+									"type": "text",
+									"text": "<meta property=\"csp-nonce\">",
+									"marks": [
+										{
+											"type": "code"
+										}
+									]
+								},
+								{
+									"type": "text",
+									"text": " (see "
+								},
+								{
+									"type": "text",
+									"text": "advertising the style nonce",
+									"marks": [
+										{
+											"type": "link",
+											"attrs": {
+												"href": "#advertising-the-style-nonce"
+											}
+										}
+									]
+								},
+								{
+									"type": "text",
+									"text": " below) so both the viewer's shadow root and the plugin style service stamp their "
+								},
+								{
+									"type": "text",
+									"text": "<style>",
+									"marks": [
+										{
+											"type": "code"
+										}
+									]
+								},
+								{
+									"type": "text",
+									"text": " elements with it."
+								}
+							],
+							"attrs": {
+								"id": "9f27a1d4-8c53-4c09-b6d2-1e3c4a7f0b81"
+							}
+						}
+					],
+					"attrs": {
+						"id": "5c1e8b40-2a7d-4e3f-9d12-6b4f3a9e2c10"
 					}
 				},
 				{
@@ -1432,7 +1184,7 @@
 				},
 				{
 					"type": "text",
-					"text": " at all. The directive is in the recipes above because "
+					"text": " at all. The directive is in the policy above because "
 				},
 				{
 					"type": "text",
@@ -1785,52 +1537,7 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "This applies to the "
-				},
-				{
-					"type": "text",
-					"text": "light-DOM",
-					"marks": [
-						{
-							"type": "link",
-							"attrs": {
-								"href": "#light-dom-svelte-component"
-							}
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " recipe only. The "
-				},
-				{
-					"type": "text",
-					"text": "shadow-DOM",
-					"marks": [
-						{
-							"type": "link",
-							"attrs": {
-								"href": "#shadow-dom-custom-element"
-							}
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " recipe already allows "
-				},
-				{
-					"type": "text",
-					"text": "'unsafe-inline'",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " in "
+					"text": "This applies to every integration: both the viewer's shadow-root stylesheet and plugin styles discover the nonce automatically. Under a nonce-based "
 				},
 				{
 					"type": "text",
@@ -1843,58 +1550,7 @@
 				},
 				{
 					"type": "text",
-					"text": " for its shadow-root styles, so it has no nonce to advertise."
-				}
-			],
-			"attrs": {
-				"id": "04db6e9f-e9a6-4963-be7a-034395c04e88"
-			}
-		},
-		{
-			"type": "paragraph",
-			"content": [
-				{
-					"type": "text",
-					"text": "The style service discovers a nonce automatically. Advertise yours with a meta tag (substitute the same random value used in the CSP header), or on any nonced "
-				},
-				{
-					"type": "text",
-					"text": "<style>",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " / "
-				},
-				{
-					"type": "text",
-					"text": "<script>",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " / "
-				},
-				{
-					"type": "text",
-					"text": "<link>",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " element already on the page:"
+					"text": ", advertise your page nonce with a meta tag (substitute the same random value used in the CSP header):"
 				}
 			],
 			"attrs": {
@@ -1919,7 +1575,33 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "The service reads the "
+					"text": "The presence of "
+				},
+				{
+					"type": "text",
+					"text": "<meta property=\"csp-nonce\">",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " tells both the viewer element and the plugin style service to use nonce-stamped "
+				},
+				{
+					"type": "text",
+					"text": "<style>",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " elements, reading the "
 				},
 				{
 					"type": "text",
@@ -1936,6 +1618,97 @@
 				},
 				{
 					"type": "text",
+					"text": "content",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " attribute. Without the meta tag, both prefer constructable stylesheets ("
+				},
+				{
+					"type": "text",
+					"text": "adoptedStyleSheets",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ") and emit no "
+				},
+				{
+					"type": "text",
+					"text": "<style>",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " elements where supported; if constructable stylesheets are unavailable, they still fall back to reading "
+				},
+				{
+					"type": "text",
+					"text": ".nonce",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " from any nonced "
+				},
+				{
+					"type": "text",
+					"text": "<style>",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ", "
+				},
+				{
+					"type": "text",
+					"text": "<script>",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ", or "
+				},
+				{
+					"type": "text",
+					"text": "<link>",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " element already on the page, matching how browsers hide the "
+				},
+				{
+					"type": "text",
 					"text": "nonce",
 					"marks": [
 						{
@@ -1945,7 +1718,7 @@
 				},
 				{
 					"type": "text",
-					"text": " attribute, matching how browsers hide the attribute after parsing. When the host supplies no nonce and constructable stylesheets are available, no inline style is emitted at all."
+					"text": " attribute after parsing."
 				}
 			],
 			"attrs": {
@@ -2013,7 +1786,20 @@
 				},
 				{
 					"type": "text",
-					"text": " policy, core defers to it. Svelte creates its own "
+					"text": " policy, core defers to it. Core and the first-party plugins bundle no Svelte runtime, so they only need "
+				},
+				{
+					"type": "text",
+					"marks": [
+						{
+							"type": "code"
+						}
+					],
+					"text": "default"
+				},
+				{
+					"type": "text",
+					"text": "; if your host app or a third-party plugin uses Svelte, also allow "
 				},
 				{
 					"type": "text",
@@ -2026,7 +1812,20 @@
 				},
 				{
 					"type": "text",
-					"text": " policy at module load, so that name must be allowed too or the viewer never mounts. Every bundle that embeds Svelte creates it again (the element IIFE and each plugin IIFE), and a repeated policy name throws without 'allow-duplicates'. If you enforce Trusted Types, allow these names:"
+					"text": " (with "
+				},
+				{
+					"type": "text",
+					"marks": [
+						{
+							"type": "code"
+						}
+					],
+					"text": "'allow-duplicates'"
+				},
+				{
+					"type": "text",
+					"text": " if more than one bundle embeds Svelte):"
 				}
 			],
 			"attrs": {
@@ -2042,7 +1841,7 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "Content-Security-Policy: require-trusted-types-for 'script'; trusted-types default svelte-trusted-html 'allow-duplicates';"
+					"text": "Content-Security-Policy: require-trusted-types-for 'script'; trusted-types default;"
 				}
 			]
 		},
@@ -2091,7 +1890,7 @@
 				},
 				{
 					"type": "text",
-					"text": ") across Chromium, Firefox, and WebKit: a light-DOM Svelte consumer and a custom element IIFE page render and theme correctly, a plugin installs styles via the nonce fallback path, and the page records zero "
+					"text": ") across Chromium, Firefox, and WebKit: a Svelte consumer and a custom element IIFE page render and theme correctly, a plugin installs styles via the nonce fallback path, and the page records zero "
 				},
 				{
 					"type": "text",

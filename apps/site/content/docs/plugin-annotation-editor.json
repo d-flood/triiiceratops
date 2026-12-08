@@ -297,7 +297,7 @@
 				},
 				{
 					"type": "text",
-					"text": ", "
+					"text": " and "
 				},
 				{
 					"type": "text",
@@ -310,7 +310,7 @@
 				},
 				{
 					"type": "text",
-					"text": " and "
+					"text": " are peers, and "
 				},
 				{
 					"type": "text",
@@ -323,7 +323,20 @@
 				},
 				{
 					"type": "text",
-					"text": " are peers. The plugin declares a minimum core version, "
+					"text": " is an optional peer used only for "
+				},
+				{
+					"type": "text",
+					"text": "bodyEditor.component",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ". The plugin declares a minimum core version, "
 				},
 				{
 					"type": "text",
@@ -336,7 +349,20 @@
 				},
 				{
 					"type": "text",
-					"text": ", the first core that ships overlay-layer registration. Against anything older it refuses to activate and reports the failure on core’s "
+					"text": ", and requires the "
+				},
+				{
+					"type": "text",
+					"text": "shared-ui",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " capability. Against an incompatible core it refuses to activate and reports the failure on core’s "
 				},
 				{
 					"type": "text",
@@ -606,7 +632,20 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "The IIFE bundles its own Svelte runtime, so it shares nothing private with core and the two scripts may load in "
+					"text": "The IIFE reads core's UI toolkit from "
+				},
+				{
+					"type": "text",
+					"text": "window.Triiiceratops.ui",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " lazily on first use, so the two scripts may load in "
 				},
 				{
 					"type": "text",
@@ -635,7 +674,7 @@
 				},
 				{
 					"type": "text",
-					"text": ". Loading the script only registers a factory; activation is per-viewer."
+					"text": "; core only needs to be on the page by the time the plugin activates. Loading the script only registers a factory; activation is per-viewer."
 				}
 			],
 			"attrs": {
@@ -2649,7 +2688,20 @@
 				},
 				{
 					"type": "text",
-					"text": ": either a Svelte "
+					"text": ": either a framework-neutral "
+				},
+				{
+					"type": "text",
+					"text": "render(container, api)",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " returning its own cleanup (which works everywhere), or a Svelte 5 "
 				},
 				{
 					"type": "text",
@@ -2675,20 +2727,7 @@
 				},
 				{
 					"type": "text",
-					"text": " prop, or a framework-neutral "
-				},
-				{
-					"type": "text",
-					"text": "render(container, api)",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " returning its own cleanup."
+					"text": " prop."
 				}
 			],
 			"attrs": {
@@ -2818,6 +2857,183 @@
 			],
 			"attrs": {
 				"id": "d4ad5d58-fa7d-4224-bbe2-84b1cc13b221"
+			}
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "text",
+					"text": "bodyEditor.component",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " mounts with the host app's own Svelte runtime and requires a bundler that resolves the "
+				},
+				{
+					"type": "text",
+					"text": "svelte",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " export condition. Vite with "
+				},
+				{
+					"type": "text",
+					"text": "@sveltejs/vite-plugin-svelte",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " and SvelteKit do this automatically; webpack ("
+				},
+				{
+					"type": "text",
+					"text": "svelte-loader",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ") and esbuild ("
+				},
+				{
+					"type": "text",
+					"text": "esbuild-svelte",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ") need "
+				},
+				{
+					"type": "text",
+					"text": "svelte",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " added to their resolve conditions. Without that condition, or from the script-tag IIFE build, passing "
+				},
+				{
+					"type": "text",
+					"text": "component",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " throws an error that says to use "
+				},
+				{
+					"type": "text",
+					"text": "render",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ". A Svelte host can always use "
+				},
+				{
+					"type": "text",
+					"text": "render",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " instead, with "
+				},
+				{
+					"type": "text",
+					"text": "mount",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " and "
+				},
+				{
+					"type": "text",
+					"text": "unmount",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " from "
+				},
+				{
+					"type": "text",
+					"text": "svelte",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ": "
+				},
+				{
+					"type": "text",
+					"text": "render(container, api) { const app = mount(Editor, { target: container, props: { api } }); return () => unmount(app); }",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": "."
+				}
+			],
+			"attrs": {
+				"id": "b72e4c91-6f38-4d5a-9b1e-3a8d2c6f0e41"
 			}
 		},
 		{
@@ -5255,11 +5471,11 @@
 				},
 				{
 					"type": "text",
-					"text": ", core never imports it, and it needs no "
+					"text": ", core never imports it, and it requires "
 				},
 				{
 					"type": "text",
-					"text": "requiredCapabilities",
+					"text": "shared-ui",
 					"marks": [
 						{
 							"type": "code"
@@ -5268,7 +5484,7 @@
 				},
 				{
 					"type": "text",
-					"text": ": overlay layers are not optional in core, so the "
+					"text": " (for core's UI toolkit) alongside its "
 				},
 				{
 					"type": "text",
@@ -5281,7 +5497,7 @@
 				},
 				{
 					"type": "text",
-					"text": " minimum is the only compatibility requirement."
+					"text": " minimum; overlay layers are not optional in core."
 				}
 			],
 			"attrs": {

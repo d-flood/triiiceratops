@@ -360,7 +360,7 @@
 								},
 								{
 									"type": "text",
-									"text": "svelte",
+									"text": "triiiceratops",
 									"marks": [
 										{
 											"type": "code"
@@ -369,7 +369,33 @@
 								},
 								{
 									"type": "text",
-									"text": " external as an ordinary peer, so your bundler dedupes it across plugins, and against your app's own copy in a Svelte app, the way it dedupes any other shared dependency."
+									"text": " (including "
+								},
+								{
+									"type": "text",
+									"text": "triiiceratops/ui",
+									"marks": [
+										{
+											"type": "code"
+										}
+									]
+								},
+								{
+									"type": "text",
+									"text": ") and "
+								},
+								{
+									"type": "text",
+									"text": "@triiiceratops/plugin-sdk",
+									"marks": [
+										{
+											"type": "code"
+										}
+									]
+								},
+								{
+									"type": "text",
+									"text": " external as ordinary peers, so your bundler dedupes them across plugins and against core the way it dedupes any other shared dependency."
 								}
 							],
 							"attrs": {
@@ -511,7 +537,72 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "Every plugin IIFE but one bundles its own Svelte runtime, and may therefore load before or after the core script. "
+					"text": "Four of the five plugin IIFEs ("
+				},
+				{
+					"type": "text",
+					"text": "image-manipulation",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ", "
+				},
+				{
+					"type": "text",
+					"text": "image-export",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ", "
+				},
+				{
+					"type": "text",
+					"text": "pdf-export",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ", and "
+				},
+				{
+					"type": "text",
+					"text": "annotation-editor",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ") read core's UI toolkit from "
+				},
+				{
+					"type": "text",
+					"text": "window.Triiiceratops.ui",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " lazily on first use, so they may load before or after the core script; core only needs to be on the page by the time the plugin activates. "
 				},
 				{
 					"type": "text",
@@ -524,11 +615,11 @@
 				},
 				{
 					"type": "text",
-					"text": " is the exception: it reads core's shared Svelte-helper shim off "
+					"text": " is the exception: it reads core's curated utilities from "
 				},
 				{
 					"type": "text",
-					"text": "window.Triiiceratops",
+					"text": "window.Triiiceratops.core",
 					"marks": [
 						{
 							"type": "code"
@@ -537,7 +628,7 @@
 				},
 				{
 					"type": "text",
-					"text": " instead of bundling a Svelte runtime, which keeps roughly 12 KB gzip off every page that loads it. So core's script must run first:"
+					"text": " at load time rather than bundling a second copy of core's IIIF helpers, so core's script must run first:"
 				}
 			],
 			"attrs": {
@@ -601,11 +692,11 @@
 				},
 				{
 					"type": "text",
-					"text": ". A core too old to share a runtime is refused the same way, and a core that shares a runtime but does not declare the "
+					"text": ". A core too old to publish those utilities is refused the same way, and a core that does not declare the "
 				},
 				{
 					"type": "text",
-					"text": "shared-svelte-runtime",
+					"text": "shared-core-utils",
 					"marks": [
 						{
 							"type": "code"
@@ -639,7 +730,20 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "This is a "
+					"text": "Sharing "
+				},
+				{
+					"type": "text",
+					"text": "window.Triiiceratops.core",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " is a "
 				},
 				{
 					"type": "text",
@@ -652,20 +756,7 @@
 				},
 				{
 					"type": "text",
-					"text": " arrangement. "
-				},
-				{
-					"type": "text",
-					"text": "svelte/internal",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " is private, unversioned API, and the guarantee behind sharing it is that core's shim of those helpers is parity-tested against the Svelte this repository compiles its plugins with, and "
+					"text": " arrangement. Its curated utility list is not a public contract and can change with any core release; "
 				},
 				{
 					"type": "text",
@@ -678,7 +769,7 @@
 				},
 				{
 					"type": "text",
-					"text": " fails the plugin build if its IIFE needs a helper the shim lacks. That is why the plugin pins "
+					"text": " fails the AV plugin build if its IIFE reads a name core does not publish, and the plugin pins "
 				},
 				{
 					"type": "text",
@@ -695,7 +786,7 @@
 				},
 				{
 					"type": "text",
-					"text": "bundle its own Svelte runtime",
+					"text": "bundle its own dependencies",
 					"marks": [
 						{
 							"type": "bold"
@@ -704,7 +795,7 @@
 				},
 				{
 					"type": "text",
-					"text": ", as "
+					"text": " (including any UI framework runtime it uses), as "
 				},
 				{
 					"type": "text",

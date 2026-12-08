@@ -126,7 +126,7 @@
 						},
 						{
 							"type": "text",
-							"text": " list. Registering it costs 15.9 KB gzip, and its four heaviest pieces are "
+							"text": " list. Registering it costs 15.3 KB gzip, and its four heaviest pieces are "
 						},
 						{
 							"type": "text",
@@ -254,24 +254,11 @@
 				},
 				{
 					"type": "text",
-					"text": ", "
+					"text": " and "
 				},
 				{
 					"type": "text",
 					"text": "@triiiceratops/plugin-sdk",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ", and "
-				},
-				{
-					"type": "text",
-					"text": "svelte",
 					"marks": [
 						{
 							"type": "code"
@@ -569,11 +556,11 @@
 				},
 				{
 					"type": "text",
-					"text": " Unlike other plugins, this one does not bundle a Svelte runtime; it reads core's shared Svelte-helper shim off "
+					"text": " Rather than bundling a second copy of core's IIIF parsing helpers, this IIFE reads curated utilities off "
 				},
 				{
 					"type": "text",
-					"text": "window.Triiiceratops",
+					"text": "window.Triiiceratops.core",
 					"marks": [
 						{
 							"type": "code"
@@ -582,7 +569,7 @@
 				},
 				{
 					"type": "text",
-					"text": ", which keeps it small. See "
+					"text": " at load time. See "
 				},
 				{
 					"type": "text",
@@ -623,7 +610,16 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "The shared runtime is a "
+					"text": "window.Triiiceratops.core",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " is a "
 				},
 				{
 					"type": "text",
@@ -636,20 +632,7 @@
 				},
 				{
 					"type": "text",
-					"text": ": "
-				},
-				{
-					"type": "text",
-					"text": "svelte/internal",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " is private, unversioned API, and it is only safe here because core's shim of those helpers is parity-tested against the Svelte this repository compiles its plugins with, and "
+					"text": ": its curated utility list can change with any core release and is not a public contract. "
 				},
 				{
 					"type": "text",
@@ -662,7 +645,7 @@
 				},
 				{
 					"type": "text",
-					"text": " fails the plugin build if its IIFE needs a helper the shim lacks. The plugin pins "
+					"text": " fails the plugin build if its IIFE reads a name core does not publish, and the plugin pins "
 				},
 				{
 					"type": "text",
@@ -675,11 +658,11 @@
 				},
 				{
 					"type": "text",
-					"text": " to the 1.x line to say so, and refuses to activate against anything else. If you are writing your own plugin, "
+					"text": " to the 1.x line and refuses to activate against anything else. If you are writing your own plugin, "
 				},
 				{
 					"type": "text",
-					"text": "bundle your own Svelte runtime",
+					"text": "bundle your own dependencies",
 					"marks": [
 						{
 							"type": "link",
@@ -3772,7 +3755,7 @@
 				},
 				{
 					"type": "text",
-					"text": "15.9 KB gzip",
+					"text": "15.3 KB gzip",
 					"marks": [
 						{
 							"type": "bold"
@@ -3785,7 +3768,7 @@
 				},
 				{
 					"type": "text",
-					"text": "131 KB gzip",
+					"text": "104 KB gzip",
 					"marks": [
 						{
 							"type": "bold"
@@ -4228,7 +4211,7 @@
 				},
 				{
 					"type": "text",
-					"text": ", and core never imports it. It uses four core extension points (capabilities) and declares each in "
+					"text": ", and core never imports it. It uses three core extension points (capabilities) and declares each in "
 				},
 				{
 					"type": "text",
@@ -4403,72 +4386,6 @@
 					],
 					"attrs": {
 						"id": "89218cbb-2f58-4861-b5d8-85e3aca1636f"
-					}
-				},
-				{
-					"type": "tableRow",
-					"content": [
-						{
-							"type": "tableCell",
-							"content": [
-								{
-									"type": "paragraph",
-									"content": [
-										{
-											"type": "text",
-											"text": "shared-svelte-runtime",
-											"marks": [
-												{
-													"type": "code"
-												}
-											]
-										}
-									],
-									"attrs": {
-										"id": "ee1509b9-479f-4df9-8ffa-461240d519ae"
-									}
-								}
-							],
-							"attrs": {
-								"id": "c1ec22d9-19d4-4417-84a6-cca3215d3503"
-							}
-						},
-						{
-							"type": "tableCell",
-							"content": [
-								{
-									"type": "paragraph",
-									"content": [
-										{
-											"type": "text",
-											"text": "there is no "
-										},
-										{
-											"type": "text",
-											"text": "window.Triiiceratops",
-											"marks": [
-												{
-													"type": "code"
-												}
-											]
-										},
-										{
-											"type": "text",
-											"text": " Svelte to consume, and its IIFE bundles none"
-										}
-									],
-									"attrs": {
-										"id": "93263356-1e19-404e-8e1d-5d57f82ca3e9"
-									}
-								}
-							],
-							"attrs": {
-								"id": "511cbdcd-9f4a-4670-b518-8cbb4741c61a"
-							}
-						}
-					],
-					"attrs": {
-						"id": "178fd8ec-d50f-428c-89da-4957f2a25c68"
 					}
 				},
 				{

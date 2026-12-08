@@ -1492,7 +1492,7 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "Bundle your own Svelte runtime",
+					"text": "Bundle your own framework runtime",
 					"marks": [
 						{
 							"type": "bold"
@@ -1501,11 +1501,11 @@
 				},
 				{
 					"type": "text",
-					"text": " (or whichever framework you build the UI in). Core does publish an in-house reimplementation of a curated set of "
+					"text": " (React, Vue, Svelte, Lit, or whichever library you build the UI in). Core and the first-party plugins are plain TypeScript and render with core's public "
 				},
 				{
 					"type": "text",
-					"text": "svelte/internal/client",
+					"text": "triiiceratops/ui",
 					"marks": [
 						{
 							"type": "code"
@@ -1514,11 +1514,11 @@
 				},
 				{
 					"type": "text",
-					"text": " helpers on "
+					"text": " toolkit, which element builds also publish on "
 				},
 				{
 					"type": "text",
-					"text": "window.Triiiceratops",
+					"text": "window.Triiiceratops.ui",
 					"marks": [
 						{
 							"type": "code"
@@ -1527,11 +1527,11 @@
 				},
 				{
 					"type": "text",
-					"text": ", and the first-party "
+					"text": " behind the "
 				},
 				{
 					"type": "text",
-					"text": "@triiiceratops/plugin-av",
+					"text": "shared-ui",
 					"marks": [
 						{
 							"type": "code"
@@ -1540,11 +1540,11 @@
 				},
 				{
 					"type": "text",
-					"text": " consumes them instead of bundling a Svelte runtime. But "
+					"text": " capability. If you build a plugin with a UI framework instead, bundle that framework into your IIFE so it loads in any order relative to core's. If you build on "
 				},
 				{
 					"type": "text",
-					"text": "svelte/internal",
+					"text": "triiiceratops/ui",
 					"marks": [
 						{
 							"type": "code"
@@ -1553,11 +1553,11 @@
 				},
 				{
 					"type": "text",
-					"text": " is private, unversioned API, and that plugin can only rely on core's reimplementation because it is parity-tested against the Svelte this repository compiles its plugins with, and the plugin pins "
+					"text": " and externalize it to "
 				},
 				{
 					"type": "text",
-					"text": "coreRange",
+					"text": "window.Triiiceratops.ui",
 					"marks": [
 						{
 							"type": "code"
@@ -1566,7 +1566,33 @@
 				},
 				{
 					"type": "text",
-					"text": " to core's 1.x line to say so. A plugin released on its own schedule has no such guarantee and would break on the first version mismatch, so plugins outside this repository must bundle their own. Your IIFE then loads in any order relative to core's."
+					"text": " lazily, declare "
+				},
+				{
+					"type": "text",
+					"text": "shared-ui",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " in "
+				},
+				{
+					"type": "text",
+					"text": "requiredCapabilities",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": "."
 				}
 			],
 			"attrs": {
@@ -1578,7 +1604,7 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "Bundle your own copies of core's utilities too.",
+					"text": "Bundle your own copies of core's utilities.",
 					"marks": [
 						{
 							"type": "bold"
@@ -1587,7 +1613,7 @@
 				},
 				{
 					"type": "text",
-					"text": " The same first-party exception covers a second curated namespace member, "
+					"text": " Core publishes a curated, first-party-only namespace member, "
 				},
 				{
 					"type": "text",
@@ -1704,7 +1730,7 @@
 				},
 				{
 					"type": "text",
-					"text": "'s IIFE reads instead of bundling the painting classifier and the IIIF parsing helpers behind them a second time. The reason is the same: core and that plugin are built and released together, at one version, from one repository, so the list can change with any core release and is not a public contract. A plugin on its own release schedule cannot rely on it. Import what you need from "
+					"text": "'s IIFE reads instead of bundling the painting classifier and the IIIF parsing helpers behind them a second time. Core and that plugin are built and released together, at one version, from one repository, so the list can change with any core release and is not a public contract. A plugin on its own release schedule cannot rely on it. Import what you need from "
 				},
 				{
 					"type": "text",
@@ -1742,7 +1768,33 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "Inside this repository, a build gate keeps the arrangement safe. The list core publishes is "
+					"text": "Inside this repository, "
+				},
+				{
+					"type": "text",
+					"text": "check-shared-runtime.mjs",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " keeps the "
+				},
+				{
+					"type": "text",
+					"text": "window.Triiiceratops.core",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " list safe. The list core publishes is "
 				},
 				{
 					"type": "text",
@@ -1768,11 +1820,11 @@
 				},
 				{
 					"type": "text",
-					"text": ": 7 "
+					"text": ". A plugin IIFE that reads an unpublished name from "
 				},
 				{
 					"type": "text",
-					"text": "svelte/internal/client",
+					"text": "window.Triiiceratops.core",
 					"marks": [
 						{
 							"type": "code"
@@ -1781,11 +1833,11 @@
 				},
 				{
 					"type": "text",
-					"text": " helpers under "
+					"text": " still builds and passes unit tests (which import "
 				},
 				{
 					"type": "text",
-					"text": "svelteInternal",
+					"text": "triiiceratops",
 					"marks": [
 						{
 							"type": "code"
@@ -1794,98 +1846,7 @@
 				},
 				{
 					"type": "text",
-					"text": ", plus "
-				},
-				{
-					"type": "text",
-					"text": "mount",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ", "
-				},
-				{
-					"type": "text",
-					"text": "unmount",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " and "
-				},
-				{
-					"type": "text",
-					"text": "getContext",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ", for 10 names in all. A plugin that compiles to a helper outside that list still builds and passes its unit tests (those mount against the real "
-				},
-				{
-					"type": "text",
-					"text": "svelte/internal",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": "), then throws at mount in a real browser. A bare text child such as "
-				},
-				{
-					"type": "text",
-					"text": "<Button>CC</Button>",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ", which compiles to "
-				},
-				{
-					"type": "text",
-					"text": "next()",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ", is enough. "
-				},
-				{
-					"type": "text",
-					"text": "check-shared-runtime.mjs",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " reads the helpers the "
+					"text": " directly), then fails in a browser; the script scans the "
 				},
 				{
 					"type": "text",
@@ -1898,49 +1859,11 @@
 				},
 				{
 					"type": "text",
-					"text": " bundle references out of the minified output and fails the build if any of them is unpublished."
+					"text": " bundle and fails the build if it references any utility core does not publish or omits it from the plugin's load-time check."
 				}
 			],
 			"attrs": {
 				"id": "7b43a2ae-831f-4a4a-bae6-a7c8ef77a7aa"
-			}
-		},
-		{
-			"type": "paragraph",
-			"content": [
-				{
-					"type": "text",
-					"text": "The gate is a "
-				},
-				{
-					"type": "text",
-					"text": "regex scan over minified text",
-					"marks": [
-						{
-							"type": "bold"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ", not a parse. It cannot tell code from data, so a literal "
-				},
-				{
-					"type": "text",
-					"text": ".svelteInternal.<name>",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " inside a string is reported as a reference. If you copy this approach in your own monorepo, the gate is required, since it is what makes a private-API dependency reviewable, but it is a heuristic, not a proof: also mount the plugin in a real browser."
-				}
-			],
-			"attrs": {
-				"id": "e35cb876-d164-4ebb-a3bd-69fed3db5217"
 			}
 		},
 		{
@@ -7840,7 +7763,7 @@
 							"content": [
 								{
 									"type": "text",
-									"text": "shared-svelte-runtime",
+									"text": "shared-ui",
 									"marks": [
 										{
 											"type": "code"
@@ -7849,11 +7772,11 @@
 								},
 								{
 									"type": "text",
-									"text": ": the curated Svelte helpers core publishes on "
+									"text": ": core's public "
 								},
 								{
 									"type": "text",
-									"text": "window.Triiiceratops",
+									"text": "triiiceratops/ui",
 									"marks": [
 										{
 											"type": "code"
@@ -7862,7 +7785,33 @@
 								},
 								{
 									"type": "text",
-									"text": ". A third-party plugin bundles its own runtime and must not declare this."
+									"text": " toolkit, published on "
+								},
+								{
+									"type": "text",
+									"text": "window.Triiiceratops.ui",
+									"marks": [
+										{
+											"type": "code"
+										}
+									]
+								},
+								{
+									"type": "text",
+									"text": " for plugin IIFEs that leave it unbundled. Declare it if your plugin IIFE reads "
+								},
+								{
+									"type": "text",
+									"text": "window.Triiiceratops.ui",
+									"marks": [
+										{
+											"type": "code"
+										}
+									]
+								},
+								{
+									"type": "text",
+									"text": " rather than bundling its own UI library."
 								}
 							],
 							"attrs": {
@@ -7904,7 +7853,7 @@
 								},
 								{
 									"type": "text",
-									"text": ". Also first-party only: a third-party plugin bundles its own copies and must not declare this."
+									"text": ". First-party only: a third-party plugin bundles its own copies and must not declare this."
 								}
 							],
 							"attrs": {

@@ -11,7 +11,7 @@ rect, playback controls in the viewer's own control bar, waveforms, captions, a
 transcript panel, and an `AVState` object the host application can command
 playback through.
 
-Nothing about it is in core's bundle. Registering it costs 15.5 KB gzip, and its
+Nothing about it is in core's bundle. Registering it costs 15.3 KB gzip, and its
 four heaviest pieces — hls.js, the timeline drawings, the segment sequencer and
 the transcript panel — are chunks fetched only when a manifest needs them.
 
@@ -21,7 +21,7 @@ the transcript panel — are chunks fetched only when a manifest needs them.
 pnpm add @triiiceratops/plugin-av
 ```
 
-`triiiceratops`, `@triiiceratops/plugin-sdk` and `svelte` are peers.
+`triiiceratops` and `@triiiceratops/plugin-sdk` are peers.
 
 ## Registering it
 
@@ -55,10 +55,10 @@ graduate (`av-timeline.js`), a canvas whose duration is tiled by several media f
 that loaded with cues in it, a linked `text/plain` transcript, timed annotations
 (`av-transcript.js`) — and then 404s.
 
-**Core's script must load first.** Unlike other plugins this one does not bundle
-a Svelte runtime; it reads core's off `window.Triiiceratops`, which is what keeps
-it as small as it is. Get the order wrong and you get one named `console.error`
-and no registration — not a broken page.
+**Core's script must load first.** Rather than bundling a second copy of core's
+IIIF parsing helpers, this IIFE reads curated utilities off
+`window.Triiiceratops.core` at load time. Get the order wrong and you get one
+named `console.error` and no registration — not a broken page.
 
 ```html
 <script src="/assets/triiiceratops-element.iife.js"></script>
@@ -73,13 +73,13 @@ and no registration — not a broken page.
 </script>
 ```
 
-The shared runtime is a **first-party arrangement, not a pattern to copy**:
-`svelte/internal` is private, unversioned API, and it is only safe here because
-core's shim of those helpers is parity-tested against the Svelte this repository
-compiles its plugins with, and `check-shared-runtime.mjs` fails the plugin build
-if its IIFE needs a helper the shim lacks. The plugin holds `coreRange` to the 1.x line to say so, and
-refuses to activate against anything else. If you are writing your own plugin,
-[bundle your own Svelte runtime](https://triiiceratops.org/docs/plugin-authoring/).
+`window.Triiiceratops.core` is a **first-party arrangement, not a pattern to
+copy**: the curated utility list can change with any core release and is not a
+public contract. `check-shared-runtime.mjs` fails the plugin build if its IIFE
+reads a name core does not publish, and the plugin requires the
+`shared-core-utils` capability at activation. The plugin pins `coreRange` to the
+1.x line and refuses to activate against anything else. If you are writing your
+own plugin, [bundle your own dependencies](https://triiiceratops.org/docs/plugin-authoring/).
 
 ## Commanding playback: `AVState`
 
@@ -277,8 +277,8 @@ stream costs one canvas, never the session.
 
 ## Bundle
 
-`dist/iife.js` is about **15.5 KB gzip**. Registered alongside core's element that
-makes roughly **128 KB gzip** for the pair, which is enforced as a standing budget
+`dist/iife.js` is about **15.3 KB gzip**. Registered alongside core's element that
+makes roughly **104 KB gzip** for the pair, which is enforced as a standing budget
 against TIFY — the nearest audiovisual-capable viewer measured — in CI. The four
 lazy chunks are outside that figure:
 

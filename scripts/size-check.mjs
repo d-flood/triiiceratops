@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Shipped-element size gate against size-baseline.json.
+// Shipped element and first-party plugin size gate against size-baseline.json.
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +27,19 @@ const SLACK = 512;
  */
 const ARTIFACTS = ['triiiceratops-element.iife.js', 'triiiceratops-element.js'];
 
+/**
+ * The first-party plugin IIFEs, under `packages/`. Core's own build runs this
+ * gate before any plugin exists, so they are checked only once built, and
+ * demanded by `--require-pair`, the full build's run.
+ */
+const PLUGIN_ARTIFACTS = [
+    'plugin-annotation-editor',
+    'plugin-av',
+    'plugin-image-export',
+    'plugin-image-manipulation',
+    'plugin-pdf-export',
+].map((name) => `${name}/dist/iife.js`);
+
 /** Core + AV pair must stay under TIFY's measured gzip size. */
 const COMPETITIVE_BUDGET = {
     competitor: 'TIFY',
@@ -40,6 +53,7 @@ const COMPETITIVE_BUDGET = {
 const METRICS = ['raw', 'gzip', 'brotli'];
 
 const update = process.argv.includes('--update');
+const requirePair = process.argv.includes('--require-pair');
 
 function measure(filePath) {
     const input = readFileSync(filePath);
@@ -71,13 +85,28 @@ if (missing.length > 0) {
     process.exit(1);
 }
 
+const unbuiltPlugins = [];
+for (const name of PLUGIN_ARTIFACTS) {
+    const filePath = join(repoRoot, 'packages', name);
+    if (existsSync(filePath)) current[name] = measure(filePath);
+    else unbuiltPlugins.push(name);
+}
+
+if (unbuiltPlugins.length > 0 && (update || requirePair)) {
+    console.error(
+        `size-check: plugin artifact(s) missing: ${unbuiltPlugins.join(', ')}.\n` +
+            `Build every plugin first.`,
+    );
+    process.exit(1);
+}
+
+const checked = Object.keys(current);
+
 if (update) {
-    const baseline = {};
-    for (const name of ARTIFACTS) baseline[name] = current[name];
-    writeFileSync(baselinePath, JSON.stringify(baseline, null, 4) + '\n');
-    console.log(`Wrote size baseline for ${ARTIFACTS.length} artifact(s):`);
-    for (const name of ARTIFACTS) {
-        console.log(`  ${name}: ${format(baseline[name])}`);
+    writeFileSync(baselinePath, JSON.stringify(current, null, 4) + '\n');
+    console.log(`Wrote size baseline for ${checked.length} artifact(s):`);
+    for (const name of checked) {
+        console.log(`  ${name}: ${format(current[name])}`);
     }
     process.exit(0);
 }
@@ -92,7 +121,7 @@ if (!existsSync(baselinePath)) {
 const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
 const failures = [];
 
-for (const name of ARTIFACTS) {
+for (const name of checked) {
     const base = baseline[name];
     const cur = current[name];
     if (!base) {
@@ -122,8 +151,11 @@ for (const name of ARTIFACTS) {
 printAttribution(current[ARTIFACTS[0]]);
 if (process.argv.includes('--consumer')) await printConsumerSizes();
 
+for (const name of unbuiltPlugins)
+    console.log(`  ${name}: NOT CHECKED — not built.`);
+
 if (failures.length > 0) {
-    console.error(`\nElement artifact grew beyond its budget:`);
+    console.error(`\nArtifact grew beyond its budget:`);
     for (const f of failures) console.error(`  ${f}`);
     console.error(
         `\nShrink the artifact, or (if the growth is intended) re-record the ` +
@@ -132,11 +164,10 @@ if (failures.length > 0) {
     process.exit(1);
 }
 
-console.log(`\nElement size OK for ${ARTIFACTS.length} artifact(s).`);
+console.log(`\nSize OK for ${checked.length} artifact(s).`);
 
 // ---- The standing competitive budget -------------------------------------
 
-const requirePair = process.argv.includes('--require-pair');
 const builtParts = COMPETITIVE_BUDGET.parts.filter((p) => existsSync(p));
 
 if (builtParts.length < COMPETITIVE_BUDGET.parts.length) {

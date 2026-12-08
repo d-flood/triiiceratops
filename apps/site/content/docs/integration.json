@@ -2496,7 +2496,20 @@
 				},
 				{
 					"type": "text",
-					"text": " supports because it bundles its own Svelte runtime; "
+					"text": " supports because it reads "
+				},
+				{
+					"type": "text",
+					"text": "window.Triiiceratops.ui",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " lazily on first use; "
 				},
 				{
 					"type": "text",
@@ -2509,7 +2522,20 @@
 				},
 				{
 					"type": "text",
-					"text": " does not and must load after core; see "
+					"text": " reads "
+				},
+				{
+					"type": "text",
+					"text": "window.Triiiceratops.core",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " at load time and must load after core; see "
 				},
 				{
 					"type": "text",

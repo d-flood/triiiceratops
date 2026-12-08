@@ -24,11 +24,12 @@ selector at all for a whole-canvas note.
 pnpm add @triiiceratops/plugin-annotation-editor
 ```
 
-`triiiceratops`, `@triiiceratops/plugin-sdk` and `svelte` are peers. The plugin
-declares a core floor (`coreRange: '>=1.0.0-rc.36'`) — the first core that ships
-overlay-layer registration — and refuses to activate against anything older,
-loudly, on core's plugin-error channel rather than mounting a button that does
-nothing.
+`triiiceratops` and `@triiiceratops/plugin-sdk` are peers, and `svelte` is an
+optional peer used only for `bodyEditor.component`. The plugin declares a core
+floor (`coreRange: '>=1.0.0-rc.36'`) — the first core that ships overlay-layer
+registration — and requires the `shared-ui` capability, refusing to activate
+against an incompatible core on core's plugin-error channel rather than mounting
+a button that does nothing.
 
 ## Registering it
 
@@ -75,9 +76,10 @@ document.querySelector('triiiceratops-viewer').plugins = [annotations];
 </script>
 ```
 
-Either script order works — the registry is bootstrapped order-independently —
-and this bundle carries its own Svelte runtime, so it shares nothing private
-with core. The IIFE path uses the built-in `LocalStorageAdapter`; a custom
+Either script order works — the registry is bootstrapped order-independently,
+and the bundle reads core's UI toolkit from `window.Triiiceratops.ui` lazily on
+first use, so core only needs to be on the page by the time the plugin
+activates. The IIFE path uses the built-in `LocalStorageAdapter`; a custom
 adapter needs the module entry.
 
 ## Drawing
@@ -215,8 +217,9 @@ canvas.
 The built-in body editor edits W3C bodies — a value, a format, a language and a
 purpose from the W3C vocabulary — and leaves structured bodies it does not
 understand untouched across a save. To edit your own metadata model in place,
-pass `bodyEditor`: either a Svelte `component` taking an `api` prop, or a
-framework-neutral `render(container, api)` returning its own cleanup.
+pass `bodyEditor`: either a framework-neutral `render(container, api)` returning
+its own cleanup (which works everywhere), or a Svelte 5 `component` taking an
+`api` prop.
 
 ```ts
 createAnnotationEditorPlugin({
@@ -228,6 +231,28 @@ createAnnotationEditorPlugin({
                 api.save([{ type: 'TextualBody', value: input.value }]);
             container.append(input);
             return () => input.remove();
+        },
+    },
+});
+```
+
+`bodyEditor.component` mounts with the host app's own Svelte runtime and
+requires a bundler that resolves the `svelte` export condition. Vite with
+`@sveltejs/vite-plugin-svelte` and SvelteKit do this automatically; webpack
+(`svelte-loader`) and esbuild (`esbuild-svelte`) need `svelte` added to their
+resolve conditions. Without that condition, or in the script-tag IIFE build,
+passing `component` throws an error that says to use `render`. A Svelte host can
+always use `render` instead, using `mount` and `unmount` from `svelte`:
+
+```ts
+import { mount, unmount } from 'svelte';
+import Editor from './Editor.svelte';
+
+createAnnotationEditorPlugin({
+    bodyEditor: {
+        render(container, api) {
+            const app = mount(Editor, { target: container, props: { api } });
+            return () => unmount(app);
         },
     },
 });
@@ -296,9 +321,9 @@ call site:
 - **`drawingStyle` is removed.** It was typed with an Annotorious type and only
   ever read inside the deleted Annotorious binding. Style the drawing layer with
   the CSS custom properties above instead.
-- **`requiredCapabilities` is gone.** Compatibility is now the `coreRange` floor
-  alone — overlay layers are not optional in core, so there was nothing to
-  require.
+- **`requiredCapabilities` declares `['shared-ui']`**, for core's shared UI
+  toolkit. Overlay layers are not optional in core, so the `coreRange` floor
+  covers those.
 - **`user` keeps its `{ id, name }` shape** but is a locally declared type
   rather than an Annotorious one. No call-site change; replace an `import type
 { User } from '@annotorious/openseadragon'` with `AnnotationEditorUser` from
