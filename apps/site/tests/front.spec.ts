@@ -8,6 +8,23 @@ function heroViewer(page: Page) {
 }
 
 test.describe('the hero', () => {
+    test('wraps the mobile headline to three lines', async ({ page }) => {
+        await page.setViewportSize({ width: 384, height: 844 });
+        await page.goto(`${PUBLISHED_ORIGIN}/`);
+        await page.evaluate(() => document.fonts.ready);
+
+        const headline = page.locator('.hero h1');
+        await expect
+            .poll(() =>
+                headline.evaluate((node) => {
+                    const text = document.createRange();
+                    text.selectNodeContents(node);
+                    return text.getClientRects().length;
+                }),
+            )
+            .toBe(3);
+    });
+
     test('paints its first canvas from prerendered markup, correctly sized', async ({
         page,
     }) => {

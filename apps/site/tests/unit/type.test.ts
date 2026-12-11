@@ -8,16 +8,19 @@ import { describe, expect, it } from 'vitest';
 const FACES = [
     {
         stem: 'SourceSerif4Variable-Roman',
+        latinStem: 'TriiiceratopsSerif-Roman',
         family: 'Source Serif 4',
         style: 'normal',
     },
     {
         stem: 'SourceSerif4Variable-Italic',
+        latinStem: 'TriiiceratopsSerif-Italic',
         family: 'Source Serif 4',
         style: 'italic',
     },
     {
         stem: 'SourceCodeVariable-Roman',
+        latinStem: 'SourceCodeVariable-Roman',
         family: 'Source Code Pro',
         style: 'normal',
     },
@@ -30,7 +33,7 @@ const FONT_FILES = FACES.flatMap((face) =>
     SLICES.map((slice) => ({
         ...face,
         slice,
-        file: `${face.stem}${slice === null ? '' : `-${slice}`}.woff2`,
+        file: `${slice === 'Latin' ? face.latinStem : face.stem}${slice === null ? '' : `-${slice}`}.woff2`,
     })),
 );
 
@@ -86,14 +89,12 @@ describe('the font files', () => {
                     new URL(`../../static/fonts/${file}`, import.meta.url),
                 ),
             ).length;
-        for (const { stem } of FACES) {
+        for (const { stem, slice, file } of FONT_FILES) {
+            if (slice === null) continue;
             const full = size(`${stem}.woff2`);
-            for (const slice of ['Latin', 'LatinExt']) {
-                expect(
-                    size(`${stem}-${slice}.woff2`),
-                    `${stem}-${slice} is a subset of ${stem}`,
-                ).toBeLessThan(full);
-            }
+            expect(size(file), `${file} is a subset of ${stem}`).toBeLessThan(
+                full,
+            );
         }
     });
 
@@ -124,9 +125,6 @@ describe('tokens.css', () => {
         expect(rule, `a rule sourcing ${entry.file}`).toBeDefined();
         expect(rule).toContain(`font-family: '${entry.family}'`);
         expect(rule).toContain(`font-style: ${entry.style}`);
-        // The variable faces are shipped along their whole weight axis, slices
-        // included: one rule covers the range rather than a static instance
-        // per weight.
         expect(rule).toContain('font-weight: 200 900');
         // A face with no `font-display` blocks text for up to three seconds on
         // the connection this site is scored on.
@@ -147,21 +145,16 @@ describe('tokens.css', () => {
         /*
          * The mechanism, and the one thing about it that is invisible when
          * wrong. A browser picks the LAST declared face covering a codepoint,
-         * so the full file has to come first and the slices after it. Reversed,
-         * the full face wins for Latin too and every page downloads 419 KB
-         * instead of 192 KB — with a stylesheet that still reads as correct and
-         * a site that still renders perfectly.
+         * so the full file has to come first and the slices after it.
          */
-        for (const { stem } of FACES) {
-            const at = (file: string) =>
-                rules.findIndex((rule) => rule.includes(`/fonts/${file}'`));
-            const full = at(`${stem}.woff2`);
-            for (const slice of ['Latin', 'LatinExt']) {
-                expect(
-                    at(`${stem}-${slice}.woff2`),
-                    `${stem}-${slice} must be declared after ${stem}`,
-                ).toBeGreaterThan(full);
-            }
+        const at = (file: string) =>
+            rules.findIndex((rule) => rule.includes(`/fonts/${file}'`));
+        for (const { stem, slice, file } of FONT_FILES) {
+            if (slice === null) continue;
+            expect(
+                at(file),
+                `${file} must be declared after ${stem}`,
+            ).toBeGreaterThan(at(`${stem}.woff2`));
         }
     });
 
@@ -197,13 +190,13 @@ describe('app.html', () => {
      *
      * Preloading the italic and the mono that first paint never uses competes
      * with the roman for the throttled link and costs three points, and the
-     * roman is preloaded as its 192 KB `latin` slice rather than the full
-     * 419 KB face, because that is all English prose paints. Every half is
+     * roman is preloaded as its `latin` slice because that is all English
+     * prose paints. Every half is
      * asserted — the slice is preloaded, and neither the full faces nor the
      * other faces' slices are — so restoring any of it fails here rather than
      * only in the score gate, which is a whole site build away.
      */
-    const PRELOADED = 'SourceSerif4Variable-Roman-Latin.woff2';
+    const PRELOADED = 'TriiiceratopsSerif-Roman-Latin.woff2';
 
     it(`preloads ${PRELOADED} as a font`, () => {
         const link = APP_HTML.slice(
@@ -234,12 +227,6 @@ describe('the design-system appendix', () => {
      * the fold, so it is the only route whose first paint legitimately needs
      * that face, and it carries the cost alone rather than putting it in the
      * global head.
-     *
-     * It preloads the `latin` slice, 164 KB rather than the full 339 KB, and
-     * the preload is still worth keeping: measured at 100 with it and 99
-     * without. This route used to be granted a performance floor of 98 because
-     * its first paint needed both full serif faces; the split retired that, and
-     * the special case is gone from `tests/score.spec.ts` along with it.
      */
     const SYSTEM_PAGE = read('../../src/routes/(chrome)/system/+page.svelte');
 
@@ -250,7 +237,7 @@ describe('the design-system appendix', () => {
         );
         expect(head, 'a <svelte:head> block').not.toBe('');
         expect(head).toContain('rel="preload"');
-        expect(head).toContain('SourceSerif4Variable-Italic-Latin.woff2');
+        expect(head).toContain('TriiiceratopsSerif-Italic-Latin.woff2');
         expect(head).toContain('as="font"');
         expect(head).toContain('type="font/woff2"');
         expect(head).toContain('crossorigin');
@@ -354,7 +341,7 @@ describe('the component-level preloads', () => {
      */
     const DECLARED = new Map([
         ['src/lib/InstallBlock.svelte', 'SourceCodeVariable-Roman-Latin.woff2'],
-        ['/system/', 'SourceSerif4Variable-Italic-Latin.woff2'],
+        ['/system/', 'TriiiceratopsSerif-Italic-Latin.woff2'],
     ]);
 
     it('are exactly the two declared here, and are slices', () => {

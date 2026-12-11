@@ -75,7 +75,7 @@
 <svelte:head>
     <link
         rel="preload"
-        href="/fonts/SourceSerif4Variable-Italic-Latin.woff2"
+        href="/fonts/TriiiceratopsSerif-Italic-Latin.woff2"
         as="font"
         type="font/woff2"
         crossorigin="anonymous"

@@ -17,6 +17,7 @@
         "cms": "node scripts/cms.mjs",
         "site:preview": "pnpm build:all && node apps/site/scripts/serve-published.mjs --root apps/site/build --port 4190",
         "site:serve": "node apps/site/scripts/serve-published.mjs --root apps/site/build --port 4190",
+        "site:lighthouse": "node apps/site/scripts/lighthouse.mjs",
         "preview": "pnpm --filter @triiiceratops/app-site preview",
         "build:lib": "pnpm --filter triiiceratops build:lib",
         "build:element": "pnpm --filter triiiceratops build:element",

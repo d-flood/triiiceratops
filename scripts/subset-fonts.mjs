@@ -64,11 +64,19 @@ const FACES = [
 /** Every file the stylesheets name. Slices are declared after the full face so they win. */
 export const FONT_FILES = FACES.flatMap((stem) => [
     { file: `${stem}.woff2`, from: null, range: null },
-    ...Object.entries(SLICE_RANGES).map(([slice, codepoints]) => ({
-        file: `${stem}-${slice}.woff2`,
-        from: `${stem}.woff2`,
-        range: codepoints.join(', '),
-    })),
+    ...Object.entries(SLICE_RANGES).map(([slice, codepoints]) => {
+        const compact =
+            slice === 'Latin' && stem.startsWith('SourceSerif4Variable');
+        const family = compact
+            ? stem.replace('SourceSerif4Variable', 'TriiiceratopsSerif')
+            : stem;
+        return {
+            file: `${family}-${slice}.woff2`,
+            from: `${stem}.woff2`,
+            range: codepoints.join(', '),
+            compact,
+        };
+    }),
 ]);
 
 function subset(full, slice, range) {
@@ -98,7 +106,7 @@ function subset(full, slice, range) {
 const check = process.argv.includes('--check');
 let stale = 0;
 
-for (const { file, from, range } of FONT_FILES) {
+for (const { file, from, range, compact } of FONT_FILES) {
     if (from === null) {
         if (existsSync(join(FONTS, file))) continue;
         console.error(`subset-fonts: missing upstream face ${file}`);
@@ -106,6 +114,23 @@ for (const { file, from, range } of FONT_FILES) {
     }
 
     const produced = subset(from, file, range);
+    if (compact) {
+        try {
+            execFileSync(
+                'uv',
+                [
+                    'run',
+                    '--script',
+                    join(REPO_ROOT, 'scripts', 'compact-serif-font.py'),
+                    produced,
+                ],
+                { stdio: 'inherit' },
+            );
+        } catch (error) {
+            rmSync(produced);
+            throw error;
+        }
+    }
     const target = join(FONTS, file);
     const fresh = readFileSync(produced);
     const committed = existsSync(target) ? readFileSync(target) : null;

@@ -166,10 +166,15 @@ pnpm install
 pnpm build:all     # Build the packages, the site and the example pages
 pnpm dev           # Serve the site, resolving packages to source
 pnpm site          # Build and serve the published site on one origin
+pnpm site:lighthouse # Audit the built landing page (desktop and mobile)
 pnpm cms           # Serve the site with an editor at each page's /edit/ route
 pnpm test          # Unit tests
 pnpm test:e2e      # End-to-end tests
 ```
+
+The production preview serves compressible assets with negotiated gzip, including
+when Lighthouse runs locally. Build first; the audit uses the published tree,
+not the dev server. Local HTTP does not reproduce GitHub Pages' CDN or TLS.
 
 ## License
 

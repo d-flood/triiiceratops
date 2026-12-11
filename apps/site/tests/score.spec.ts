@@ -82,8 +82,7 @@ const FULL_MARKS = 100;
  *
  * The design-system appendix used to be granted a point of its own because its
  * italic captions made both serif faces first-paint dependencies. The
- * `unicode-range` split retired that: the appendix now needs 164 KB of the
- * italic rather than 347 KB, and it measures with the rest.
+ * `unicode-range` split retired that by serving the italic Latin slice.
  */
 const PERFORMANCE_FLOOR = 95;
 
