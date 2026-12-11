@@ -228,6 +228,11 @@
     .native-select {
         align-items: center;
     }
+    .native-select > button {
+        all: unset;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
     .native-select::picker-icon,
     .native-select option::checkmark {
         display: none;
@@ -264,10 +269,26 @@
 
 .range {
     --range-thumb-size: calc(var(--tri-size-selector, 0.25rem) * 6);
+    --range-r: calc(
+        var(--tri-radius-selector) +
+            min(0.25rem, var(--tri-radius-selector) * 3)
+    );
+    /* The last shadow is the fill: it ends at the thumb's centre, so the round thumb caps it. */
+    --range-thumb-shadow:
+        0 -1px oklch(0% 0 0 / calc(var(--tri-depth) * 0.1)) inset,
+        0 8px 0 -4px oklch(100% 0 0 / calc(var(--tri-depth) * 0.1)) inset,
+        0 1px
+            color-mix(
+                in oklab,
+                currentColor calc(var(--tri-depth) * 10%),
+                #0000
+            ),
+        0 0 0 2rem var(--tri-input-bg) inset,
+        calc(-100rem - var(--range-thumb-size) / 2) 0 0 100rem;
     appearance: none;
     cursor: pointer;
     vertical-align: middle;
-    border-radius: 999px;
+    border-radius: var(--range-r);
     width: clamp(3rem, 20rem, 100%);
     height: var(--range-thumb-size);
     background: #0000;
@@ -297,24 +318,26 @@
 .range::-webkit-slider-thumb {
     appearance: none;
     box-sizing: border-box;
-    border-radius: 999px;
+    border-radius: var(--range-r);
     width: var(--range-thumb-size);
     height: var(--range-thumb-size);
-    border: 0.25rem solid var(--range-progress, currentColor);
-    background: var(--tri-input-bg);
-    box-shadow: -100rem 0 0 100rem var(--range-progress, currentColor);
+    border: 0.25rem solid;
+    color: var(--range-progress, currentColor);
+    background: currentColor;
+    box-shadow: var(--range-thumb-shadow);
     position: relative;
     top: 50%;
     transform: translateY(-50%);
 }
 .range::-moz-range-thumb {
     box-sizing: border-box;
-    border-radius: 999px;
+    border-radius: var(--range-r);
     width: var(--range-thumb-size);
     height: var(--range-thumb-size);
-    border: 0.25rem solid var(--range-progress, currentColor);
-    background: var(--range-progress, currentColor);
-    box-shadow: -100rem 0 0 100rem var(--range-progress, currentColor);
+    border: 0.25rem solid;
+    color: var(--range-progress, currentColor);
+    background: currentColor;
+    box-shadow: var(--range-thumb-shadow);
 }
 .range:disabled {
     cursor: not-allowed;

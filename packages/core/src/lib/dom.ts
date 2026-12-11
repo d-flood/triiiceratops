@@ -659,10 +659,12 @@ export function uiNativeSelect(
         )
             e.stopPropagation();
     });
+    // Gives `base-select` an author label box: its own UA label cannot be ellipsized.
+    const label = h('button', null, h('selectedcontent'));
     syncEffect(() => {
         const listOpts = options();
         const cur = value();
-        sel.textContent = '';
+        sel.replaceChildren(label);
         for (const o of listOpts) {
             const opt = document.createElement('option');
             opt.value = o.value;

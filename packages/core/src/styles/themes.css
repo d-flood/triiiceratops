@@ -89,9 +89,10 @@
  * it on the inner viewer root, not :host) — otherwise a var() declared only on :host
  * would resolve against :host's prefers-color-scheme values and ignore the selected
  * theme. Including `[data-theme]` here (kept at zero specificity via :where) makes each
- * derived token re-resolve in the themed scope.
+ * derived token re-resolve in the themed scope. `.viewer-root` covers a `themeConfig`
+ * with no named theme, whose overrides land there without `data-theme`.
  */
-:where(:root, :host, [data-theme]) {
+:where(:root, :host, [data-theme], .viewer-root) {
     /* Primary used as TEXT/icon on a neutral panel surface. Anchored to --tri-content
        so the lightness shift is theme-correct (darkens on light themes, lightens on
        dark) while keeping primary's hue. Override per-theme by redeclaring in a
