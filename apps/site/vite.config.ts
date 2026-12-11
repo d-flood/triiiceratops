@@ -7,7 +7,10 @@ import { createLocalVitePlugin } from 'uncial-cms/local';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-import { workspaceSourceAliases } from './scripts/workspace-source-aliases.mjs';
+import {
+    workspaceSourceAliases,
+    workspaceSourceDirs,
+} from './scripts/workspace-source-aliases.mjs';
 
 const CONTENT_DIR = fileURLToPath(new URL('./content', import.meta.url));
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -26,6 +29,10 @@ function workspaceSource(): Plugin {
         config: () => ({
             resolve: { alias: workspaceSourceAliases(REPO_ROOT) },
         }),
+        // Vite watches out-of-root files singly; replacing one (git, atomic saves) drops its watch.
+        configureServer(server) {
+            server.watcher.add(workspaceSourceDirs(REPO_ROOT));
+        },
         // The wrappers lazy-load the built element bundle, which source has no copy of.
         resolveId(source, importer) {
             return source === '../triiiceratops-element.js' &&

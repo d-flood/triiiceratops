@@ -31,6 +31,16 @@ import { Viewer, type ViewerProps } from './Viewer.js';
 const css = `${styles}.te-root{width:100%;height:100%}`;
 const sheets = new WeakMap<Document, CSSStyleSheet>();
 
+// Swap styles in place: re-running this module would redefine the element.
+if (import.meta.hot) {
+    import.meta.hot.accept('../../app.css?inline', (mod) => {
+        if (!mod) return;
+        sheets
+            .get(document)
+            ?.replaceSync(mod.default + css.slice(styles.length));
+    });
+}
+
 function adoptSheet(root: ShadowRoot): void {
     const doc = root.ownerDocument;
     const view = doc.defaultView;

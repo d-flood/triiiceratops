@@ -71,6 +71,13 @@ function escapeRegExp(text) {
     return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/** Each workspace package's source directory. */
+export function workspaceSourceDirs(repoRoot) {
+    return packageDirs(repoRoot)
+        .map((dir) => join(dir, 'src'))
+        .filter((dir) => existsSync(dir));
+}
+
 /** Maps each workspace package's published subpaths to the source they build from. */
 export function workspaceSourceAliases(repoRoot) {
     /** @type {Array<{ find: RegExp, replacement: string }>} */
