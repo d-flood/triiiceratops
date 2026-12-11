@@ -264,7 +264,7 @@
 						},
 						{
 							"type": "text",
-							"text": " element and the viewer starts on the client, so it hydrates without mismatch warnings. You do not need "
+							"text": " element with a static, themed loading shell in its declarative shadow DOM. The shell is visible before JavaScript runs; the interactive viewer replaces it on the client. You do not need "
 						},
 						{
 							"type": "text",
@@ -295,6 +295,18 @@
 					],
 					"attrs": {
 						"id": "0d5d6561-b1dc-4741-9663-dfeed023cbe8"
+					}
+				},
+				{
+					"type": "paragraph",
+					"content": [
+						{
+							"type": "text",
+							"text": "If you want to defer loading the element bundle, pass autoRegister={false} and set it to true when ready. The shell still renders; registration elsewhere on the page will upgrade all viewer elements."
+						}
+					],
+					"attrs": {
+						"id": "9b74f565-f30e-4a3a-aadd-cb01834e73d1"
 					}
 				}
 			]
@@ -1815,6 +1827,274 @@
 			"attrs": {
 				"id": "bf6eb153-d316-4b4a-9f8a-a39b70a8c3d5"
 			}
+		},
+		{
+			"type": "heading",
+			"attrs": {
+				"level": 2,
+				"slug": "styling-and-plugin-panels",
+				"id": "19a4945b-47b7-4a88-bf98-1a10be559668"
+			},
+			"content": [
+				{
+					"type": "text",
+					"text": "Styling and plugin panels"
+				}
+			]
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "text",
+					"text": "TriiiceratopsViewer",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " renders the "
+				},
+				{
+					"type": "text",
+					"text": "<triiiceratops-viewer>",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " custom element, and the viewer and every plugin panel live inside its open shadow root. Page CSS — global stylesheets, Tailwind or daisyUI classes, CSS imported with "
+				},
+				{
+					"type": "text",
+					"text": "import './x.css'",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ", and Svelte "
+				},
+				{
+					"type": "text",
+					"text": "<style>",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " blocks compiled the default way — does not reach inside it. CSS custom properties do inherit into the shadow root, so "
+				},
+				{
+					"type": "text",
+					"text": "themeConfig",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " values such as "
+				},
+				{
+					"type": "text",
+					"text": "var(--brand)",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " and plugin reads of "
+				},
+				{
+					"type": "text",
+					"text": "--tri-*",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " variables work."
+				}
+			],
+			"attrs": {
+				"id": "ec9a07bb-ce39-4742-9755-8aab78e9c211"
+			}
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "text",
+					"text": "A plugin that renders a Svelte panel styles it in one of two ways, both of which work inside the shadow root and on a page without one. The CSP-friendly path installs a stylesheet through "
+				},
+				{
+					"type": "text",
+					"text": "context.styles.install(css, 'panel')",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " inside "
+				},
+				{
+					"type": "text",
+					"text": "view.mount(container, context)",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " (with Vite, "
+				},
+				{
+					"type": "text",
+					"text": "import css from './panel.css?raw'",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " gives the CSS string) and releases it in the returned cleanup function; the viewer uses a constructable stylesheet or a "
+				},
+				{
+					"type": "text",
+					"text": "<style>",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " tag carrying the page's advertised nonce. Alternatively, for Svelte components mounted with "
+				},
+				{
+					"type": "text",
+					"text": "mount(Component, { target: container })",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ", add "
+				},
+				{
+					"type": "text",
+					"text": "<svelte:options css=\"injected\" />",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " to each component that has a "
+				},
+				{
+					"type": "text",
+					"text": "<style>",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " block so Svelte injects those styles into the containing shadow root; Svelte's injected "
+				},
+				{
+					"type": "text",
+					"text": "<style>",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " carries no nonce, so prefer "
+				},
+				{
+					"type": "text",
+					"text": "context.styles.install",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " under a strict "
+				},
+				{
+					"type": "text",
+					"text": "style-src",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " CSP."
+				}
+			],
+			"attrs": {
+				"id": "093be13c-44de-4e57-a6db-b22490861d1c"
+			}
+		},
+		{
+			"type": "codeBlock",
+			"attrs": {
+				"language": "ts",
+				"id": "c49339d4-97d2-4f0d-8fb6-e9f3e7b8af2c"
+			},
+			"content": [
+				{
+					"type": "text",
+					"text": "import { definePlugin, svgIcon } from '@triiiceratops/plugin-sdk';\nimport { mount, unmount } from 'svelte';\nimport Panel from './Panel.svelte';\n\n// In Vite, this can also be `import panelCss from './panel.css?raw'`.\nconst panelCss = '.my-panel { padding: 1rem; color: var(--tri-panel-content); }';\n\nexport const myPlugin = definePlugin({\n    name: '@example/my-panel',\n    title: 'My panel',\n    version: '1.0.0',\n    coreRange: '>=1.0.0',\n    pluginApiRange: '^1.0.0',\n    icon: svgIcon('<svg viewBox=\"0 0 16 16\"><circle cx=\"8\" cy=\"8\" r=\"6\" /></svg>'),\n    view: {\n        mount(container, context) {\n            const release = context.styles.install(panelCss, 'panel');\n            const app = mount(Panel, {\n                target: container,\n                props: { context },\n            });\n            return () => {\n                void unmount(app);\n                release();\n            };\n        },\n    },\n});"
+				}
+			]
 		},
 		{
 			"type": "heading",

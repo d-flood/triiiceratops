@@ -321,3 +321,15 @@ any`, and `types/config/search.d.ts :: manifest: any` — all four being members
   to put in the index in the first place.
 - **Owner:** David Flood <david_flood@fas.harvard.edu>
 - **Recorded:** 2026-08-28 · **Review by:** 2027-02-28
+
+### 8. `svelte/no-at-html-tags` — `packages/core/src/lib/components/TriiiceratopsViewer.svelte`
+
+- **Code:** `svelte/no-at-html-tags`.
+- **Mechanism:** rule-named `eslint-disable-next-line` on `{@html viewerShell}`.
+- **Rationale:** the HTML parser consumes the declarative template before Svelte
+  hydrates, so Svelte must treat the contents as opaque. The shell is a static
+  library-owned string, never interpolating consumer input.
+- **Behavior test:** `test-consumers/fixtures/sveltekit-ssr/harness.mjs` verifies
+  that the shell paints without JavaScript and upgrades without hydration warnings.
+- **Owner:** David Flood <david_flood@fas.harvard.edu>
+- **Recorded:** 2026-12-10 · **Review by:** 2027-06-10

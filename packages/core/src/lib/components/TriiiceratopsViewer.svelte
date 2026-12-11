@@ -1,4 +1,5 @@
 <script module lang="ts">
+    import { viewerShell } from '../framework/shell.js';
     import { VIEWER_ELEMENT_TAG } from '../framework/registration.js';
     import { bridgeReactivity, readHookOf } from './reactivityBridge.js';
 </script>
@@ -68,6 +69,8 @@
          * operation failures without scraping the console.
          */
         onviewererror?: (error: ViewerError) => void;
+        /** Whether to automatically register the custom element. A registration elsewhere still upgrades this host. */
+        autoRegister?: boolean;
         /** Class for the `<triiiceratops-viewer>` element. */
         class?: string;
         /** Inline style for the element, applied after its full-size defaults. */
@@ -92,6 +95,7 @@
         initialCanvasRegion = null,
         onpluginerror,
         onviewererror,
+        autoRegister = true,
         class: className,
         style,
     }: Props = $props();
@@ -103,7 +107,8 @@
         typeof customElements === 'undefined' ||
         !customElements.get(VIEWER_ELEMENT_TAG);
     const preloadManifest = $derived(
-        elementPending &&
+        autoRegister &&
+            elementPending &&
             !viewerState &&
             !!manifestId &&
             !manifestJson &&
@@ -145,15 +150,19 @@
             if (state) adopt(state);
         };
         el.addEventListener(VIEWER_STATE_AVAILABLE_EVENT, onAvailable);
-        ensureViewerElementRegistered().catch((error: unknown) =>
-            logger.error('registration failed', error),
-        );
         const existing = untrack(() => el.viewerState);
         if (existing) adopt(existing);
         return () => {
             el.removeEventListener(VIEWER_STATE_AVAILABLE_EVENT, onAvailable);
             viewerState = undefined;
         };
+    });
+
+    $effect.pre(() => {
+        if (!host || !autoRegister) return;
+        ensureViewerElementRegistered().catch((error: unknown) =>
+            logger.error('registration failed', error),
+        );
     });
 
     let appliedAttributes: Record<string, string> = {};
@@ -228,5 +237,12 @@
     {/if}
 </svelte:head>
 
-<triiiceratops-viewer bind:this={host} class={className} style={hostStyle}
-></triiiceratops-viewer>
+<triiiceratops-viewer
+    bind:this={host}
+    class={className}
+    style={hostStyle}
+    {...typeof document === 'undefined' ? attributes : {}}
+>
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -- Keep the static, parser-consumed template opaque to hydration. -->
+    {@html viewerShell}
+</triiiceratops-viewer>

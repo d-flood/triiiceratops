@@ -4,8 +4,7 @@
  * It hosts the existing `<triiiceratops-viewer>` custom element and translates
  * its lifecycle, properties, events, and viewer state into React idioms. It
  * does not implement or own a second viewer, and it renders exactly ONE
- * element: no layout wrapper, no children, nothing projected into light or
- * shadow DOM. Adopting the wrapper therefore changes no sizing or CSS.
+ * element: no layout wrapper or consumer-supplied children.
  *
  * Authored as plain TypeScript with `createElement` — no JSX, no `.tsx`, and no
  * extra build step. `build:lib`'s `svelte-package` step copies unknown file
@@ -43,6 +42,7 @@ import {
 } from 'react';
 import type { HTMLAttributes, ReactElement, Ref } from 'react';
 
+import { viewerShell } from '../framework/shell.js';
 import { useBrowserLayoutEffect } from './effects.js';
 import {
     createViewerBinding,
@@ -249,5 +249,8 @@ export function TriiiceratopsViewer(
         ...hostElementProps(props),
         ...viewerElementAttributes(props),
         ref: elementRef,
+        ...(typeof document === 'undefined' && {
+            dangerouslySetInnerHTML: { __html: viewerShell },
+        }),
     });
 }

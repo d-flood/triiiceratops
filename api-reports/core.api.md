@@ -234,6 +234,8 @@ interface Props extends Omit<ViewerAttributeProps, 'theme'> {
      * operation failures without scraping the console.
      */
     onviewererror?: (error: ViewerError) => void;
+    /** Whether to automatically register the custom element. A registration elsewhere still upgrades this host. */
+    autoRegister?: boolean;
     /** Class for the `<triiiceratops-viewer>` element. */
     class?: string;
     /** Inline style for the element, applied after its full-size defaults. */
@@ -1750,8 +1752,7 @@ export declare function useViewerSelector<T>(projection: ViewerProjection<T>, op
  * It hosts the existing `<triiiceratops-viewer>` custom element and translates
  * its lifecycle, properties, events, and viewer state into React idioms. It
  * does not implement or own a second viewer, and it renders exactly ONE
- * element: no layout wrapper, no children, nothing projected into light or
- * shadow DOM. Adopting the wrapper therefore changes no sizing or CSS.
+ * element: no layout wrapper or consumer-supplied children.
  *
  * Authored as plain TypeScript with `createElement` — no JSX, no `.tsx`, and no
  * extra build step. `build:lib`'s `svelte-package` step copies unknown file
@@ -7576,8 +7577,7 @@ export declare function useViewerSelector<T>(projection: ViewerProjection<T>, op
  * It hosts the existing `<triiiceratops-viewer>` custom element and translates
  * its lifecycle, properties, events, and viewer state into Vue idioms. It does
  * not implement or own a second viewer, and it renders exactly ONE element: no
- * layout wrapper, no slot content, nothing projected into light or shadow DOM.
- * Adopting the wrapper therefore changes no sizing or CSS.
+ * layout wrapper or consumer-supplied slot content.
  *
  * Authored as a plain `.ts` render function with `h()` and `defineComponent` —
  * no single-file component, no `.vue` file, and no extra build step.

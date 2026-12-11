@@ -45,7 +45,7 @@ test.describe('the hero', () => {
          * time the page is interactive the viewer has injected its own
          * stylesheet into it.
          *
-         * The viewer's markup and its stylesheet must not be in that payload.
+         * The live viewer's markup and stylesheet must not be in that payload.
          * The page arguing the viewer is light cannot put the viewer's weight
          * on its own critical path.
          */
@@ -63,30 +63,65 @@ test.describe('the hero', () => {
         await expect(heroViewer(page).locator('.viewer-root')).toBeAttached();
     });
 
-    test('prerenders the viewer’s chrome as markup', async ({ page }) => {
-        /*
-         * The chrome is in the served document, drawn by the site's own
-         * stylesheet — not server-rendered from the package, which is the
-         * assertion above. A reader whose script has not run yet, or never
-         * runs, sees the first canvas inside a viewer rather than inside a box.
-         */
+    test('prerenders the viewer shell over the first canvas', async ({
+        page,
+        browser,
+    }) => {
         const prerendered = await (
             await page.request.get(`${PUBLISHED_ORIGIN}/`)
         ).text();
-        expect(prerendered).toContain('vwc__handle');
-        expect(prerendered).toContain('vwc__bar');
+        expect(prerendered).toContain('<template shadowrootmode="open">');
+        expect(prerendered).toContain('part="prerender"');
 
-        // And the live viewer replaces it, rather than the two stacking up.
-        await page.goto(`${PUBLISHED_ORIGIN}/`);
-        await expect(heroViewer(page).locator('.viewer-root')).toBeAttached();
-        await expect(heroViewer(page).locator('.vwc')).toHaveCount(0);
+        const staticContext = await browser.newContext({
+            javaScriptEnabled: false,
+        });
+        try {
+            const staticPage = await staticContext.newPage();
+            await staticPage.goto(`${PUBLISHED_ORIGIN}/`);
+            const viewer = heroViewer(staticPage);
+            await expect(viewer.locator('.vw__first')).toBeVisible();
+            const shell = viewer.locator('[part="prerender"]');
+            await expect(shell).toBeVisible();
+            await expect(shell).toHaveCSS(
+                'background-color',
+                'rgba(0, 0, 0, 0)',
+            );
+        } finally {
+            await staticContext.close();
+        }
+
+        let release!: () => void;
+        const gate = new Promise<void>((resolve) => (release = resolve));
+        await page.route('**/triiiceratops-element.*.js', async (route) => {
+            await gate;
+            await route.continue();
+        });
+        try {
+            await page.goto(`${PUBLISHED_ORIGIN}/`, { waitUntil: 'load' });
+            const host = heroViewer(page).locator('triiiceratops-viewer');
+            await expect(host.locator('[part="prerender"]')).toBeVisible();
+            const before = await host.elementHandle();
+            release();
+            await expect(host.locator('.viewer-root')).toBeAttached();
+            await expect(host.locator('[part="prerender"]')).toHaveCount(0);
+            expect(
+                await host.evaluate(
+                    (node, original) => node === original,
+                    before,
+                ),
+            ).toBe(true);
+        } finally {
+            release();
+            await page.unrouteAll({ behavior: 'wait' });
+        }
     });
 
-    test('mounts the viewer over its chrome without moving the page', async ({
+    test('mounts the viewer over the shell without moving the page', async ({
         page,
     }) => {
         /*
-         * The whole reason for the reserved box and the prerendered chrome: the
+         * The whole reason for the reserved box and the prerendered shell: the
          * page is laid out before any viewer code runs, so mounting the viewer
          * over that is a change of contents rather than of layout.
          *
@@ -272,13 +307,11 @@ test.describe('the hero', () => {
         }).toPass({ timeout: 12_000 });
     });
 
-    test('starts on the arrangement its prerendered chrome is drawn for', async ({
+    test('starts with split controls, bottom navigation and the site theme', async ({
         page,
     }) => {
         /*
-         * Before hydration: the served markup has to be the arrangement
-         * `ChromeSkeleton` draws, or the live viewer moves its chrome on mount.
-         * A built-in theme must not be set either — the viewer wears the page's
+         * A built-in theme must not be set — the viewer wears the page's
          * own tokens, and a built-in declared on its root would beat them and
          * put a light island inside a dark page.
          */

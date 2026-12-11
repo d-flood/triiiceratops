@@ -10,12 +10,13 @@
  * Two promises are checked here. Importing the entry point must be inert:
  * evaluation registers nothing and reaches for nothing. And rendering
  * `<TriiiceratopsViewer>` must emit an INERT host carrying the attribute tier
- * and forwarded host attributes only — no shadow-DOM internals, no
+ * and forwarded host attributes with a static shell — no
  * property-tier values, no state-reading content.
  */
 
 import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
+import { viewerShell } from '../framework/shell.js';
 
 describe('module evaluation', () => {
     it('has no browser globals to touch', () => {
@@ -43,7 +44,7 @@ describe('module evaluation', () => {
 });
 
 describe('server rendering', () => {
-    it('emits an inert host with the attribute tier and host attributes only', async () => {
+    it('emits a prerendered shell with the attribute tier and host attributes', async () => {
         const { renderToStaticMarkup } = await import('react-dom/server');
         const { TriiiceratopsViewer } = await import('../react.js');
 
@@ -71,20 +72,20 @@ describe('server rendering', () => {
         expect(html).toContain('class="tall"');
         expect(html).toContain('data-analytics-id="viewer-1"');
 
-        // Nothing from the property tier, and no viewer internals.
+        // Nothing from the property tier.
         expect(html).not.toContain('manifest-json');
         expect(html).not.toContain('searchprovider');
         expect(html).not.toContain('plugins=');
-        expect(html).toMatch(/><\/triiiceratops-viewer>$/);
+        expect(html).toContain(viewerShell);
     });
 
-    it('renders no host attributes at all for a bare viewer', async () => {
+    it('renders the shell without host attributes for a bare viewer', async () => {
         const { renderToStaticMarkup } = await import('react-dom/server');
         const { TriiiceratopsViewer } = await import('../react.js');
 
         expect(
             renderToStaticMarkup(createElement(TriiiceratopsViewer, {})),
-        ).toBe('<triiiceratops-viewer></triiiceratops-viewer>');
+        ).toBe(`<triiiceratops-viewer>${viewerShell}</triiiceratops-viewer>`);
     });
 
     it('fails loudly when a state-reading component renders on the server', async () => {

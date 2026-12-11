@@ -284,10 +284,7 @@ describe('where the page starts', () => {
         expect(themed.themeConfig?.viewerBg).toBe('var(--stage)');
     });
 
-    it('opens with the arrangement the prerendered chrome is drawn for', () => {
-        // ChromeSkeleton draws a handle in the top-left and a control cluster
-        // centred on the bottom edge, and nothing else. A start state that
-        // disagreed would move the chrome on mount.
+    it('opens with split controls, bottom navigation and the gallery closed', () => {
         expect(HERO_START.config.controls).toBe('split');
         expect(HERO_START.config.nav).toMatchObject({
             style: 'docked',

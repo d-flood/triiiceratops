@@ -11,6 +11,7 @@ import {
 
 import TriiiceratopsViewer from './TriiiceratopsViewer.svelte';
 import type { ViewerState } from '../state/viewer';
+import * as registration from '../framework/registration';
 import {
     defineRealViewerElement,
     settle,
@@ -91,6 +92,26 @@ describe('TriiiceratopsViewer thin Svelte 5 wrapper', () => {
         stop();
         await unmount(app);
         expect(props.viewerState).toBeUndefined();
+    });
+
+    it('defers automatic registration until permitted', async () => {
+        const register = vi.spyOn(
+            registration,
+            'ensureViewerElementRegistered',
+        );
+        const props = $state({
+            autoRegister: false,
+            manifestJson: MANIFEST_JSON,
+        });
+        const app = mount(TriiiceratopsViewer, { target, props });
+        flushSync();
+        expect(register).not.toHaveBeenCalled();
+
+        props.autoRegister = true;
+        flushSync();
+        expect(register).toHaveBeenCalledTimes(1);
+        await settle();
+        await unmount(app);
     });
 
     it('preloads the manifest only while a first-loaded element is pending', async () => {

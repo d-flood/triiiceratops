@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <title>Prerendered viewer</title>
+        <script
+            defer
+            src="/node_modules/triiiceratops/dist/triiiceratops-element.iife.js"
+        ></script>
+    </head>
+    <body>
+        <triiiceratops-viewer
+            manifest-id="/manifest.json"
+            style="display: block; width: 100%; height: 90vh"
+        >
+            <template shadowrootmode="open">
+                <style>
+                    div {
+                        height: 100%;
+                        display: grid;
+                        place-items: center;
+                        background: var(--tri-viewer-bg, white);
+                        color: var(--tri-content, #202024);
+                    }
+                </style>
+                <div role="status">Loading viewer…</div>
+            </template>
+        </triiiceratops-viewer>
+    </body>
+</html>

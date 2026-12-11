@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import ChromeSkeleton from './ChromeSkeleton.svelte';
+    import { TriiiceratopsViewer } from 'triiiceratops/svelte';
     import type {
         BuiltInTheme,
         CanvasRegion,
@@ -46,15 +46,12 @@
         viewerState?: ViewerState;
     } = $props();
 
-    type ViewerComponent =
-        (typeof import('triiiceratops/svelte'))['TriiiceratopsViewer'];
-
     const first = $derived(example.firstCanvas);
     const prerender = $derived(first.prerender);
     const reserved = $derived(example.reserve ?? first);
 
     let box: HTMLDivElement;
-    let Viewer = $state<ViewerComponent | undefined>(undefined);
+    let ready = $state(false);
 
     const held = $derived(
         viewerState?.isManifestReady(example.manifest) !== true,
@@ -62,9 +59,8 @@
 
     const applied = $derived({ ...config, transparentBackground: held });
 
-    async function start() {
-        const module = await import('triiiceratops/svelte');
-        Viewer = module.TriiiceratopsViewer;
+    function start() {
+        ready = true;
     }
 
     function afterLoad(then: () => void): () => void {
@@ -79,13 +75,13 @@
     onMount(() => {
         if (box.getRootNode() !== document) return;
 
-        if (eager) return afterLoad(() => void start());
+        if (eager) return afterLoad(start);
 
         const observer = new IntersectionObserver(
             (entries) => {
                 if (!entries.some((entry) => entry.isIntersecting)) return;
                 observer.disconnect();
-                void start();
+                start();
             },
             { rootMargin: '300px' },
         );
@@ -100,6 +96,7 @@
 <div
     class="vw"
     class:vw--fill={fill}
+    class:vw--poster={!!prerender && held}
     bind:this={box}
     style="aspect-ratio: {reserved.width} / {reserved.height}"
     role="group"
@@ -117,23 +114,19 @@
             loading={eager ? 'eager' : 'lazy'}
         />
     {/if}
-    {#if Viewer === undefined}
-        <ChromeSkeleton canvases={example.canvases} />
-    {:else}
-        <div class="vw__live">
-            <Viewer
-                bind:viewerState
-                {acceptDroppedContentState}
-                {writeContentStateToUrl}
-                {contentStateUrlParam}
-                manifestId={example.manifest}
-                {canvasId}
-                {initialCanvasRegion}
-                config={applied}
-                {theme}
-                {themeConfig}
-                {plugins}
-            />
-        </div>
-    {/if}
+    <TriiiceratopsViewer
+        class="vw__live"
+        autoRegister={ready}
+        bind:viewerState
+        {acceptDroppedContentState}
+        {writeContentStateToUrl}
+        {contentStateUrlParam}
+        manifestId={example.manifest}
+        {canvasId}
+        {initialCanvasRegion}
+        config={applied}
+        {theme}
+        {themeConfig}
+        {plugins}
+    />
 </div>

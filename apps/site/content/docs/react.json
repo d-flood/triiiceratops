@@ -4822,7 +4822,7 @@
 				},
 				{
 					"type": "text",
-					"text": ") and your forwarded host attributes, and nothing else. It has no shadow-DOM internals, property values, or renderer. The client's first render emits the identical attribute set, so hydration reuses and upgrades the same host with no mismatch, and viewer internals initialize only in the browser."
+					"text": ") and your forwarded host attributes, plus a static, themed loading shell in declarative shadow DOM. No property-tier values or renderer are server-rendered. The client's first render emits the identical attribute set, so hydration reuses and upgrades the same host with no mismatch, and viewer internals initialize only in the browser."
 				}
 			],
 			"attrs": {
@@ -4928,7 +4928,7 @@
 						},
 						{
 							"type": "text",
-							"text": " itself server-render the inert host. Because reads are nullable rather than gated, server and client agree with no special-cased readiness rendering."
+							"text": " itself server-render the host and loading shell. Because reads are nullable rather than gated, server and client agree with no special-cased readiness rendering."
 						}
 					],
 					"attrs": {

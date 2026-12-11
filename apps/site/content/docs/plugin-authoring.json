@@ -8040,6 +8040,57 @@
 			]
 		},
 		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "text",
+					"text": "Because the panel lives in the viewer's shadow root, a panel built from Svelte components either installs its CSS through "
+				},
+				{
+					"type": "text",
+					"text": "context.styles.install",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " or compiles those components with "
+				},
+				{
+					"type": "text",
+					"text": "css: 'injected'",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " ("
+				},
+				{
+					"type": "text",
+					"text": "<svelte:options css=\"injected\" />",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": ")."
+				}
+			],
+			"attrs": {
+				"id": "dfb81dd6-c569-40dc-892f-20f28ef885c8"
+			}
+		},
+		{
 			"type": "heading",
 			"attrs": {
 				"level": 3,

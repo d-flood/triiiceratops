@@ -16,10 +16,29 @@ export default {
             'SSR HTML must contain the server-rendered viewer element',
         ).toContain('<triiiceratops-viewer');
 
+        expect(html).toContain('<template shadowrootmode="open">');
+        const staticContext = await page
+            .context()
+            .browser()
+            .newContext({ javaScriptEnabled: false });
+        try {
+            const staticPage = await staticContext.newPage();
+            await staticPage.goto(`${baseURL}/`);
+            await expect(
+                staticPage.locator('triiiceratops-viewer .tri-prerender'),
+            ).toBeVisible();
+        } finally {
+            await staticContext.close();
+        }
+
         await page.goto(`${baseURL}/`, { waitUntil: 'load' });
         await expect(
             page.locator('#triiiceratops-viewer canvas').first(),
         ).toBeVisible({ timeout: 30_000 });
+
+        await expect(
+            page.locator('triiiceratops-viewer .tri-prerender'),
+        ).toHaveCount(0);
 
         const hydrationWarnings = consoleMessages.filter((m) =>
             /hydrat|mismatch/i.test(m.text),

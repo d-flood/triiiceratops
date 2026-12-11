@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import { TriiiceratopsViewer } from 'triiiceratops/svelte';
     import type { BuiltInTheme, ThemeConfig } from 'triiiceratops';
 
     import type { SitePlugin } from '../sitePlugins';
@@ -32,33 +33,29 @@
         }) => void;
     } = $props();
 
-    type ViewerComponent =
-        (typeof import('triiiceratops/svelte'))['TriiiceratopsViewer'];
-
-    let Viewer = $state<ViewerComponent | undefined>(undefined);
+    let ready = $state(false);
     let live = $state<HTMLDivElement | undefined>(undefined);
     let probeHost = $state<HTMLDivElement | undefined>(undefined);
     let probe = $state<HTMLDivElement | undefined>(undefined);
 
     onMount(() => {
-        const start = async () => {
-            Viewer = (await import('triiiceratops/svelte')).TriiiceratopsViewer;
+        const start = () => {
+            ready = true;
         };
 
         if (document.readyState === 'complete') {
-            void start();
+            start();
             return;
         }
-        const run = () => void start();
-        addEventListener('load', run, { once: true });
-        return () => removeEventListener('load', run);
+        addEventListener('load', start, { once: true });
+        return () => removeEventListener('load', start);
     });
 
     /* The tokens live only in the viewer's shadow stylesheet, so the probe adopts that sheet. */
     $effect(() => {
         const host = probeHost;
         const container = live;
-        if (!host || !container) return;
+        if (!ready || !host || !container) return;
         let active = true;
         void customElements.whenDefined('triiiceratops-viewer').then(() => {
             const source = container.querySelector(
@@ -93,12 +90,15 @@
 </script>
 
 <div class="pv">
-    {#if Viewer === undefined}
-        <p class="pv__wait">Loading viewer…</p>
-    {:else}
-        <div class="pv__probe" bind:this={probeHost}></div>
-        <div class="pv__live" bind:this={live}>
-            <Viewer {manifestId} {config} {theme} {themeConfig} {plugins} />
-        </div>
-    {/if}
+    <div class="pv__probe" bind:this={probeHost}></div>
+    <div class="pv__live" bind:this={live}>
+        <TriiiceratopsViewer
+            autoRegister={ready}
+            {manifestId}
+            {config}
+            {theme}
+            {themeConfig}
+            {plugins}
+        />
+    </div>
 </div>
