@@ -65,12 +65,7 @@
     gap: 0.5rem;
     padding: 0.5rem 0.75rem;
     border-radius: var(--tri-radius-buttons);
-    background-color: color-mix(
-        in oklab,
-        var(--tri-color-error) 15%,
-        var(--panel-surface)
-    );
-    color: var(--tri-color-error);
+    border: var(--tri-border) solid var(--tri-color-error);
     font-size: 0.75rem;
     line-height: 1rem;
 }
@@ -83,7 +78,6 @@
 }
 .tri-ae-error-line .tri-ae-error-dismiss {
     flex-shrink: 0;
-    color: var(--tri-color-error);
 }
 
 /* Drawing Mode Toggle */
@@ -95,14 +89,12 @@
 .tri-ae-mode-instruction {
     font-size: 0.75rem;
     line-height: 1rem;
-    opacity: 0.6;
     text-align: center;
 }
 .tri-ae-mode-disabled-reason {
     font-size: 0.75rem;
     line-height: 1rem;
     text-align: center;
-    color: color-mix(in oklab, var(--panel-fg) 70%, transparent);
 }
 
 /* Keyboard shortcuts */
@@ -120,7 +112,6 @@
     gap: 0.25rem;
     font-size: 0.75rem;
     line-height: 1rem;
-    opacity: 0.75;
 }
 
 /* Tool Selection */
@@ -157,6 +148,7 @@
 }
 .tri-ae-editor-card {
     background-color: var(--tri-input-bg);
+    color: var(--tri-content);
     padding: 1rem;
     display: flex;
     flex-direction: column;
@@ -177,9 +169,6 @@
     display: flex;
     gap: 0.25rem;
 }
-.tri-ae-editor-actions .tri-ae-delete-btn {
-    color: var(--tri-color-error);
-}
 
 .tri-ae-custom-body-editor {
     width: 100%;
@@ -188,7 +177,6 @@
 .tri-ae-hydrating-note {
     font-size: 0.75rem;
     line-height: 1rem;
-    opacity: 0.6;
 }
 
 /* Segmented controls: core's .btn reset to square inner corners. */
@@ -253,6 +241,7 @@
     width: calc(11 / 12 * 100%);
     max-width: 32rem;
     background-color: var(--tri-input-bg);
+    color: var(--tri-content);
     padding: 1.5rem;
     border-radius: var(--tri-radius-panels);
     box-shadow: oklch(0% 0 0 / 0.25) 0px 25px 50px -12px;
@@ -268,7 +257,6 @@
     gap: 0.5rem;
 }
 .tri-ae-modal-warning-icon {
-    color: var(--tri-color-warning);
     display: inline-flex;
 }
 .tri-ae-modal-message {
@@ -323,9 +311,6 @@
 .tri-ae-body-row .tri-ae-body-purpose {
     flex: 1 1 0%;
 }
-.tri-ae-body-row .tri-ae-body-remove {
-    color: var(--tri-color-error);
-}
 .tri-ae-body-purpose option {
     text-transform: capitalize;
 }
@@ -348,12 +333,12 @@
     padding-inline-end: 0.75rem;
     font-size: max(var(--font-size, 0.6875rem), 0.6875rem);
     touch-action: manipulation;
-    color: inherit;
-    --input-color: color-mix(in oklab, var(--panel-fg) 20%, #0000);
+    color: var(--tri-content);
+    --input-color: color-mix(in oklab, var(--tri-content) 20%, #0000);
 }
 .tri-ae-body-textarea:focus,
 .tri-ae-body-textarea:focus-within {
-    --input-color: var(--panel-fg);
+    --input-color: var(--tri-content);
     outline: 2px solid var(--input-color);
     outline-offset: 2px;
     isolation: isolate;
@@ -374,7 +359,6 @@
 .tri-ae-unknown-body-note {
     font-size: 0.75rem;
     line-height: 1rem;
-    opacity: 0.7;
 }
 .tri-ae-unknown-body-preview {
     display: block;
@@ -384,6 +368,7 @@
     overflow-wrap: anywhere;
     border-radius: var(--tri-radius-buttons);
     background-color: var(--tri-input-bg);
+    color: var(--tri-content);
     padding: 0.5rem;
     font-size: 0.6875rem;
     line-height: 1rem;

@@ -415,6 +415,18 @@ export function Toolbar(opts?: {
             show(() => p.desc?.(), pluginIcon),
         );
 
+    const toggleSel = () =>
+        `[data-toolbar-toggle="${isOpen() ? 'close' : 'open'}"]`;
+    // Hiding the focused toggle would drop focus, so hand it to the one now shown.
+    const toggleMenu = (e: MouseEvent) => {
+        const had = (e.currentTarget as HTMLElement).matches(':focus');
+        vs.toggleToolbar();
+        if (had)
+            requestAnimationFrame(() =>
+                rootEl.querySelector<HTMLElement>(toggleSel())?.focus(),
+            );
+    };
+
     const actionsEl = h(
         'ul',
         {
@@ -444,7 +456,8 @@ export function Toolbar(opts?: {
                                 cx('tri-menu-item tooltip', tipPlace()),
                             'data-tip': m.close_menu,
                             'aria-label': m.close_menu,
-                            onclick: () => vs.toggleToolbar(),
+                            'data-toolbar-toggle': 'close',
+                            onclick: toggleMenu,
                         },
                         icon('X'),
                     ),
@@ -695,6 +708,7 @@ export function Toolbar(opts?: {
     const shellEl = h(
         'div',
         {
+            inert: () => !isOpen(),
             class: () => {
                 const p = pos();
                 const inl = inline();
@@ -751,6 +765,8 @@ export function Toolbar(opts?: {
                         'aria-label': () =>
                             isOpen() ? m.close_menu() : m.open_menu(),
                         'aria-expanded': () => String(isOpen()),
+                        'data-toolbar-toggle': () =>
+                            isOpen() ? 'close' : 'open',
                         onclick: () => vs.toggleToolbar(),
                     },
                     icon(() => (isOpen() ? 'X' : 'List')),
@@ -774,9 +790,11 @@ export function Toolbar(opts?: {
                                 side() === 'left' ? 'start' : 'end',
                             ),
                         style: '--size:var(--ui-hit,2rem);',
+                        inert: isOpen,
                         'aria-label': m.open_menu,
                         'data-tip': m.open_menu,
-                        onclick: () => vs.toggleToolbar(),
+                        'data-toolbar-toggle': 'open',
+                        onclick: toggleMenu,
                     },
                     icon('List', { size: 20 }),
                 ),
@@ -875,7 +893,7 @@ export function Toolbar(opts?: {
         if (focusMemory) {
             const prev = focusMemory.lastFocused();
             const pid = prev?.dataset.panelToggle;
-            if (pid) {
+            if (prev && (pid || prev.dataset.toolbarToggle)) {
                 queueMicrotask(() => {
                     if (
                         !prev.isConnected &&
@@ -884,7 +902,7 @@ export function Toolbar(opts?: {
                     ) {
                         rootEl
                             .querySelector<HTMLElement>(
-                                panelToggleSelector(pid),
+                                pid ? panelToggleSelector(pid) : toggleSel(),
                             )
                             ?.focus();
                     }

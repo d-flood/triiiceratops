@@ -225,7 +225,6 @@ code {
     display: block;
     font-size: var(--t-small);
     font-weight: 600;
-    color: var(--link);
 }
 .search__results span {
     display: block;

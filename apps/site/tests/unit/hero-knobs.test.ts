@@ -8,6 +8,7 @@ import { CONTROL_GROUPS } from '../../src/lib/builder/surface';
 import { createRequire } from 'node:module';
 
 import {
+    GROUNDS,
     HERO_CYCLE_START,
     HERO_DWELL,
     HERO_GROUPS,
@@ -16,6 +17,7 @@ import {
     LAYOUT_KNOBS,
     LAYOUT_SAY,
     PRIMARIES,
+    PRIMARY_CONTENT,
     SITE_THEME,
     THEME_KNOBS,
     THEME_SAY,
@@ -113,18 +115,22 @@ const STYLESHEET = readFileSync(
     'utf8',
 );
 
-function shipped(theme: string) {
+function declared(theme: string) {
     const block = new RegExp(
         `\\[data-theme=["']?${theme}["']?\\]\\s*\\{(.*?)\\}`,
         's',
     ).exec(STYLESHEET);
     expect(block, `${theme} is not in the published stylesheet`).not.toBeNull();
-    const read = (token: string) => {
+    return (token: string) => {
         const found = new RegExp(`--tri-${token}:\\s*([^;]+)`).exec(block![1]);
         expect(found, `${theme} declares no --tri-${token}`).not.toBeNull();
         // A leading zero the minifier dropped is the same number.
         return found![1].trim().replace(/(^|[\s(])\./g, '$10.');
     };
+}
+
+function shipped(theme: string) {
+    const read = declared(theme);
     return {
         primary: read('color-primary'),
         viewerBg: read('viewer-bg'),
@@ -138,7 +144,34 @@ describe('what each theme sets in the slots the panel offers', () => {
         it(`matches what the published stylesheet declares for ${theme}`, () => {
             expect(THEME_SLOTS[theme]).toEqual(shipped(theme));
         });
+
+        it(`pairs ${theme}'s primary and ground with the partners its stylesheet declares`, () => {
+            const read = declared(theme);
+            const { primary, viewerBg } = THEME_SLOTS[theme];
+            expect(PRIMARY_CONTENT.get(primary)).toBe(
+                read('color-primary-content'),
+            );
+            expect(GROUNDS.get(viewerBg)?.chrome).toEqual({
+                toolbarBg: read('toolbar-bg'),
+                panelBg: read('panel-bg'),
+                galleryBg: viewerBg,
+                inputBg: viewerBg,
+                surfaceBorder: read('surface-border'),
+                content: read('content'),
+            });
+        });
     }
+
+    it('derives every theme’s gallery and input grounds from its viewer ground', () => {
+        for (const token of ['gallery-bg', 'input-bg']) {
+            const values = [
+                ...STYLESHEET.matchAll(
+                    new RegExp(`--tri-${token}:\\s*([^;}]+)`, 'g'),
+                ),
+            ].map((match) => match[1].trim());
+            expect(values, `--tri-${token}`).toEqual(['var(--tri-viewer-bg)']);
+        }
+    });
 
     it('offers every one of those values as a chip a reader can stand on', () => {
         // A theme whose value is not in its knob's set would move the knob to

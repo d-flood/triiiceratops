@@ -1,37 +1,37 @@
 {
     "triiiceratops-element.iife.js": {
-        "raw": 290664,
-        "gzip": 90813,
-        "brotli": 78010
+        "raw": 291226,
+        "gzip": 91019,
+        "brotli": 78179
     },
     "triiiceratops-element.js": {
-        "raw": 290654,
-        "gzip": 90806,
-        "brotli": 78072
+        "raw": 291216,
+        "gzip": 91013,
+        "brotli": 78249
     },
     "plugin-annotation-editor/dist/iife.js": {
-        "raw": 70150,
-        "gzip": 21880,
-        "brotli": 19306
+        "raw": 70164,
+        "gzip": 21876,
+        "brotli": 19315
     },
     "plugin-av/dist/iife.js": {
-        "raw": 41425,
-        "gzip": 15033,
-        "brotli": 13424
+        "raw": 41411,
+        "gzip": 15040,
+        "brotli": 13420
     },
     "plugin-image-export/dist/iife.js": {
-        "raw": 36173,
-        "gzip": 12496,
-        "brotli": 11217
+        "raw": 35844,
+        "gzip": 12435,
+        "brotli": 11172
     },
     "plugin-image-manipulation/dist/iife.js": {
-        "raw": 17978,
-        "gzip": 7065,
-        "brotli": 6158
+        "raw": 17955,
+        "gzip": 7063,
+        "brotli": 6172
     },
     "plugin-pdf-export/dist/iife.js": {
-        "raw": 47694,
-        "gzip": 16397,
-        "brotli": 14724
+        "raw": 47266,
+        "gzip": 16283,
+        "brotli": 14627
     }
 }

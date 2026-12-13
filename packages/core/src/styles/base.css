@@ -72,7 +72,7 @@
  * ring.
  */
 :where(:root, :host) :focus-visible {
-    outline: 2px solid var(--tri-color-primary);
+    outline: 2px solid var(--tri-color-primary-text);
     outline-offset: 2px;
 }
 

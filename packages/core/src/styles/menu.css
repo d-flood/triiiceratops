@@ -93,10 +93,6 @@
     color: var(--tri-color-primary-content);
     cursor: pointer;
 }
-.tri-menu-item:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: -2px;
-}
 
 /* ===== Floating surface =====
    The blur and fill live on a ::before layer rather than on the element itself

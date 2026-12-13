@@ -1001,7 +1001,12 @@ test.describe('navigation while a tool is armed', () => {
          * so a pointer click is intercepted by the panel; the keyboard reaches
          * the same handler, and is a reader's path in its own right.
          */
-        await page.locator(EDITOR_TOGGLE).focus();
+        // The fixture's toolbar starts closed, which keeps its buttons out of reach.
+        await page.getByRole('button', { name: 'Open Menu' }).focus();
+        await page.keyboard.press('Enter');
+        const toggle = page.locator(EDITOR_TOGGLE);
+        await toggle.focus();
+        await expect(toggle).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(
             page.getByRole('button', { name: 'Create', exact: true }),

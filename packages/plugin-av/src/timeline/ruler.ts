@@ -72,7 +72,6 @@ const FILL_ALPHA = 0.14;
 const BASELINE_ALPHA = 0.5;
 const MAJOR_ALPHA = 0.55;
 const MINOR_ALPHA = 0.28;
-const LABEL_ALPHA = 0.72;
 
 /**
  * The graduation for a window, or `null` when there is nothing to graduate.
@@ -250,7 +249,7 @@ function drawTicks(
                 : x + overhang > width
                   ? 'right'
                   : 'center';
-        ctx.globalAlpha = LABEL_ALPHA;
+        ctx.globalAlpha = 1;
         ctx.fillText(text, x, labelY);
     }
 }

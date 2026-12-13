@@ -21,8 +21,9 @@ const STRIP_WIDTH = 800;
 const STRIP_HEIGHT = 40;
 
 /** Colours are read off the lane so the waveform inherits the viewer's theme. */
-const WAVE_COLOR = 'var(--tri-color-primary, #6ea8fe)';
+const WAVE_COLOR = 'var(--tri-color-primary-text, #6ea8fe)';
 const PLAYHEAD_COLOR = 'var(--tri-content, #fff)';
+const CASING_COLOR = 'var(--tri-panel-bg, #1c1c1c)';
 
 export interface WaveformSurface {
     /**
@@ -72,6 +73,7 @@ export function createWaveformSurface(
                 playhead: currentTime,
                 waveColor: resolvedColor(lane, WAVE_COLOR),
                 playheadColor: resolvedColor(lane, PLAYHEAD_COLOR),
+                casingColor: resolvedColor(lane, CASING_COLOR),
             });
         },
 
@@ -116,6 +118,7 @@ export function renderPeaksStrip(peaks: Peaks): string | null {
         playhead: null,
         waveColor: color,
         playheadColor: color,
+        casingColor: color,
     });
 
     try {

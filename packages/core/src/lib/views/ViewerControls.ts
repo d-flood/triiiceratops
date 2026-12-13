@@ -327,6 +327,7 @@ export function ViewerControls(): Node {
                     'choice-select-wrap',
                     uiNativeSelect({
                         size: 'xs',
+                        'aria-label': m.choice_label,
                         value: () =>
                             getG().selectedChoiceId ??
                             getResourceId(getG().choices[0]) ??

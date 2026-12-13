@@ -23,7 +23,6 @@
     margin: 0;
     font-size: 0.875rem;
     line-height: 1.25rem;
-    color: color-mix(in oklab, var(--panel-fg, currentColor) 70%, transparent);
 }
 
 .tri-kit-fields {
@@ -39,7 +38,6 @@
     margin-bottom: 0.25rem;
     white-space: nowrap;
     font-size: 0.75rem;
-    color: color-mix(in oklab, currentColor 60%, transparent);
 }
 
 .tri-kit-field .native-select {
@@ -52,6 +50,7 @@
     border-radius: var(--tri-radius-panels, 0.75rem);
     border: 1px solid var(--tri-surface-border, rgb(0 0 0 / 0.15));
     background-color: var(--tri-input-bg, transparent);
+    color: var(--tri-content, currentColor);
 }
 
 .tri-kit-card-body {
@@ -62,12 +61,6 @@
     font-size: 0.875rem;
 }
 
-/*
- * The text mixes toward --panel-fg rather than using the --tri-color-*-content
- * tokens: those are on-accent foregrounds, dark in every theme, and unreadable
- * on an 8% tint in a dark one. 45% measures at worst 5.8:1 across the shipped
- * themes.
- */
 .tri-kit-alert {
     --alert-color: var(--panel-fg, currentColor);
     display: grid;
@@ -79,23 +72,8 @@
     padding: 0.5rem 1rem;
     font-size: 0.875rem;
     line-height: 1.25rem;
-    border: 1px solid
-        color-mix(
-            in oklab,
-            var(--alert-color) 10%,
-            var(--tri-input-bg, transparent)
-        );
+    border: 1px solid var(--alert-color);
     border-radius: var(--tri-radius-panels, 0.75rem);
-    color: color-mix(
-        in oklab,
-        var(--alert-color) 45%,
-        var(--panel-fg, currentColor)
-    );
-    background: color-mix(
-        in oklab,
-        var(--alert-color) 8%,
-        var(--tri-input-bg, transparent)
-    );
 }
 .tri-kit-alert.is-info {
     --alert-color: var(--tri-color-primary, #2563eb);

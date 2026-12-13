@@ -111,6 +111,7 @@ export function DefaultBodyEditor(props: DefaultBodyEditorProps): Node {
             uiNativeSelect({
                 class: 'tri-ae-body-purpose',
                 size: 'xs',
+                'aria-label': () => t('annotation_editor_body_purpose'),
                 value: () => draft.purpose.get() ?? purposes[0] ?? '',
                 options: () =>
                     purposes.map((purpose) => ({
@@ -128,6 +129,7 @@ export function DefaultBodyEditor(props: DefaultBodyEditorProps): Node {
                     size: 'xs',
                     ghost: true,
                     circle: true,
+                    'aria-label': () => t('annotation_editor_body_remove'),
                     onclick: () =>
                         drafts.set(drafts.peek().filter((d) => d !== draft)),
                 },

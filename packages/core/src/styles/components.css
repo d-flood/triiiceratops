@@ -14,7 +14,7 @@
 .input {
     appearance: none;
     width: clamp(3rem, 20rem, 100%);
-    color: inherit;
+    color: var(--tri-content);
     --input-color: color-mix(in oklab, var(--tri-content) 20%, #0000);
     border: var(--tri-border) solid var(--input-color);
     background: var(--tri-input-bg);
@@ -115,8 +115,6 @@
     color: var(--btn-fg);
     background: var(--btn-bg);
     border: var(--tri-border) solid var(--btn-border);
-    outline-offset: 2px;
-    outline-color: var(--btn-color, var(--tri-content));
     box-shadow:
         0 0.5px 0 0.5px oklch(100% 0 0 / calc(var(--tri-depth) * 6%)) inset,
         var(--btn-shadow);
@@ -137,7 +135,6 @@
 }
 .btn:focus-visible {
     isolation: isolate;
-    outline: 2px solid;
 }
 .btn:active:not(.active) {
     --btn-bg: color-mix(
@@ -212,6 +209,11 @@
         calc(100% - 16.1px) calc(1px + 50%);
     background-size: 4px 4px;
 }
+.native-select:dir(rtl) {
+    background-position:
+        16.1px calc(1px + 50%),
+        20px calc(1px + 50%);
+}
 .native-select:hover:not(:disabled) {
     --input-color: color-mix(in oklab, var(--tri-content) 40%, #0000);
 }
@@ -227,9 +229,16 @@
     }
     .native-select {
         align-items: center;
+        padding-inline-start: 0;
     }
+    /* Grow the label to a 24px target; the select's end padding stays a 24px target of its own. */
     .native-select > button {
         all: unset;
+        align-self: stretch;
+        flex: 1;
+        margin-block: calc(-1 * var(--tri-border));
+        padding-inline-start: 0.75rem;
+        align-content: center;
         overflow: hidden;
         text-overflow: ellipsis;
     }
@@ -458,8 +467,6 @@
     text-underline-offset: 0.2em;
 }
 .viewer-html a:focus-visible {
-    outline: 2px solid var(--tri-color-primary);
-    outline-offset: 2px;
     border-radius: 0.125rem;
 }
 .viewer-html p {
@@ -470,7 +477,6 @@
 }
 .viewer-html small {
     font-size: 0.875em;
-    opacity: 0.8;
 }
 .viewer-html b {
     font-weight: 700;
@@ -609,7 +615,7 @@
     pointer-events: none;
 }
 .error-text {
-    color: var(--tri-color-error);
+    color: var(--tri-viewer-content);
 }
 .blur-bg {
     width: 100%;
@@ -638,7 +644,6 @@
 .warn-icon {
     width: 3rem;
     height: 3rem;
-    color: var(--tri-color-warning);
 }
 .viewer-root .msg {
     color: var(--tri-content);
@@ -647,7 +652,7 @@
     font-weight: 600;
 }
 .msg-details {
-    color: color-mix(in oklab, var(--tri-content) 70%, #0000);
+    color: var(--tri-content);
     overflow-wrap: break-word;
     max-width: 20rem;
 }
@@ -1010,12 +1015,10 @@
     overflow-wrap: break-word;
 }
 .canvas-info-wrap .scroll .summary {
-    opacity: 0.8;
     margin-bottom: 0.5rem;
 }
 .meta-label {
     font-weight: 700;
-    opacity: 0.7;
     margin-top: 0.5rem;
     white-space: pre-line;
     overflow-wrap: break-word;
@@ -1030,7 +1033,6 @@
 }
 .rendering-title {
     font-weight: 700;
-    opacity: 0.7;
 }
 .rendering-link {
     color: var(--tri-color-primary-text);
@@ -1103,7 +1105,6 @@
     min-width: calc(var(--digits) * 1ch + 0.5ch);
     text-align: end;
     font-variant-numeric: tabular-nums;
-    opacity: 0.7;
 }
 .canvas-menu .ends {
     display: grid;
@@ -1127,7 +1128,6 @@
 .ap .count,
 .count-text {
     font-weight: 500;
-    opacity: 0.8;
 }
 .ap .toolbar .toggle-all-btn {
     gap: 0.5rem;
@@ -1141,10 +1141,6 @@
 }
 .ap .row {
     position: relative;
-}
-.ap .row:focus {
-    outline: none;
-    background: color-mix(in oklab, var(--tri-color-primary) 10%, #0000);
 }
 .ap .row:hover {
     background: color-mix(in oklab, var(--tri-color-primary) 5%, #0000);
@@ -1161,7 +1157,6 @@
     background: var(--tri-color-primary-text);
 }
 .ap .row.dimmed {
-    opacity: 0.6;
     background: color-mix(in oklab, var(--panel-surface) 50%, #0000);
 }
 .ap .row .eye-btn {
@@ -1174,6 +1169,9 @@
     min-width: 0;
 }
 .content-head {
+    width: 100%;
+    text-align: start;
+    cursor: pointer;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -1184,7 +1182,6 @@
     color: var(--tri-color-primary-text);
 }
 .ap .label {
-    opacity: 0.5;
     max-width: 150px;
 }
 .ap .bodies {
@@ -1218,7 +1215,6 @@
     max-width: 200px;
 }
 .no-content {
-    opacity: 0.5;
     font-style: italic;
 }
 
@@ -1252,11 +1248,12 @@
 }
 .cp .item.active {
     background: color-mix(in oklab, var(--tri-color-primary) 10%, #0000);
-    border-left: 2px solid var(--tri-color-primary);
+    border-left: 2px solid var(--tri-color-primary-text);
 }
 .cp .item:hover,
 .stp .row:hover {
     background: var(--tri-input-bg);
+    color: var(--tri-content);
 }
 .item-thumb {
     width: 3rem;
@@ -1273,17 +1270,10 @@
 }
 .item-title-row .icon-collection {
     flex-shrink: 0;
-    opacity: 0.5;
 }
 .item-title.active {
     font-weight: 600;
     color: var(--tri-color-primary-text);
-}
-.item-meta-date {
-    opacity: 0.5;
-}
-.item-meta-collection {
-    opacity: 0.4;
 }
 
 .mp .body {
@@ -1314,7 +1304,6 @@
     margin-bottom: 1.5rem;
 }
 .mp .term {
-    opacity: 0.7;
     margin-top: 1.5rem;
 }
 .mp .body .detail {
@@ -1346,9 +1335,6 @@
     flex-direction: column;
     gap: 0.25rem;
 }
-.mp .format {
-    opacity: 0.5;
-}
 .break-all {
     word-break: break-all;
 }
@@ -1360,13 +1346,6 @@
     cursor: pointer;
     text-decoration: underline;
     color: var(--tri-color-primary-text);
-}
-.mp .link:focus {
-    outline: none;
-}
-.mp .link:focus-visible {
-    outline: 2px solid;
-    outline-offset: 2px;
 }
 
 .search-bar {
@@ -1406,12 +1385,10 @@
 }
 .sp .empty {
     text-align: center;
-    opacity: 0.5;
     padding: 1rem;
 }
 .results-count {
     font-weight: 700;
-    opacity: 0.5;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     padding-bottom: 0.5rem;
@@ -1420,6 +1397,7 @@
     width: 100%;
     text-align: left;
     background: var(--tri-input-bg);
+    color: var(--tri-content);
     box-shadow: var(--ui-shadow-sm);
     border: 1px solid var(--panel-surface);
     border-radius: var(--tri-radius-panels);
@@ -1430,7 +1408,7 @@
 }
 .sp .group.current {
     box-shadow:
-        0 0 0 2px var(--tri-color-primary),
+        0 0 0 2px var(--tri-color-primary-text),
         var(--ui-shadow-sm);
     background: color-mix(in oklab, var(--tri-color-primary) 5%, #0000);
 }
@@ -1439,12 +1417,14 @@
 }
 .sp .group.current:hover {
     box-shadow:
-        0 0 0 2px var(--tri-color-primary),
+        0 0 0 2px var(--tri-color-primary-text),
         var(--ui-shadow-md);
 }
 .group-header {
+    width: 100%;
+    text-align: start;
+    cursor: pointer;
     font-weight: 700;
-    opacity: 0.8;
     background: color-mix(in oklab, var(--panel-surface) 50%, #0000);
     display: flex;
     align-items: center;
@@ -1487,7 +1467,6 @@
 }
 .stp .row.part .label-btn {
     font-size: 0.8125rem;
-    opacity: 0.85;
 }
 .stp .caret {
     display: inline-flex;
@@ -1513,16 +1492,12 @@
     flex-shrink: 0;
     padding-right: 0.75rem;
     font-variant-numeric: tabular-nums;
-    opacity: 0.6;
 }
 .stp .empty {
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 2rem;
-}
-.empty-text {
-    opacity: 0.5;
 }
 
 /* ThumbnailGallery */
@@ -1682,8 +1657,7 @@
 }
 .thumb-item.selected {
     background: color-mix(in oklab, var(--tri-color-primary) 5%, #0000);
-    outline: 2px solid var(--tri-color-primary);
-    outline-offset: -2px;
+    box-shadow: inset 0 0 0 2px var(--tri-color-primary-text);
 }
 .thumb-frame {
     height: var(--ui-thumb-h);
@@ -1745,13 +1719,9 @@
     font-weight: 500;
     font-size: 0.75rem;
     line-height: var(--ui-thumb-label-line);
-    opacity: 0.7;
     position: relative;
     align-self: stretch;
     height: var(--ui-thumb-label-line);
-}
-.thumb-item:hover .thumb-label {
-    opacity: 1;
 }
 .label-stack {
     position: absolute;
@@ -1773,9 +1743,6 @@
     display: inline-flex;
     align-items: center;
     vertical-align: middle;
-}
-.choice-badge .choice-icon {
-    opacity: 0.7;
 }
 
 /* Toolbar */
@@ -2092,7 +2059,6 @@
     --btn-fg: var(--tri-toolbar-content);
     --btn-border: var(--tri-surface-border);
     --btn-shadow: var(--ui-chrome-shadow, var(--ui-shadow-md));
-    outline-color: var(--tri-content);
     transition: 0.3s;
     transition-property:
         color, background-color, border-color, box-shadow, opacity;
@@ -2165,15 +2131,13 @@
     touch-action: none;
 }
 .scrubber:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 2px;
     border-radius: 2px;
 }
 .transport .track {
     position: relative;
     height: 0.25rem;
     border-radius: 999px;
-    background: color-mix(in oklab, currentColor 25%, #0000);
+    background: color-mix(in oklab, currentColor 15%, #0000);
 }
 .transport .fill {
     position: absolute;
@@ -2190,6 +2154,10 @@
     min-width: 2px;
     border-radius: 2px;
     background: color-mix(in oklab, currentColor 70%, #0000);
+}
+/* Cased so they stay visible over the played fill, which paints currentColor too. */
+.transport :is(.tick, .mark) {
+    box-shadow: 0 0 0 1px var(--tri-toolbar-bg);
 }
 .transport .preview {
     position: absolute;
@@ -2221,11 +2189,11 @@
     background-size: 100% 100%;
 }
 .transport .buffered {
-    background: color-mix(in oklab, currentColor 40%, #0000);
+    background: color-mix(in oklab, currentColor 12%, #0000);
 }
 .transport .played {
     left: 0;
-    background: var(--tri-color-primary, currentColor);
+    background: currentColor;
 }
 .transport .thumb {
     position: absolute;
@@ -2234,7 +2202,7 @@
     height: 0.75rem;
     margin-left: -0.375rem;
     border-radius: 999px;
-    background: var(--tri-color-primary, currentColor);
+    background: currentColor;
     transform: translateY(-50%);
 }
 .transport .tracks {
@@ -2303,6 +2271,13 @@
     border-radius: calc(var(--tri-radius-controls) - var(--tri-border));
     background: var(--ui-glass-bg);
     backdrop-filter: blur(8px);
+}
+/* Over the image an outer ring meets arbitrary pixels and clips at docked edges, so draw two tones inside. */
+:is(.control-bar, .toolbar-root, .tri-menu-surface) :focus-visible,
+.expand-toggle:focus-visible {
+    outline: 2px solid var(--tri-toolbar-content);
+    outline-offset: -2px;
+    box-shadow: inset 0 0 0 4px var(--tri-toolbar-bg);
 }
 .control-bar.elevated {
     z-index: 1000;
@@ -2387,7 +2362,6 @@
     align-items: center;
     padding-inline: 0.25rem;
     font-weight: 700;
-    opacity: 0.5;
 }
 .center-controls {
     display: flex;

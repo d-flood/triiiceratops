@@ -168,6 +168,8 @@ export function AnnotationPanel(): Node {
                                     };
                                     const act = () =>
                                         vs.activeAnnotationId === ga().id;
+                                    const bodyId = () =>
+                                        `annotation-list-body-${ga().id}`;
                                     const pick = () => {
                                         const id = ga().id;
                                         if (id) vs.setActiveAnnotationId(id);
@@ -181,8 +183,6 @@ export function AnnotationPanel(): Node {
                                                     !vis() && 'dimmed',
                                                     act() && 'active',
                                                 ),
-                                            role: 'button',
-                                            tabIndex: 0,
                                             'aria-current': () =>
                                                 act() ? 'true' : undefined,
                                             'data-annotation-row': () =>
@@ -200,21 +200,12 @@ export function AnnotationPanel(): Node {
                                                     e.target instanceof
                                                         Element &&
                                                     e.target.closest(
-                                                        'a,button,input,select,textarea,summary,[role="button"]:not([data-annotation-row]),[data-annotation-interactive="true"]',
+                                                        'a,button,input,select,textarea,summary,[role="button"],[data-annotation-interactive="true"]',
                                                     )
                                                 )
                                                     return;
                                                 e.preventDefault();
                                                 pick();
-                                            },
-                                            onkeypress: (e: KeyboardEvent) => {
-                                                if (
-                                                    e.key === 'Enter' ||
-                                                    e.key === ' '
-                                                ) {
-                                                    e.preventDefault();
-                                                    pick();
-                                                }
                                             },
                                         },
                                         uiButton(
@@ -223,6 +214,10 @@ export function AnnotationPanel(): Node {
                                                 circle: true,
                                                 ghost: true,
                                                 class: 'eye-btn',
+                                                'aria-label': () =>
+                                                    vis()
+                                                        ? m.hide_annotation()
+                                                        : m.show_annotation(),
                                                 disabled: () => ga().s,
                                                 onclick: (e: MouseEvent) => {
                                                     e.stopPropagation();
@@ -244,8 +239,15 @@ export function AnnotationPanel(): Node {
                                             'div',
                                             'content',
                                             h(
-                                                'div',
-                                                'content-head',
+                                                'button',
+                                                {
+                                                    type: 'button',
+                                                    class: 'content-head',
+                                                    'aria-pressed': () =>
+                                                        String(act()),
+                                                    'aria-describedby': bodyId,
+                                                    onclick: pick,
+                                                },
                                                 h(
                                                     'span',
                                                     'index',
@@ -273,7 +275,10 @@ export function AnnotationPanel(): Node {
                                             ),
                                             h(
                                                 'div',
-                                                'viewer-html bodies',
+                                                {
+                                                    class: 'viewer-html bodies',
+                                                    id: bodyId,
+                                                },
                                                 () => {
                                                     const bs = ga().b;
                                                     if (!bs.length)

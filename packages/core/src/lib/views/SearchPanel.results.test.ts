@@ -58,6 +58,25 @@ describe('SearchPanel results', () => {
         expect(button.textContent).toContain('Show less');
     });
 
+    it('marks the current canvas on its group button', async () => {
+        const { vs, manifestId, unmount } = await setup();
+        cleanup = () => {
+            unmount();
+            manifestsState.clearManifest(manifestId);
+        };
+        await vs.search('term');
+        flushSync();
+
+        const header =
+            document.querySelector<HTMLButtonElement>('.group-header')!;
+        expect(header).toBeInstanceOf(HTMLButtonElement);
+        expect(header.getAttribute('aria-current')).toBe('true');
+
+        vs.setCanvas('http://example.org/canvas/2');
+        flushSync();
+        expect(header.hasAttribute('aria-current')).toBe(false);
+    });
+
     it('scrolls the current canvas result into view when a search completes', async () => {
         const scroll = vi.fn();
         Element.prototype.scrollIntoView = scroll;

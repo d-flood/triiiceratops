@@ -165,8 +165,11 @@ export function SearchPanel(): Node {
                                     list(
                                         () => vs.searchResults,
                                         (g) => g.canvasIndex,
-                                        (gg) =>
-                                            h(
+                                        (gg) => {
+                                            const cur = () =>
+                                                vs.currentCanvasIndex ===
+                                                gg().canvasIndex;
+                                            return h(
                                                 'div',
                                                 {
                                                     'data-canvas-index': () =>
@@ -174,33 +177,21 @@ export function SearchPanel(): Node {
                                                     class: () =>
                                                         cx(
                                                             'group',
-                                                            vs.currentCanvasIndex ===
-                                                                gg()
-                                                                    .canvasIndex &&
-                                                                'current',
+                                                            cur() && 'current',
                                                         ),
-                                                    role: 'button',
-                                                    tabIndex: 0,
                                                     onclick: () =>
                                                         go(gg().canvasIndex),
-                                                    onkeydown: (
-                                                        e: KeyboardEvent,
-                                                    ) => {
-                                                        if (
-                                                            e.key === 'Enter' ||
-                                                            e.key === ' '
-                                                        ) {
-                                                            e.preventDefault();
-                                                            go(
-                                                                gg()
-                                                                    .canvasIndex,
-                                                            );
-                                                        }
-                                                    },
                                                 },
                                                 h(
-                                                    'div',
-                                                    'group-header',
+                                                    'button',
+                                                    {
+                                                        type: 'button',
+                                                        class: 'group-header',
+                                                        'aria-current': () =>
+                                                            cur()
+                                                                ? 'true'
+                                                                : undefined,
+                                                    },
                                                     h(
                                                         'span',
                                                         null,
@@ -297,7 +288,8 @@ export function SearchPanel(): Node {
                                                             ),
                                                     ),
                                                 ),
-                                            ),
+                                            );
+                                        },
                                     ),
                                 ],
                             ),

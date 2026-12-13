@@ -101,7 +101,7 @@
     );
     /* Keep the fill/handle the primary accent so it stays distinct from the
        neutral glass track in every theme. */
-    --range-progress: var(--tri-color-primary, #2563eb);
+    --range-progress: var(--tri-color-primary-text, #2563eb);
     filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.35));
 }
 
@@ -114,12 +114,10 @@
     width: 1.125rem;
     height: 1.125rem;
     fill: currentColor;
-    opacity: 0.85;
 }
 .tri-im-val {
     font-size: 0.625rem;
     font-variant-numeric: tabular-nums;
-    opacity: 0.85;
     white-space: nowrap;
 }
 

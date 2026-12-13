@@ -158,21 +158,55 @@ describe('AnnotationPanel selection', () => {
         expect(viewerState.activeAnnotationId).toBeNull();
     });
 
-    it('selects on Enter and Space, so the row works from the keyboard', async () => {
+    it('selects from a native button in the row, so the row works from the keyboard', async () => {
         const { viewerState, ...rest } = await mountPanelWithAnnotations([
             FIRST,
         ]);
         ({ mounted, manifestId } = rest);
 
-        for (const key of ['Enter', ' ']) {
-            rowFor(FIRST.id)!.dispatchEvent(
-                new KeyboardEvent('keypress', { key, bubbles: true }),
-            );
-            flushSync();
-        }
+        const select = rowFor(FIRST.id)!.querySelector('.content-head');
+        expect(select).toBeInstanceOf(HTMLButtonElement);
+        expect(select!.getAttribute('aria-pressed')).toBe('false');
+        const body = document.getElementById(
+            select!.getAttribute('aria-describedby')!,
+        );
+        expect(body?.textContent).toContain('The first note');
 
-        // Selected by the first key, put down again by the second.
+        (select as HTMLButtonElement).click();
+        flushSync();
+        expect(viewerState.activeAnnotationId).toBe(FIRST.id);
+        expect(select!.getAttribute('aria-pressed')).toBe('true');
+
+        (select as HTMLButtonElement).click();
+        flushSync();
         expect(viewerState.activeAnnotationId).toBeNull();
+        expect(select!.getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('keeps row and body ids apart when one annotation id extends another', async () => {
+        const BASKET = { ...FIRST, id: 'http://example.org/anno/basket' };
+        const BASKET_BODY = {
+            ...SECOND,
+            id: 'http://example.org/anno/basket-body',
+        };
+        const rest = await mountPanelWithAnnotations([BASKET, BASKET_BODY]);
+        ({ mounted, manifestId } = rest);
+
+        expect(
+            document.getElementById(`annotation-list-item-${BASKET_BODY.id}`),
+        ).toBe(rowFor(BASKET_BODY.id));
+        const describedBy = [BASKET, BASKET_BODY].map(
+            (a) =>
+                rowFor(a.id)!
+                    .querySelector('.content-head')!
+                    .getAttribute('aria-describedby')!,
+        );
+        expect(document.getElementById(describedBy[0])?.textContent).toContain(
+            'The first note',
+        );
+        expect(document.getElementById(describedBy[1])?.textContent).toContain(
+            'The second note',
+        );
     });
 
     /**

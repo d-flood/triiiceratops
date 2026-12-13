@@ -137,7 +137,12 @@ export function dismissible(node: HTMLElement, options: DismissibleOptions) {
     }
 
     function dismiss() {
-        invokerElement()?.focus();
+        const invoker = invokerElement();
+        // A closed toolbar is inert, so its toggles refuse focus; land on the control that reopens it.
+        (invoker?.closest('[inert]')
+            ? current.focusMemory?.resolve('[data-toolbar-toggle="open"]')
+            : invoker
+        )?.focus();
         current.onDismiss();
     }
 

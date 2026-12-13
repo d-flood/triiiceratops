@@ -190,6 +190,30 @@ describe('DefaultBodyEditor', () => {
         app();
     });
 
+    it('names the purpose select and the remove button of each body row', async () => {
+        const api = makeApi({
+            bodies: [
+                { type: 'TextualBody', purpose: 'tagging', value: 'tag one' },
+            ],
+        });
+
+        const app = mountView(target, () => DefaultBodyEditor({ api }));
+        await tick();
+
+        expect(
+            target
+                .querySelector('select.tri-ae-body-purpose')
+                ?.getAttribute('aria-label'),
+        ).toBe('Content purpose');
+        expect(
+            target
+                .querySelector('button.tri-ae-body-remove')
+                ?.getAttribute('aria-label'),
+        ).toBe('Remove content');
+
+        app();
+    });
+
     it('renders the attributes it passes to the TextInput primitive', async () => {
         const api = makeApi({
             isHydrating: true,

@@ -9,9 +9,6 @@
     font-size: 0.875rem;
     line-height: 1.25rem;
 }
-.tri-pdf-summary-label {
-    color: color-mix(in oklab, var(--panel-fg, currentColor) 70%, transparent);
-}
 .tri-pdf-summary-count {
     font-weight: 600;
 }

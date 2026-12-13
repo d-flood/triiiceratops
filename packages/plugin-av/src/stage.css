@@ -166,9 +166,9 @@
     text-align: center;
     font-size: 0.875rem;
     line-height: 1.25rem;
-    color: var(--tri-color-error, #dc2626);
-    background: var(--tri-surface-bg, #fff);
-    border: 1px solid var(--tri-surface-border, rgb(0 0 0 / 0.12));
+    color: var(--tri-viewer-content, #111);
+    background: var(--tri-viewer-bg, #fff);
+    border: 1px solid var(--tri-color-error, #dc2626);
     border-radius: var(--tri-radius-panels, 0.5rem);
 }
 
