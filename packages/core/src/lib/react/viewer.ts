@@ -249,8 +249,9 @@ export function TriiiceratopsViewer(
         ...hostElementProps(props),
         ...viewerElementAttributes(props),
         ref: elementRef,
-        ...(typeof document === 'undefined' && {
-            dangerouslySetInnerHTML: { __html: viewerShell },
-        }),
+        // Empty text also matches an inert shadow template inserted via innerHTML.
+        ...(typeof document === 'undefined'
+            ? { dangerouslySetInnerHTML: { __html: viewerShell(props.theme) } }
+            : { children: '' }),
     });
 }

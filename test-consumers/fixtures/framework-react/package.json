@@ -5,7 +5,7 @@
     "type": "module",
     "scripts": {
         "check": "tsc -p tsconfig.json",
-        "build": "vite build && node ./prerender.mjs"
+        "build": "vite build && node ./prerender.mjs && esbuild src/ssr-main.js --bundle --outfile=dist/ssr-iife.js"
     },
     "dependencies": {
         "react": "19.2.7",
@@ -15,6 +15,7 @@
     "devDependencies": {
         "@types/react": "19.2.18",
         "@types/react-dom": "19.2.4",
+        "esbuild": "^0.25.12",
         "typescript": "~5.9.3",
         "vite": "^6.0.0"
     }

@@ -76,7 +76,8 @@ describe('server rendering', () => {
         expect(html).not.toContain('manifest-json');
         expect(html).not.toContain('searchprovider');
         expect(html).not.toContain('plugins=');
-        expect(html).toContain(viewerShell);
+        expect(html).toContain(viewerShell('dark'));
+        expect(html).not.toContain('<style');
     });
 
     it('renders the shell without host attributes for a bare viewer', async () => {
@@ -85,7 +86,7 @@ describe('server rendering', () => {
 
         expect(
             renderToStaticMarkup(createElement(TriiiceratopsViewer, {})),
-        ).toBe(`<triiiceratops-viewer>${viewerShell}</triiiceratops-viewer>`);
+        ).toBe(`<triiiceratops-viewer>${viewerShell()}</triiiceratops-viewer>`);
     });
 
     it('fails loudly when a state-reading component renders on the server', async () => {

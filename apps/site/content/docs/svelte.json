@@ -29,7 +29,7 @@
 				},
 				{
 					"type": "text",
-					"text": " element, the same viewer every other host gets. The component itself is a few kilobytes; the viewer loads when it mounts, as the prebuilt file, so it never weighs on your initial bundle or your Svelte compile."
+					"text": " element, the same viewer every other host gets. The wrapper loads the viewer through a dynamic import when it mounts."
 				}
 			],
 			"attrs": {
@@ -277,20 +277,7 @@
 						},
 						{
 							"type": "text",
-							"text": " or a browser-only guard. It works with any bundler; where the bundler supports "
-						},
-						{
-							"type": "text",
-							"text": "new URL(…, import.meta.url)",
-							"marks": [
-								{
-									"type": "code"
-								}
-							]
-						},
-						{
-							"type": "text",
-							"text": " assets, as Vite does, the viewer ships byte-for-byte as built."
+							"text": " or a browser-only guard."
 						}
 					],
 					"attrs": {
@@ -416,7 +403,7 @@
 				},
 				{
 					"type": "text",
-					"text": " is per-viewer: two viewers on a page are two independent instances."
+					"text": " is a TypeScript type here. The separately bundled element has its own constructor, so check whether the binding is defined instead of using instanceof. Pass the binding to child components as a prop. Plugins can read context.viewerState directly. The viewer no longer sets VIEWER_STATE_KEY in Svelte context."
 				}
 			],
 			"attrs": {
@@ -458,7 +445,7 @@
 						},
 						{
 							"type": "text",
-							"text": " for the first tick. "
+							"text": " until the element loads, which can be after onMount. "
 						},
 						{
 							"type": "text",
@@ -2180,7 +2167,7 @@
 				},
 				{
 					"type": "text",
-					"text": " are deprecated: they are a cache separate from the viewer's own."
+					"text": " are deprecated. The wrapper still reads manifests registered by ID before mounting. Manifests fetched by the viewer stay in its own cache."
 				}
 			],
 			"attrs": {

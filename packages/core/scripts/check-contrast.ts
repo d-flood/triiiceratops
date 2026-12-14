@@ -225,7 +225,7 @@ export function buildThemeEnv(css: string, theme: ThemeName): TokenEnv {
             s.includes(':where(:root, :host)') && !s.includes('[data-theme]'),
     );
     const derivedBody = findBlock(css, (s) =>
-        s.includes(':where(:root, :host, [data-theme], .viewer-root)'),
+        s.includes(':where(:root, :host, [data-theme], [data-theme-config])'),
     );
     const themeBody = findBlock(css, (s) =>
         s.trim().endsWith(`[data-theme='${theme}']`),

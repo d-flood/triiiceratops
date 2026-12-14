@@ -24,17 +24,7 @@
  */
 export const CORE_VERSION = '1.6.0';
 
-/**
- * The plugin API version, independent of {@link CORE_VERSION}. `1.6.0` for
- * `PluginSurface.setAvailable`, over the `1.5.0` that added the transcript
- * control to the `transport-chrome` {@link capabilities} entry below.
- *
- * A minor, not a major: `setAvailable` is a member core provides and plugins
- * call, so a plugin written against 1.5 keeps working untouched — its chrome is
- * available until it says otherwise. Adding a REQUIRED member to a contract
- * plugins IMPLEMENT (a transport view, a port) is the case that takes a major.
- */
-export const pluginApiVersion = '1.6.0';
+export const pluginApiVersion = '1.7.0';
 
 /**
  * Runtime capabilities core declares. Capabilities describe compatibility, not

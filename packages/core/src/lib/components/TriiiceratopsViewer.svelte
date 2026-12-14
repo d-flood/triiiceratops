@@ -31,6 +31,8 @@
         VIEWER_ERROR_EVENT,
         type ViewerError,
     } from '../types/viewerError.js';
+    import { manifestsState } from '../state/manifests.js';
+    import { copyJson } from '../utils/sameJson.js';
     import type { ViewerState } from '../state/viewer.js';
     import type { CanvasRegion } from '../utils/contentState.js';
 
@@ -102,16 +104,22 @@
 
     let host: HTMLElement | undefined = $state();
 
-    // Starts the manifest request while the element bundle is still downloading, instead of after it.
     const elementPending =
         typeof customElements === 'undefined' ||
         !customElements.get(VIEWER_ELEMENT_TAG);
+    const shell = untrack(() => viewerShell(theme));
+    const effectiveJson = $derived(
+        manifestJson ??
+            (manifestId && typeof document !== 'undefined'
+                ? manifestsState.getManifestEntry(manifestId)?.json
+                : undefined),
+    );
     const preloadManifest = $derived(
         autoRegister &&
             elementPending &&
             !viewerState &&
             !!manifestId &&
-            !manifestJson &&
+            !effectiveJson &&
             !contentState &&
             !readContentStateFromUrl &&
             !config?.requests?.headers,
@@ -178,6 +186,16 @@
         appliedAttributes = next;
     });
 
+    // The element compares by identity and cannot track Svelte proxy mutations.
+    const viewerConfig = $derived(copyJson(config));
+    const viewerTheme = $derived(copyJson(themeConfig));
+    const viewerRegion = $derived(
+        initialCanvasRegion ? { ...initialCanvasRegion } : undefined,
+    );
+    const viewerPlugins = $derived(
+        Array.isArray(plugins) ? [...plugins] : undefined,
+    );
+
     let applierEntry: {
         el: HTMLElement;
         applier: ViewerPropApplier;
@@ -187,11 +205,11 @@
         const el = host as TriiiceratopsViewerElement | undefined;
         if (!el) return;
         const props = {
-            manifestJson,
-            themeConfig,
-            config,
-            initialCanvasRegion: initialCanvasRegion ?? undefined,
-            plugins: Array.isArray(plugins) ? plugins : undefined,
+            manifestJson: effectiveJson,
+            themeConfig: viewerTheme,
+            config: viewerConfig,
+            initialCanvasRegion: viewerRegion,
+            plugins: viewerPlugins,
             searchProvider,
         };
         untrack(() => {
@@ -244,5 +262,5 @@
     {...typeof document === 'undefined' ? attributes : {}}
 >
     <!-- eslint-disable-next-line svelte/no-at-html-tags -- Keep the static, parser-consumed template opaque to hydration. -->
-    {@html viewerShell}
+    {@html shell}
 </triiiceratops-viewer>

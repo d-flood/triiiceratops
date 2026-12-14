@@ -157,15 +157,6 @@
         #000 7%
     );
 }
-.btn:is(:disabled, [disabled]) {
-    pointer-events: none;
-    --btn-border: #0000;
-    --btn-fg: color-mix(in oklch, var(--tri-content) 20%, #0000);
-}
-.btn:is(:disabled, [disabled]):not(.ghost):not(.outline) {
-    background: color-mix(in oklab, var(--tri-content) 10%, #0000);
-    box-shadow: none;
-}
 .btn:is(.circle, .square) {
     width: var(--size);
     padding-inline: 0;
@@ -189,6 +180,15 @@
     --btn-bg: #0000;
     --btn-fg: var(--btn-color-text, var(--btn-color, var(--tri-content)));
     --btn-border: var(--btn-color, var(--tri-content));
+    box-shadow: none;
+}
+.btn:is(:disabled, [disabled]) {
+    pointer-events: none;
+    --btn-border: #0000;
+    --btn-fg: color-mix(in oklch, var(--tri-content) 20%, #0000);
+}
+.btn:is(:disabled, [disabled]):not(.ghost):not(.outline) {
+    background: color-mix(in oklab, var(--tri-content) 10%, #0000);
     box-shadow: none;
 }
 

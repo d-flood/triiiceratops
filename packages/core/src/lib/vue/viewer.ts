@@ -397,7 +397,7 @@ export const TriiiceratopsViewer = defineComponent({
                 ...attributeTierProps(props),
                 ref: elementRef,
                 ...(typeof document === 'undefined' && {
-                    innerHTML: viewerShell,
+                    innerHTML: viewerShell(props.theme),
                 }),
             });
     },

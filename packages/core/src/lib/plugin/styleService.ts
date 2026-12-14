@@ -155,7 +155,8 @@ export function createPluginStyleService(
         }
         const entry: InstalledSheet = { count: 1 };
         if (useConstructable) {
-            const sheet = new CSSStyleSheet();
+            const Sheet = doc.defaultView?.CSSStyleSheet ?? CSSStyleSheet;
+            const sheet = new Sheet();
             sheet.replaceSync(css);
             root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
             entry.sheet = sheet;

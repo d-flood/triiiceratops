@@ -35,6 +35,29 @@ export default {
         await page.locator('[data-toggle]').click();
         await expect(page.locator('[data-standalone]')).toHaveText('true');
 
+        await page.locator('[data-update]').click();
+        const root = page.locator('#triiiceratops-viewer');
+        await expect(root).toHaveAttribute('data-nav-edge', 'top');
+        await expect(root).toHaveCSS('background-color', 'rgb(18, 52, 86)');
+        await expect(page.locator('[data-probe]')).toHaveCount(0);
+        await page.locator('[data-open]').click();
+        await expect(page.locator('[data-probe]')).toBeVisible();
+        await expect(page.locator('[data-probe]')).toHaveCSS(
+            'color',
+            'rgb(9, 8, 7)',
+        );
+
+        const requests = [];
+        page.on('request', (request) => {
+            if (request.url().endsWith('/offline.json'))
+                requests.push(request.url());
+        });
+        await page.locator('[data-cache]').click();
+        await expect(page.locator('[data-bound-canvas]')).toHaveText(
+            'canvas/offline',
+        );
+        expect(requests).toEqual([]);
+
         expect(
             pageErrors.map((e) => e.message),
             'no uncaught page errors',

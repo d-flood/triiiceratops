@@ -10,6 +10,7 @@ import {
 } from 'vitest';
 
 import TriiiceratopsViewer from './TriiiceratopsViewer.svelte';
+import { manifestsState } from '../state/manifests';
 import type { ViewerState } from '../state/viewer';
 import * as registration from '../framework/registration';
 import {
@@ -45,6 +46,7 @@ describe('TriiiceratopsViewer thin Svelte 5 wrapper', () => {
     });
 
     afterEach(() => {
+        manifestsState.clearManifest(MANIFEST_ID);
         target.remove();
         vi.restoreAllMocks();
     });

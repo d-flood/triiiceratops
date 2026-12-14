@@ -43,3 +43,53 @@ test('nav bar follows a themeConfig with no named theme', async ({ page }) => {
         )
         .toBe(true);
 });
+
+test('inherits derived host tokens before and after a theme override', async ({
+    page,
+}) => {
+    await page.goto(`/e2e/harness.html?manifest=${MANIFEST}&plugins=`);
+    const host = page.locator('triiiceratops-viewer');
+    const root = host.locator('.viewer-root');
+    await page.addStyleTag({
+        content: `triiiceratops-viewer {
+        --tri-panel-bg: #1e1e2e;
+        --tri-metadata-panel-bg: #181825;
+        --tri-radius-controls: 9999px;
+    }`,
+    });
+    await host.evaluate((el) => el.removeAttribute('theme'));
+    const tokens = () =>
+        root.evaluate((el) => {
+            const css = getComputedStyle(el);
+            return ['--tri-metadata-panel-bg', '--tri-radius-controls'].map(
+                (name) => css.getPropertyValue(name).trim(),
+            );
+        });
+    await expect.poll(tokens).toEqual(['#181825', '9999px']);
+    await host.evaluate((el) =>
+        el.setAttribute('theme-config', '{"radiusControls":"2px"}'),
+    );
+    await expect.poll(async () => (await tokens())[1]).toBe('2px');
+    await host.evaluate((el) => el.removeAttribute('theme-config'));
+    await expect.poll(tokens).toEqual(['#181825', '9999px']);
+});
+
+test('can retheme a viewer after moving it to another document', async ({
+    page,
+}) => {
+    await page.goto(`/e2e/harness.html?manifest=${MANIFEST}&plugins=`);
+    const host = page.locator('triiiceratops-viewer');
+    await host.locator('.viewer-root').waitFor();
+    await host.evaluate((el) => {
+        el.setAttribute('theme', 'teal');
+        const frame = document.createElement('iframe');
+        document.body.append(frame);
+        frame.contentDocument!.body.append(el);
+    });
+    const moved = page.frameLocator('iframe').locator('triiiceratops-viewer');
+    const root = moved.locator('.viewer-root');
+    await expect(root).toHaveAttribute('data-theme', 'teal');
+    await moved.evaluate((el) => el.setAttribute('theme', 'dark'));
+    await expect(root).toHaveAttribute('data-theme', 'dark');
+    await expect(root).not.toHaveClass(/retheming/);
+});

@@ -103,17 +103,10 @@ export default {
         }
         const files = jsFiles(serveRoot);
         const element = files.filter((f) => ELEMENT_CHUNK.test(f.name));
-        const elementSource = readFileSync(
-            join(
-                fixtureDir,
-                'node_modules/triiiceratops/dist/triiiceratops-element.js',
-            ),
-            'utf8',
-        );
         expect(
-            element.some((f) => f.text === elementSource),
-            'element artifact ships unmodified',
-        ).toBe(true);
+            element,
+            'the wrapper and the explicit registration share one lazy element chunk',
+        ).toHaveLength(1);
         expect(
             element.reduce((sum, f) => sum + count(f.text), 0),
             'element bundles no Svelte runtime',

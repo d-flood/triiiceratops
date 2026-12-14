@@ -1420,17 +1420,7 @@ export declare const logger: Logger;
  * `package.json` and fails on any disagreement; bump both together.
  */
 export declare const CORE_VERSION = "1.6.0";
-/**
- * The plugin API version, independent of {@link CORE_VERSION}. `1.6.0` for
- * `PluginSurface.setAvailable`, over the `1.5.0` that added the transcript
- * control to the `transport-chrome` {@link capabilities} entry below.
- *
- * A minor, not a major: `setAvailable` is a member core provides and plugins
- * call, so a plugin written against 1.5 keeps working untouched — its chrome is
- * available until it says otherwise. Adding a REQUIRED member to a contract
- * plugins IMPLEMENT (a transport view, a port) is the case that takes a major.
- */
-export declare const pluginApiVersion = "1.6.0";
+export declare const pluginApiVersion = "1.7.0";
 /**
  * Runtime capabilities core declares. Capabilities describe compatibility, not
  * security permissions.
@@ -4413,12 +4403,18 @@ export declare function clearThemeConfig(element: HTMLElement): void;
  * Parse a theme config from a JSON string (for HTML attribute usage)
  */
 export declare function parseThemeConfig(json: string): ThemeConfig | null;
-/**
- * Keep a theme change from starting a colour transition on every element: the
- * cross-fade costs a full restyle per frame. Adopts a transition-blocking sheet
- * until the new theme has painted once.
- */
 export declare function suppressTransitionsForOneFrame(element: HTMLElement): void;
+/**
+ * Apply theme to an element.
+ *
+ * With no theme the attribute is removed, and the stylesheet's zero-specificity
+ * defaults paint — which are `light`'s own values. Following the reader's
+ * colour scheme is the host's call: `theme={prefersDark ? 'dark' : 'light'}`.
+ *
+ * @param element - The HTML element to apply the theme to
+ * @param theme - Built-in theme name; omitted leaves the element on the defaults
+ * @param config - Optional custom theme configuration to override the base theme
+ */
 export declare function applyTheme(element: HTMLElement, theme: BuiltInTheme | undefined, config: ThemeConfig | undefined): void;
 
 // ======================================================================

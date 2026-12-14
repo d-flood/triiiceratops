@@ -86,7 +86,8 @@ describe('server rendering', () => {
         expect(html).not.toContain('searchprovider');
         expect(html).not.toContain('plugins=');
         expect(html).not.toContain('^');
-        expect(html).toContain(viewerShell);
+        expect(html).toContain(viewerShell('dark'));
+        expect(html).not.toContain('<style');
     });
 
     it('renders the shell without host attributes for a bare viewer', async () => {
@@ -101,7 +102,7 @@ describe('server rendering', () => {
                     }),
                 ),
             ),
-        ).toBe(`<triiiceratops-viewer>${viewerShell}</triiiceratops-viewer>`);
+        ).toBe(`<triiiceratops-viewer>${viewerShell()}</triiiceratops-viewer>`);
     });
 
     it('renders nothing for the viewer state a server does not have', async () => {

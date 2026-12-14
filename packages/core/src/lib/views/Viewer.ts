@@ -725,6 +725,10 @@ export function Viewer(
                 reported: false,
                 failed: false,
             };
+            const root = vs.getStyleRoot() ?? document;
+            // Svelte discovers the style root in its first post-mount effect.
+            const staging = h('div', { hidden: true }, el);
+            if ('host' in root) root.append(staging);
             recs.push(rec);
             const reportError = (r: PluginErrorReport) => {
                 if (r.phase === 'setup' || r.phase === 'mount')
@@ -738,10 +742,7 @@ export function Viewer(
                     coreVersion: CORE_VERSION,
                     pluginApiVersion,
                     capabilities: coreCapabilities,
-                    styles: createPluginStyleService(
-                        vs.getStyleRoot() ?? document,
-                        plugin.name,
-                    ),
+                    styles: createPluginStyleService(root, plugin.name),
                     locale,
                     ui: createPluginUiService(),
                     surface: createPluginSurface(vs, chromeId, plugin.target),
@@ -751,6 +752,7 @@ export function Viewer(
                 rec.failed = true;
                 emitPluginErr(rec, 'setup', e);
             }
+            queueMicrotask(() => staging.remove());
             if (rec.failed) {
                 try {
                     rec.deactivate();

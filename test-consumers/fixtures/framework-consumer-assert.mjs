@@ -642,6 +642,46 @@ export async function assertFrameworkFixture(ctx, options) {
         timeout: 30_000,
     });
 
+    await page.addInitScript(() => {
+        window.__styleViolations = [];
+        document.addEventListener('securitypolicyviolation', (event) => {
+            if (event.effectiveDirective.startsWith('style-src')) {
+                window.__styleViolations.push(event.effectiveDirective);
+            }
+        });
+    });
+    await page.route('**/ssr-iife.html', (route) =>
+        route.fulfill({
+            contentType: 'text/html',
+            headers: {
+                'Content-Security-Policy':
+                    "style-src-elem 'self' 'nonce-test'; style-src-attr 'unsafe-inline'",
+            },
+            body: `<div id="ssr-mount">${inner[0]}</div><script src="/ssr-iife.js"></script>`,
+        }),
+    );
+    await page.goto(`${baseURL}/ssr-iife.html`);
+    await expect(page.locator('#ssr-viewer canvas').first()).toBeVisible({
+        timeout: 15_000,
+    });
+    expect(await page.evaluate(() => window.__ssr.recoverable)).toEqual([]);
+    expect(await page.evaluate(() => window.__styleViolations)).toEqual([]);
+
+    await page.route('**/ssr-inert.html', (route) =>
+        route.fulfill({
+            contentType: 'text/html',
+            body: '<div id="ssr-mount"></div>',
+        }),
+    );
+    await page.goto(`${baseURL}/ssr-inert.html`);
+    await page.evaluate((markup) => {
+        document.getElementById('ssr-mount').innerHTML = markup;
+    }, inner[0]);
+    await page.addScriptTag({ url: `${baseURL}/ssr-iife.js` });
+    await expect(page.locator('#ssr-viewer canvas').first()).toBeVisible();
+    expect(await page.evaluate(() => window.__ssr.hostReused())).toBe(true);
+    expect(await page.evaluate(() => window.__ssr.recoverable)).toEqual([]);
+
     // ── Conflict route ─────────────────────────────────────────────────────
     await page.goto(`${baseURL}/conflict.html`, { waitUntil: 'load' });
     await expect(page.locator('[data-testid="conflict-status"]')).toHaveText(

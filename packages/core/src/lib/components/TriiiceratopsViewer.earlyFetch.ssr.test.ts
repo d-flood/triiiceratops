@@ -18,7 +18,8 @@ describe('TriiiceratopsViewer on the server', () => {
                 manifestId: 'https://example.org/manifest',
             },
         });
-        expect(body).toContain(viewerShell);
+        expect(body).toContain(viewerShell());
+        expect(body).not.toContain('<style');
         expect(body).toContain('manifest-id="https://example.org/manifest"');
         expect(head).not.toContain('rel="preload"');
     });
@@ -39,7 +40,7 @@ describe('TriiiceratopsViewer on the server', () => {
             'manifest-id="https://example.org/iiif/book/manifest"',
         );
         expect(body).toContain('theme="dark"');
-        expect(body).toContain(viewerShell);
+        expect(body).toContain(viewerShell('dark'));
         expect(mockFetch).not.toHaveBeenCalled();
     });
 });

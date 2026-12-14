@@ -170,12 +170,12 @@ describe('suppressTransitionsForOneFrame', () => {
 
         suppressTransitionsForOneFrame(el);
         suppressTransitionsForOneFrame(el);
-        expect(root.adoptedStyleSheets).toHaveLength(1);
+        expect(el.classList.contains('retheming')).toBe(true);
 
         frames.shift()?.(0);
-        expect(root.adoptedStyleSheets).toHaveLength(1);
+        expect(el.classList.contains('retheming')).toBe(true);
         frames.shift()?.(0);
-        expect(root.adoptedStyleSheets).toHaveLength(0);
+        expect(el.classList.contains('retheming')).toBe(false);
         vi.restoreAllMocks();
     });
 });

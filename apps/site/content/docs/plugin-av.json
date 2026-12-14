@@ -142,7 +142,7 @@
 						},
 						{
 							"type": "text",
-							"text": " fetched only when a manifest needs them. An image-only manifest loads none of them."
+							"text": " fetched only when a manifest needs them. An image-only manifest loads none of them. Upgrade the AV plugin together with core, including both script tags if you use a CDN. AV versions through 1.1.3 require the Svelte runtime that core no longer supplies."
 						}
 					],
 					"attrs": {

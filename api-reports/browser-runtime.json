@@ -25,5 +25,5 @@
         "shared-ui",
         "transport-chrome"
     ],
-    "pluginApiVersion": "1.6.0"
+    "pluginApiVersion": "1.7.0"
 }

@@ -114,6 +114,15 @@ export function parseThemeConfig(json: string): ThemeConfig | null {
     }
 }
 
+export function suppressTransitionsForOneFrame(element: HTMLElement): void {
+    const classes = element.classList;
+    if (classes.contains('retheming')) return;
+    classes.add('retheming');
+    requestAnimationFrame(() =>
+        requestAnimationFrame(() => classes.remove('retheming')),
+    );
+}
+
 /**
  * Apply theme to an element.
  *
@@ -125,35 +134,6 @@ export function parseThemeConfig(json: string): ThemeConfig | null {
  * @param theme - Built-in theme name; omitted leaves the element on the defaults
  * @param config - Optional custom theme configuration to override the base theme
  */
-let noTransitions: CSSStyleSheet | undefined;
-
-/**
- * Keep a theme change from starting a colour transition on every element: the
- * cross-fade costs a full restyle per frame. Adopts a transition-blocking sheet
- * until the new theme has painted once.
- */
-export function suppressTransitionsForOneFrame(element: HTMLElement): void {
-    const root = element.getRootNode() as ShadowRoot | Document;
-    const sheets = root.adoptedStyleSheets;
-    if (!sheets) return;
-    if (!noTransitions) {
-        noTransitions = new CSSStyleSheet();
-        noTransitions.replaceSync(
-            '*,::before,::after{transition:none!important}',
-        );
-    }
-    const sheet = noTransitions;
-    if (sheets.includes(sheet)) return;
-    root.adoptedStyleSheets = [...sheets, sheet];
-    requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-            root.adoptedStyleSheets = root.adoptedStyleSheets.filter(
-                (s) => s !== sheet,
-            );
-        }),
-    );
-}
-
 export function applyTheme(
     element: HTMLElement,
     theme: BuiltInTheme | undefined,
@@ -169,6 +149,10 @@ export function applyTheme(
     // Clear any previously-applied config first so keys dropped between updates
     // (including raw cssVars) don't linger, then apply the current overrides.
     clearThemeConfig(element);
+    element.toggleAttribute(
+        'data-theme-config',
+        !!config && Object.keys(config).length > 0,
+    );
     if (config) {
         applyThemeConfig(element, config);
     }

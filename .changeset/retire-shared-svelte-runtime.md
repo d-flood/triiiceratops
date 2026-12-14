@@ -2,4 +2,4 @@
 'triiiceratops': minor
 ---
 
-Retire the `shared-svelte-runtime` capability and the `window.Triiiceratops.svelte` / `svelteInternal` helpers; AV plugin builds from before this release must be upgraded alongside core.
+Plugin API 1.7 retires the optional `shared-svelte-runtime` capability and the `window.Triiiceratops.svelte` and `svelteInternal` helpers. Upgrade `@triiiceratops/plugin-av` together with core if you use AV 1.1.3 or earlier.
