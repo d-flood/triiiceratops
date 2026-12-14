@@ -90,6 +90,38 @@ describe('buildPyramid', () => {
         expect(pyramid.levels[0].columns * pyramid.levels[0].rows).toBe(1);
     });
 
+    it('fills gaps between advertised scales for a resizable image at page fit', () => {
+        const pyramid = buildPyramid(
+            SERVICE,
+            facts({
+                width: 2834,
+                height: 5144,
+                version: 2,
+                scaleFactors: [1, 32],
+            }),
+        )!;
+
+        expect(pyramid.levels.map((level) => level.scaleFactor)).toEqual([
+            32, 16, 8, 4, 2, 1,
+        ]);
+        const fit = chooseLevel(pyramid, 800 / pyramid.height, 0.5);
+        expect(fit.scaleFactor).toBe(4);
+        expect(tileUrl(pyramid, fit, 0, 0)).toBe(
+            `${SERVICE}/0,0,2048,2048/512,/0/default.jpg`,
+        );
+    });
+
+    it('keeps gaps in a level0 tile tree', () => {
+        const pyramid = buildPyramid(
+            SERVICE,
+            facts({ level0: true, scaleFactors: [1, 32] }),
+        )!;
+
+        expect(pyramid.levels.map((level) => level.scaleFactor)).toEqual([
+            32, 1,
+        ]);
+    });
+
     it('has no pyramid for a service advertising no tiling', () => {
         // A level0 service offering only fixed whole-image sizes is a
         // size-ladder source; inventing a tile grid would mint URLs it cannot

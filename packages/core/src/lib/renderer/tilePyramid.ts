@@ -218,7 +218,19 @@ function resolveScaleFactors(
             Math.floor(facts.height / factor) >= 1,
     );
 
-    return (usable.length > 0 ? usable : [1]).sort((a, b) => b - a);
+    if (usable.length === 0) return [1];
+    usable.sort((a, b) => a - b);
+    if (facts.level0) return usable.reverse();
+
+    // Dynamic services can fill large gaps to avoid stretching a preview.
+    const levels = [usable[0]];
+    for (let i = 1; i < usable.length; i++) {
+        for (let next = usable[i - 1] * 2; next < usable[i]; next *= 2) {
+            levels.push(next);
+        }
+        levels.push(usable[i]);
+    }
+    return levels.reverse();
 }
 
 /**
