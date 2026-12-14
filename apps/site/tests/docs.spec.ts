@@ -61,6 +61,30 @@ test.describe('a documentation page', () => {
         // here as a serif stack or a colour the site does not own.
         expect(documentation).toEqual(marketing);
     });
+
+    test('scrolls wide code by keyboard and shows focus only for keyboard input', async ({
+        page,
+    }) => {
+        await page.goto('/docs/');
+        const tab = page.getByRole('tab', { name: 'HTML' }).first();
+        const code = page
+            .getByRole('tabpanel', { name: 'HTML' })
+            .first()
+            .locator('pre')
+            .first();
+        await expect(code).toHaveAttribute('tabindex', '0');
+        await code.click();
+        await expect(code).toHaveCSS('outline-style', 'none');
+
+        await tab.focus();
+        await page.keyboard.press('Tab');
+        await expect(code).toBeFocused();
+        await expect(code).toHaveCSS('outline-style', 'solid');
+        await page.keyboard.press('ArrowRight');
+        await expect
+            .poll(() => code.evaluate((el) => el.scrollLeft))
+            .toBeGreaterThan(0);
+    });
 });
 
 test.describe('the documentation sidebar', () => {

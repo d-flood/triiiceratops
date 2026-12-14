@@ -7,6 +7,25 @@
     import { blocks, schema } from '$lib/content';
 
     let { data } = $props();
+    let article = $state<HTMLDivElement>();
+
+    $effect(() => {
+        if (!article || !data.document) return;
+        const blocks = article.querySelectorAll('pre');
+        const sync = () => {
+            for (const block of blocks) {
+                if (block.scrollWidth > block.clientWidth) block.tabIndex = 0;
+                else block.removeAttribute('tabindex');
+            }
+        };
+        const observer = new ResizeObserver(sync);
+        for (const block of blocks) observer.observe(block);
+        document.fonts.addEventListener('loadingdone', sync);
+        return () => {
+            observer.disconnect();
+            document.fonts.removeEventListener('loadingdone', sync);
+        };
+    });
 </script>
 
 <PageHead />
@@ -16,7 +35,7 @@
         <DocsNav sections={data.docs} current={data.path} />
         <div class="docspage__body">
             <DocsToc entries={data.toc ?? []} />
-            <div class="doc">
+            <div class="doc" bind:this={article}>
                 <Renderer content={data.document} {blocks} {schema} />
             </div>
         </div>

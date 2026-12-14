@@ -69,7 +69,14 @@
    pointer that doesn't need the slack. */
 @media (pointer: coarse) {
     .tri-menu-item {
-        min-height: 2.75rem;
+        min-height: var(--ui-hit);
+    }
+    .toolbar-root .actions > li > .tri-menu-item,
+    .toolbar-root .inline-toggle {
+        min-width: var(--ui-hit);
+        justify-content: center;
+        /* Scale the 1rem round theme to half the 2.75rem target. */
+        border-radius: calc(var(--tri-radius-buttons) * 1.375);
     }
 }
 .tri-menu-item:not(.is-active):not([aria-checked='true']):not(:active):hover {
