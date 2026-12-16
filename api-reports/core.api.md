@@ -1419,7 +1419,7 @@ export declare const logger: Logger;
  * actually published, naming one that was not. `api.version.test.ts` reads
  * `package.json` and fails on any disagreement; bump both together.
  */
-export declare const CORE_VERSION = "1.7.0";
+export declare const CORE_VERSION = "1.7.1";
 export declare const pluginApiVersion = "1.7.0";
 /**
  * Runtime capabilities core declares. Capabilities describe compatibility, not

@@ -1,5 +1,11 @@
 # triiiceratops
 
+## 1.7.1
+
+### Patch Changes
+
+- 5eb7031: Stop the Svelte wrapper logging a `shadowrootmode` warning when it mounts in the browser.
+
 ## 1.7.0
 
 ### Minor Changes
