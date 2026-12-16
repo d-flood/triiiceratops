@@ -107,7 +107,10 @@
     const elementPending =
         typeof customElements === 'undefined' ||
         !customElements.get(VIEWER_ELEMENT_TAG);
-    const shell = untrack(() => viewerShell(theme));
+    // Only the HTML parser attaches declarative shadow roots; innerHTML warns.
+    const shell = untrack(() =>
+        typeof document === 'undefined' ? viewerShell(theme) : '',
+    );
     const effectiveJson = $derived(
         manifestJson ??
             (manifestId && typeof document !== 'undefined'

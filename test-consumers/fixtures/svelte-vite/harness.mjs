@@ -7,7 +7,7 @@ export default {
     serveDir: 'dist',
     manifestTarget: 'public/manifest.json',
     browser: true,
-    async assert({ page, baseURL, pageErrors }) {
+    async assert({ page, baseURL, consoleMessages, pageErrors }) {
         await page.goto(`${baseURL}/`, { waitUntil: 'load' });
 
         await expect(page.locator('#triiiceratops-viewer')).toBeVisible({
@@ -57,6 +57,13 @@ export default {
             'canvas/offline',
         );
         expect(requests).toEqual([]);
+
+        expect(
+            consoleMessages
+                .map((m) => m.text)
+                .filter((text) => text.includes('shadowrootmode')),
+            'no declarative shadow DOM console messages',
+        ).toEqual([]);
 
         expect(
             pageErrors.map((e) => e.message),

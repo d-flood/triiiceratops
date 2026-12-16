@@ -81,6 +81,7 @@ describe('TriiiceratopsViewer thin Svelte 5 wrapper', () => {
         const el = target.querySelector(VIEWER_TAG);
         expect(el).not.toBeNull();
         expect(el!.getAttribute('theme')).toBe('dark');
+        expect(el!.querySelector('template')).toBeNull();
         expect(props.viewerState).toBeDefined();
         expect(props.viewerState!.canvasId).toBe(CANVAS_2);
 
