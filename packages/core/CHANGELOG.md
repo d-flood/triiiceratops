@@ -1,5 +1,23 @@
 # triiiceratops
 
+## 1.7.0
+
+### Minor Changes
+
+- 661abdc: Deprecate `triiiceratops/style.css`: every viewer styles its own shadow root, so the file now ships empty and will be removed in the next major version.
+- 36ecd2a: Deprecate the runtime `ViewerState`, `ManifestsState`, `manifestsState` and `VIEWER_STATE_KEY` exports of `triiiceratops/svelte` and keep support for preregistered manifests. Read `bind:viewerState` in an effect once defined and prefer `manifestJson` for inline data.
+- a78436b: Server-render a themed loading shell with Declarative Shadow DOM in the Svelte, React and Vue wrappers. The shell exposes CSS parts, and Svelte consumers can defer automatic registration with `autoRegister`.
+- 1979f2f: Plugin API 1.7 retires the optional `shared-svelte-runtime` capability and the `window.Triiiceratops.svelte` and `svelteInternal` helpers. Upgrade `@triiiceratops/plugin-av` together with core if you use AV 1.1.3 or earlier.
+- 3ab2641: The viewer no longer bundles Svelte, making the element about 21% smaller (roughly 112 to 89 KB gzip). `triiiceratops/svelte` is now a thin wrapper around `<triiiceratops-viewer>` with the same exports and props.
+- a78436b: `triiiceratops/svelte` renders the viewer inside the custom element's shadow root, so page CSS no longer reaches the viewer or plugin panels. Install panel CSS with `context.styles.install` or add `<svelte:options css="injected" />` to each styled Svelte component.
+- 1979f2f: Add `triiiceratops/ui`, the reactive DOM toolkit core renders with, also published on `window.Triiiceratops.ui` behind the new `shared-ui` capability in plugin API 1.7. Native selects get a themed picker where the browser supports it, and text buttons, panel headers, metadata headings and thumbnail labels regain their intended typography.
+
+### Patch Changes
+
+- 2230c64: Secondary, placeholder, alert and error text now paints in a theme's content colour instead of being dimmed or tinted, focus rings and selection marks use contrast-checked colours with a two-tone ring over the image, and media progress and playheads stay distinct in every theme. Annotation and search result rows no longer nest buttons, unnamed controls are labelled, a closed toolbar leaves the tab order and passes focus between its toggles, select labels clear the 24px target minimum, and the select arrow follows right-to-left text.
+- 25a30c7: Round toolbar buttons now stay circular on touch screens.
+- 01c2f95: Fix blurry pages at initial zoom when a IIIF image service supports resizing but lists only widely spaced tile resolutions.
+
 ## 1.6.0
 
 ### Minor Changes

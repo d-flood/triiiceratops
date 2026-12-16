@@ -1,5 +1,27 @@
 # @triiiceratops/plugin-image-manipulation
 
+## 1.3.0
+
+### Minor Changes
+
+- 1979f2f: Rebuild the flyout in plain TypeScript on `triiiceratops/ui`, dropping Svelte, the `svelte` export condition and the optional `svelte` peer; the plugin now requires a core with the `shared-ui` capability.
+
+### Patch Changes
+
+- 2230c64: Secondary, placeholder, alert and error text now paints in a theme's content colour instead of being dimmed or tinted, focus rings and selection marks use contrast-checked colours with a two-tone ring over the image, and media progress and playheads stay distinct in every theme. Annotation and search result rows no longer nest buttons, unnamed controls are labelled, a closed toolbar leaves the tab order and passes focus between its toggles, select labels clear the 24px target minimum, and the select arrow follows right-to-left text.
+- Updated dependencies [2230c64]
+- Updated dependencies [661abdc]
+- Updated dependencies [36ecd2a]
+- Updated dependencies [a78436b]
+- Updated dependencies [1979f2f]
+- Updated dependencies [25a30c7]
+- Updated dependencies [01c2f95]
+- Updated dependencies [3ab2641]
+- Updated dependencies [a78436b]
+- Updated dependencies [1979f2f]
+    - triiiceratops@1.7.0
+    - @triiiceratops/plugin-sdk@1.0.3
+
 ## 1.2.0
 
 ### Minor Changes

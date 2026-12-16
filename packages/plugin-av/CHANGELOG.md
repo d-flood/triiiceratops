@@ -1,5 +1,28 @@
 # @triiiceratops/plugin-av
 
+## 1.2.0
+
+### Minor Changes
+
+- 8aac725: The script-tag build no longer has to load after core's script: it reads core's utilities when first used, so either order works.
+- 1979f2f: Drop Svelte: the panel is plain DOM, the plugin no longer requires the retired `shared-svelte-runtime` capability, and the optional `svelte` peer is gone.
+
+### Patch Changes
+
+- 2230c64: Secondary, placeholder, alert and error text now paints in a theme's content colour instead of being dimmed or tinted, focus rings and selection marks use contrast-checked colours with a two-tone ring over the image, and media progress and playheads stay distinct in every theme. Annotation and search result rows no longer nest buttons, unnamed controls are labelled, a closed toolbar leaves the tab order and passes focus between its toggles, select labels clear the 24px target minimum, and the select arrow follows right-to-left text.
+- Updated dependencies [2230c64]
+- Updated dependencies [661abdc]
+- Updated dependencies [36ecd2a]
+- Updated dependencies [a78436b]
+- Updated dependencies [1979f2f]
+- Updated dependencies [25a30c7]
+- Updated dependencies [01c2f95]
+- Updated dependencies [3ab2641]
+- Updated dependencies [a78436b]
+- Updated dependencies [1979f2f]
+    - triiiceratops@1.7.0
+    - @triiiceratops/plugin-sdk@1.0.3
+
 ## 1.1.3
 
 ### Patch Changes
