@@ -3,8 +3,8 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { manifestsState } from './manifests.svelte';
-import { ViewerState } from './viewer.svelte';
+import { manifestsState } from './manifests';
+import { ViewerState } from './viewer';
 import { getCanvasChoices } from '../utils/iiifParsing';
 import { syntheticManifestCorpus } from '../test/fixtures/syntheticManifests';
 import { getCanvasLabel } from '../utils/canvasLabels';

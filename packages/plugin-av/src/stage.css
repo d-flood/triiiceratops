@@ -2,8 +2,8 @@
     The plugin's package-owned global CSS.
 
     These rules style the **stage**: DOM the plugin builds imperatively inside
-    its overlay layer, which is therefore not Svelte-scoped and is namespaced
-    `tri-av-*` instead. Geometry (`left`/`top`/`width`/`height`) is written per
+    its overlay layer, namespaced `tri-av-*`, plus the panel that hosts the
+    transcript. Geometry (`left`/`top`/`width`/`height`) is written per
     frame by the stage itself and deliberately absent here.
 
     The layer is transparent to pointer events; the lanes and the tap target opt
@@ -166,8 +166,15 @@
     text-align: center;
     font-size: 0.875rem;
     line-height: 1.25rem;
-    color: var(--tri-color-error, #dc2626);
-    background: var(--tri-surface-bg, #fff);
-    border: 1px solid var(--tri-surface-border, rgb(0 0 0 / 0.12));
+    color: var(--tri-viewer-content, #111);
+    background: var(--tri-viewer-bg, #fff);
+    border: 1px solid var(--tri-color-error, #dc2626);
     border-radius: var(--tri-radius-panels, 0.5rem);
+}
+
+/* `--ui-panel-header-pad` is core's token for the panel header above, so the
+   transcript lines up with it; the header already owns the space on top. */
+.tri-av-panel {
+    padding: var(--ui-panel-header-pad, 0.75rem);
+    padding-top: 0;
 }

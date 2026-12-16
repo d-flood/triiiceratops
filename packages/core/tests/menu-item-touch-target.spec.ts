@@ -93,3 +93,29 @@ test('coarse-pointer menu items centre their glyph in the 44px target @mobile', 
         expect(Math.abs(offset), `"${label}" glyph offset`).toBeLessThan(0.5);
     }
 });
+
+test('active toolbar icons stay circular on touch screens @mobile', async ({
+    page,
+}) => {
+    await loadViewer(page, { controls: 'unified' });
+    const toggle = page.locator('[aria-controls="tri-flyout-gallery"]');
+    await toggle.click();
+    await expect(toggle).toHaveClass(/is-active/);
+    const { width, height, radius, offset } = await toggle.evaluate(
+        (button) => {
+            const box = button.getBoundingClientRect();
+            const icon = button.querySelector('svg')!.getBoundingClientRect();
+            return {
+                width: box.width,
+                height: box.height,
+                radius: parseFloat(
+                    getComputedStyle(button).borderTopLeftRadius,
+                ),
+                offset: icon.left + icon.width / 2 - (box.left + box.width / 2),
+            };
+        },
+    );
+    expect(width).toBe(height);
+    expect(radius).toBeGreaterThanOrEqual(width / 2);
+    expect(Math.abs(offset)).toBeLessThan(0.5);
+});

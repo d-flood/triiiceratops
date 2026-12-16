@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { build, type Rollup } from 'vite';
+import { build, defaultClientConditions, type Rollup } from 'vite';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 const ENTRY = resolve(
@@ -26,7 +26,7 @@ const PEERS = ['@triiiceratops/plugin-sdk', 'triiiceratops', 'vitest'];
  * bundle. The peers stay external exactly as a host application's build leaves
  * them, so what remains is this package's own retained graph and nothing else.
  */
-async function bundleConsumer(): Promise<string> {
+async function bundleConsumer(conditions?: string[]): Promise<string> {
     const dir = mkdtempSync(join(tmpdir(), 'tri-consumer-'));
     const entry = join(dir, 'consumer.js');
     writeFileSync(
@@ -37,24 +37,29 @@ async function bundleConsumer(): Promise<string> {
     const result = (await build({
         logLevel: 'error',
         configFile: false,
+        ...(conditions ? { resolve: { conditions } } : {}),
         build: {
             write: false,
             minify: false,
             lib: { entry, formats: ['es'], fileName: () => 'consumer.js' },
             rollupOptions: {
-                external: PEERS.map((peer) => new RegExp(`^${peer}(/|$)`)),
+                external: [...PEERS, 'svelte'].map(
+                    (peer) => new RegExp(`^${peer}(/|$)`),
+                ),
             },
         },
     })) as Rollup.RollupOutput[];
 
-    const chunk = result[0]?.output.find(
-        (output) => output.type === 'chunk' && output.isEntry,
+    const chunks = (result[0]?.output ?? []).filter(
+        (output) => output.type === 'chunk',
     );
-    if (chunk?.type !== 'chunk') {
+    if (!chunks.some((chunk) => chunk.isEntry)) {
         throw new Error('bundling the consumer emitted no entry chunk');
     }
-    return chunk.code;
+    return chunks.map((chunk) => chunk.code).join('\n');
 }
+
+const SVELTE_SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(?\s*)["']svelte["']/;
 
 describe('the built ESM entry survives a consumer bundle', () => {
     it('has a build to inspect', () => {
@@ -81,6 +86,11 @@ describe('the built ESM entry survives a consumer bundle', () => {
             consumer = await bundleConsumer();
         }, 120_000);
 
+        it("reads core's toolkit off the namespace instead of bundling it", () => {
+            expect(consumer).toContain('window.Triiiceratops.ui');
+            expect(consumer).not.toMatch(/from\s*["']triiiceratops\/ui["']/);
+        });
+
         it('re-exports AnnotationEditorPlugin', () => {
             expect(consumer).toMatch(/\bAnnotationEditorPlugin\b/);
         });
@@ -89,9 +99,6 @@ describe('the built ESM entry survives a consumer bundle', () => {
             // What a consumer's bundle may still reference by bare specifier is
             // exactly the declared peers: anything else here is a dependency
             // this package bundled into the host's application by accident.
-            // `svelte` is absent from the set: though an optional peer, it is
-            // externalized only by the `svelte`-condition build in
-            // `dist/svelte/`; this default build bundles its own runtime.
             const specifiers = new Set<string>();
             for (const match of consumer.matchAll(/from\s*["']([^"']+)["']/g)) {
                 if (match[1]) specifiers.add(match[1]);
@@ -109,7 +116,19 @@ describe('the built ESM entry survives a consumer bundle', () => {
             // an empty set would satisfy the check above.
             expect([...specifiers]).toContain('@triiiceratops/plugin-sdk');
         });
+
+        it('names no svelte for a host without the optional peer to resolve', () => {
+            expect(consumer).not.toMatch(SVELTE_SPECIFIER);
+        });
     });
+
+    it("mounts body editors with a Svelte host's own runtime", async () => {
+        const consumer = await bundleConsumer([
+            'svelte',
+            ...defaultClientConditions,
+        ]);
+        expect(consumer).toMatch(SVELTE_SPECIFIER);
+    }, 120_000);
 });
 
 describe('the built IIFE', () => {
@@ -118,10 +137,17 @@ describe('the built IIFE', () => {
         expect(iife).toMatch(/^var TriiiceratopsPluginAnnotationEditor=/);
         expect(iife).toContain('.createAnnotationEditorPlugin=');
     });
+
+    it("reads core's toolkit off the namespace instead of bundling it", () => {
+        const iife = readFileSync(resolve(ENTRY, '../iife.js'), 'utf8');
+        expect(iife).toContain('window.Triiiceratops.ui');
+        // A bundled copy would be minified; only a forwarder names its member.
+        expect(iife).toMatch(/["']uiButton["']/);
+    });
 });
 
 describe('the optional svelte peer', () => {
-    it('starts at the Svelte version the svelte build is compiled with', () => {
+    it('starts at the Svelte version the body-editor tests compile with', () => {
         const manifest = JSON.parse(
             readFileSync(
                 resolve(

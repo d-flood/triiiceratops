@@ -31,11 +31,14 @@ describe('createAnnotationEditorPlugin', () => {
     // A core without `registerOverlayLayer` has nowhere to put the drawing
     // layer, so the floor is what fails activation loudly rather than mounting
     // a button that draws nothing.
-    it('declares a core floor and requires no capability', () => {
+    it('declares a core floor and requires the shared toolkit', () => {
         const plugin = createAnnotationEditorPlugin();
 
         expect(plugin.coreRange).toBe('>=1.0.0-rc.36');
-        expect(plugin.requiredCapabilities).toEqual([]);
+        expect(plugin.requiredCapabilities).toEqual([
+            'shared-core-utils',
+            'shared-ui',
+        ]);
     });
 
     it('exposes a pre-configured default plugin', () => {

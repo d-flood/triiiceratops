@@ -1,4 +1,4 @@
-export type { RequestConfig } from './config/requests';
+export type { RequestConfig } from './config/requests.js';
 export type {
     AnnotationsConfig,
     ClosablePanelConfig,
@@ -8,25 +8,25 @@ export type {
     SearchConfig,
     SidebarPanelConfig,
     StructuresConfig,
-} from './config/panels';
-export type { GalleryConfig } from './config/gallery';
+} from './config/panels.js';
+export type { GalleryConfig } from './config/gallery.js';
 export type {
     SearchHit,
     SearchProvider,
     SearchProviderContext,
     SearchResultGroup,
-} from './config/search';
+} from './config/search.js';
 export type {
     ToolbarConfig,
     ToolbarSide,
     ToolbarAnchor,
-} from './config/toolbar';
+} from './config/toolbar.js';
 export {
     TOOLBAR_SIDES,
     TOOLBAR_ANCHORS,
     DEFAULT_TOOLBAR_SIDE,
     DEFAULT_TOOLBAR_ANCHOR,
-} from './config/toolbar';
+} from './config/toolbar.js';
 export type {
     BarMenu,
     ControlsMode,
@@ -36,7 +36,7 @@ export type {
     NavConfig,
     RendererConfig,
     ViewerConfig,
-} from './config/viewer';
+} from './config/viewer.js';
 export {
     CONTROLS_MODES,
     NAV_STYLES,
@@ -46,4 +46,4 @@ export {
     DEFAULT_NAV_STYLE,
     DEFAULT_NAV_EDGE,
     DEFAULT_NAV_ALIGN,
-} from './config/viewer';
+} from './config/viewer.js';

@@ -12,24 +12,28 @@
         "branches": 100
     },
     "@triiiceratops/plugin-annotation-editor": {
-        "lines": 58.38,
-        "branches": 44.43
+        "lines": 64.97,
+        "branches": 48.85
     },
     "@triiiceratops/plugin-av": {
         "lines": 94.27,
         "branches": 84.32
     },
     "@triiiceratops/plugin-image-export": {
-        "lines": 64.06,
-        "branches": 47.95
+        "lines": 77.21,
+        "branches": 63.9
     },
     "@triiiceratops/plugin-image-manipulation": {
-        "lines": 95.23,
-        "branches": 85.71
+        "lines": 98.5,
+        "branches": 93.75
+    },
+    "@triiiceratops/plugin-kit": {
+        "lines": 100,
+        "branches": 100
     },
     "@triiiceratops/plugin-pdf-export": {
-        "lines": 76.38,
-        "branches": 71.05
+        "lines": 85.96,
+        "branches": 77.67
     },
     "@triiiceratops/plugin-sdk": {
         "lines": 94.18,
@@ -38,10 +42,6 @@
     "@triiiceratops/shell": {
         "lines": 96,
         "branches": 100
-    },
-    "@triiiceratops/ui": {
-        "lines": 0,
-        "branches": 0
     },
     "triiiceratops": {
         "lines": 86.83,

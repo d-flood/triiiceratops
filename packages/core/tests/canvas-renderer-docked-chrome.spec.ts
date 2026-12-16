@@ -420,7 +420,7 @@ test('a host resize moments after a panel toggle still preserves scale', async (
  * a config-backed viewer-state read that woke on the object rather than on its
  * value — and removing either one is enough to make these pass. The refit's
  * idempotence is pinned on its own in
- * `src/lib/renderer/canvasRenderer.idempotentRefit.svelte.test.ts`.
+ * `src/lib/renderer/canvasRenderer.idempotentRefit.test.ts`.
  */
 test.describe('the real application — a reader keeps their place', () => {
     /*

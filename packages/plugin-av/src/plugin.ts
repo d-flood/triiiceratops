@@ -1,80 +1,58 @@
 /** AV plugin: reader surface is the stage, not the panel. */
 
-import { mount, unmount } from 'svelte';
-
 import {
     definePlugin,
     type PluginView,
     type SdkPlugin,
 } from '@triiiceratops/plugin-sdk';
 
-// The Svelte-scoped CSS of every bundled component, extracted at build time by
-// `bundledCss()` (see vite.config.ts). Installed through the root-aware,
-// nonce-aware SDK style service so idiomatic `<style>` blocks stay CSP-safe.
-import BUNDLED_CSS from 'virtual:tri-bundled-css';
-
 import { catalog } from './catalog';
-import { PLUGIN_CONTEXT_KEY, type PanelContext } from './contextKey';
 import { FILM_STRIP_ICON } from './icons';
 import { PLUGIN_META } from './identity';
-import Panel from './Panel.svelte';
-import { createAvStageManager } from './stages.svelte';
+import { createAvStageManager } from './stages';
 import { STYLE_ID, STYLES } from './styles';
 
 const { name: NAME, version: VERSION } = PLUGIN_META;
 
 const view: PluginView = {
     mount(container, context) {
-        // Package-owned global CSS for the stage (namespaced, not Svelte-scoped)…
         const releaseStyles = context.styles.install(STYLES, STYLE_ID);
-        // …plus the build-extracted Svelte-scoped component CSS. Separate install
-        // id so the style service refcounts each independently.
-        const releaseBundled = context.styles.install(BUNDLED_CSS, 'bundled');
 
         // The stages exist whether or not the panel is open: the reader watches
-        // the canvas, not this chrome. Building them builds DOM, so this is the
-        // first thing here that can throw — and it throws before it has
-        // registered a layer or claimed a canvas, leaving only the styles
-        // installed above to unwind.
+        // the canvas, not this chrome.
         let stages;
         try {
             stages = createAvStageManager(context, container);
         } catch (error) {
-            releaseBundled();
             releaseStyles();
             throw error;
         }
 
         // External control (ADR 0018): hosts reach these commands through
-        // `viewerState.getPluginState('av')`, and the panel below uses the very
-        // same object, so the plugin's own UI cannot drift from the contract.
+        // `viewerState.getPluginState('av')`, the same object the plugin uses.
         context.publishState(stages.avState);
 
-        let app;
+        const panel = container.ownerDocument.createElement('div');
+        panel.className = 'tri-av-panel';
+        panel.dataset.testid = 'av-panel';
+        const transcriptHost = container.ownerDocument.createElement('div');
+        panel.append(transcriptHost);
         try {
-            app = mount(Panel, {
-                target: container,
-                context: new Map<symbol, PanelContext>([
-                    [PLUGIN_CONTEXT_KEY, { context, stages }],
-                ]),
-            });
+            container.append(panel);
+            stages.setTranscriptHost(transcriptHost);
         } catch (error) {
-            // A throwing mount never returns the cleanup below, so nothing would
-            // ever run `stages.destroy()`. The SDK and core release what they
-            // track — styles, locale, the layer, the claims — but the manager's
-            // `subscribeFrame` is a raw ViewerState subscription neither of them
-            // knows about, and it holds every `<video>` for the viewer's
-            // lifetime. Unwind it here and let the failure surface unchanged.
+            // Neither the SDK nor core knows the manager's raw frame
+            // subscription, which holds every `<video>` until destroyed.
             stages.destroy();
-            releaseBundled();
+            panel.remove();
             releaseStyles();
             throw error;
         }
 
         return () => {
-            void unmount(app);
+            stages.setTranscriptHost(null);
+            panel.remove();
             stages.destroy();
-            releaseBundled();
             releaseStyles();
         };
     },
@@ -90,7 +68,6 @@ export const AvPlugin: SdkPlugin = definePlugin({
     pluginApiRange: '^1.2.0',
     requiredCapabilities: [
         'canvas-claim',
-        'shared-svelte-runtime',
         'shared-core-utils',
         'transport-chrome',
     ],

@@ -1,7 +1,6 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
-import { svelte } from '@sveltejs/vite-plugin-svelte';
 // import dts from 'vite-plugin-dts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -11,7 +10,6 @@ export default defineConfig({
     // e2e host pages) into the published dist — those are not part of the package.
     publicDir: false,
     plugins: [
-        svelte({ compilerOptions: { customElement: false } }),
         // dts({
         //     include: ['src/lib'],
         //     tsconfigPath: './tsconfig.app.json',
@@ -31,9 +29,6 @@ export default defineConfig({
             name: 'Triiiceratops',
 
             formats: ['es'],
-        },
-        rollupOptions: {
-            external: ['svelte', 'svelte/internal', /^svelte\//],
         },
         outDir: 'dist',
         emptyOutDir: false,

@@ -10,10 +10,13 @@ import { catalog } from './catalog';
 import { createAnnotationEditorPlugin } from './plugin';
 
 describe('plugin compatibility', () => {
-    it('declares a core floor this core satisfies, and requires no capability', () => {
+    it('declares a core floor this core satisfies, and requires the shared toolkit', () => {
         const plugin = createAnnotationEditorPlugin();
 
-        expect(plugin.requiredCapabilities).toEqual([]);
+        expect(plugin.requiredCapabilities).toEqual([
+            'shared-core-utils',
+            'shared-ui',
+        ]);
         expect(satisfies(CORE_VERSION, plugin.coreRange!)).toBe(true);
     });
 });

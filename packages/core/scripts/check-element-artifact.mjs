@@ -21,11 +21,9 @@
  *
  * It then asserts the artifacts themselves are worth importing: each must carry
  * the element's attribute table (`ELEMENT_PROPS` in
- * `src/lib/components/viewerElement.svelte.ts`). `scripts/size-check.mjs`
+ * `src/lib/views/ViewerElement.ts`). `scripts/size-check.mjs`
  * fails only on growth, so a bundle that LOST work reads to it as an
- * improvement. Svelte's own custom-element wrapper must be absent; whether any
- * component is compiled as a custom element is counted exactly by
- * `noCustomElementGuard` in `src/packaging/elementCompileOptions.ts`.
+ * improvement. Neither artifact may carry Svelte's runtime.
  *
  * Run directly: `node ./scripts/check-element-artifact.mjs`.
  */
@@ -136,82 +134,17 @@ const FORBIDDEN_TEXT = [
         pattern: /PARAGLIDE/,
         problem: (name) =>
             `${name} carries a \`PARAGLIDE\` identifier. Core resolves its ` +
-            `chrome messages itself (src/lib/state/i18n.svelte.ts) against the ` +
+            `chrome messages itself (src/lib/state/i18n.ts) against the ` +
             `catalogs under src/lib/messages; the localization library and its ` +
             `cookie-backed locale strategy are gone and must not return with a ` +
             `dependency.`,
     },
     {
-        // Svelte's custom-element base class keeps its props definition on
-        // `$$p_d`, and the legacy class component it mounts defines the
-        // Svelte 4 `$destroy`. Terser keeps property names verbatim.
-        pattern: /\$\$p_d\b|\$destroy\b/,
+        // A diagnostic code present in every production Svelte runtime.
+        pattern: /effect_update_depth_exceeded/,
         problem: (name) =>
-            `${name} carries Svelte's custom-element wrapper ` +
-            `(\`create_custom_element\` and its legacy \`createClassComponent\`). ` +
-            `<triiiceratops-viewer> is the hand-written element in ` +
-            `src/lib/components/viewerElement.svelte.ts, mounted with the ` +
-            `public \`mount\`; find the component compiled with ` +
-            `\`customElement\` or the \`svelte/legacy\` import that brought ` +
-            `it back.`,
-    },
-    ...['hydration_mismatch', 'hydration_failed'].map((code) => ({
-        pattern: new RegExp(`svelte\\.dev/e/${code}\\b`),
-        problem: (name) =>
-            `${name} carries Svelte's SSR-hydration diagnostic \`${code}\`. ` +
-            `The element is never server-rendered; ` +
-            `src/packaging/svelteRuntimeTrims.ts fixes Svelte's SSR-hydration ` +
-            `flag off so those paths tree-shake away. Check that both element ` +
-            `configs register \`svelteRuntimeTrims\`, and what in this Svelte ` +
-            `release reintroduced a path outside the flag.`,
-    })),
-    {
-        pattern: /\bhash\s*:\s*["'`][\w-]+["'`]\s*,\s*code\s*:/,
-        problem: (name) =>
-            `${name} carries a per-component \`{ hash, code }\` stylesheet ` +
-            `object, so Svelte injects that component's CSS at runtime. The ` +
-            `element ships one shadow stylesheet: check that both element ` +
-            `configs set \`emitCss: true\` and register \`elementStylesheet\` ` +
-            `from src/packaging/elementStylesheet.ts, and that no component is ` +
-            `compiled as a custom element.`,
-    },
-    {
-        pattern: /\.svelte-[a-z0-9]+|[" ]svelte-[a-z0-9]+[" ]/,
-        problem: (name) =>
-            `${name} carries a \`svelte-\` scoping class. Core's element ` +
-            `builds scope with the short index hashes from ` +
-            `src/packaging/elementStylesheet.ts; check that both element ` +
-            `configs pass \`cssHash: elementCssHash(…)\`.`,
-    },
-    {
-        pattern: /svelte\.dev\/e\/async_derived_orphan\b/,
-        problem: (name) =>
-            `${name} carries Svelte's async-template machinery ` +
-            `(\`async_derived_orphan\`). Template effects in the element build ` +
-            `are synchronous-only; check that both element configs register ` +
-            `\`svelteRuntimeTrims\` from src/packaging/svelteRuntimeTrims.ts.`,
-    },
-    {
-        // Neither path has a diagnostic code. `set_attributes` names each
-        // spread handler's slot `'$$' + key`; no other client runtime code
-        // builds a string on the `$$` prefix.
-        pattern: /["'`]\$\$["'`]\s*\+/,
-        problem: (name) =>
-            `${name} carries Svelte's attribute-spreading runtime ` +
-            `(\`set_attributes\`). The UI primitives and core components ` +
-            `declare every attribute they accept; find the \`{...rest}\` or ` +
-            `other spread onto an element that brought it back.`,
-    },
-    {
-        // `<svelte:element>`'s block resolves its namespace with
-        // `next_tag === 'svg'`; nothing else in the runtime compares a tag
-        // name to "svg".
-        pattern:
-            /["'`]svg["'`]\s*===\s*[\w$]+\s*\?|[\w$]+\s*===\s*["'`]svg["'`]\s*\?/,
-        problem: (name) =>
-            `${name} carries Svelte's dynamic-element block ` +
-            `(\`<svelte:element>\`). Render each tag as its own branch, as ` +
-            `AnnotationShapeOverlay and SanitizedHtml do.`,
+            `${name} carries Svelte's runtime. The element is framework-free; ` +
+            `find the import that pulled Svelte into an element build.`,
     },
 ];
 
@@ -319,7 +252,7 @@ for (const artifact of ELEMENT_ARTIFACTS) {
     if ((code.match(CUSTOM_ELEMENT_ATTRIBUTE)?.length ?? 0) === 0) {
         problems.push(
             `${name} declares no custom-element attributes: the ` +
-                `ELEMENT_PROPS table in src/lib/components/viewerElement.svelte.ts ` +
+                `ELEMENT_PROPS table in src/lib/views/ViewerElement.ts ` +
                 `did not reach the bundle. <triiiceratops-viewer> would ignore ` +
                 `manifest-id, canvas-id, theme and every other attribute. The ` +
                 `other way to get here is terser property ` +
@@ -334,20 +267,21 @@ for (const artifact of ELEMENT_ARTIFACTS) {
         problems.push(
             `${name} declares custom-element attributes but no ` +
                 `\`static get observedAttributes()\`, so nothing ever observes ` +
-                `them. The element in src/lib/components/viewerElement.svelte.ts ` +
+                `them. The element in src/lib/views/ViewerElement.ts ` +
                 `is not in this bundle, or no longer declares the getter under ` +
                 `that name.`,
         );
     }
 
-    // Compiled Svelte templates keep tag names verbatim, so an opening tag in
-    // the bundle is a reliable signal the element can reach the shadow root.
-    //
-    // An opening tag is only ever followed by whitespace, `/` or `>`, and the
-    // match is case-sensitive: minified code is full of `h<Hr.length` and
-    // `i<table.length`, and a looser pattern reads a terser variable name as an
-    // emitted element — a false failure that moves with every rename.
-    const emits = (tag) => new RegExp(`<${tag}(?=[\\s/>])`).test(code);
+    // The views create elements from tag-name string literals, which
+    // minification keeps verbatim.
+    const emits = (tag) => new RegExp(`["'\`]${tag}["'\`]`).test(code);
+    if (!emits('div')) {
+        problems.push(
+            `${name}: no element tag is detectable, so the light-dom-only ` +
+                `reverse-coverage check below cannot see what the element emits.`,
+        );
+    }
     for (const { selector, branches } of markedRules) {
         // The rule is unreachable as long as every branch is still missing at
         // least one of the element types it needs.

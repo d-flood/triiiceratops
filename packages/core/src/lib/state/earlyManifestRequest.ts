@@ -1,5 +1,5 @@
-import type { RequestConfig } from '../types/config';
-import { manifestsState } from './manifests.svelte';
+import type { RequestConfig } from '../types/config.js';
+import { manifestsState } from './manifests.js';
 
 const requests = new WeakMap<object, { id: string; request: Promise<any> }>();
 

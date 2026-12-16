@@ -1,4 +1,5 @@
 import { svgIcon, type IconDescriptor } from '@triiiceratops/plugin-sdk';
+import { pluginIcon } from 'triiiceratops/ui';
 
 export const VIEW_BOX = '0 0 256 256';
 
@@ -31,3 +32,10 @@ export type GlyphName = keyof typeof GLYPHS;
 export const ICON: IconDescriptor = svgIcon(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW_BOX}">${GLYPHS.PencilSimple}</svg>`,
 );
+
+export function glyph(name: GlyphName, size: number): SVGElement {
+    return pluginIcon(
+        { kind: 'svg', viewBox: VIEW_BOX, inner: GLYPHS[name] },
+        { size, class: 'tri-ae-glyph' },
+    );
+}

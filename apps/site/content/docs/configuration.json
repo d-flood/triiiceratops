@@ -1096,7 +1096,7 @@
 							"content": [
 								{
 									"type": "text",
-									"text": "<script>\n  import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n  import 'triiiceratops/style.css';\n\n  let config = $state({\n    toolbar: { side: 'left' },\n    gallery: { open: true }\n  });\n</script>\n\n<TriiiceratopsViewer {config} manifestId=\"https://example.org/iiif/manifest.json\" />"
+									"text": "<script>\n  import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n\n  let config = $state({\n    toolbar: { side: 'left' },\n    gallery: { open: true }\n  });\n</script>\n\n<TriiiceratopsViewer {config} manifestId=\"https://example.org/iiif/manifest.json\" />"
 								}
 							]
 						}
@@ -1962,7 +1962,7 @@
 							"content": [
 								{
 									"type": "text",
-									"text": "<script>\n  import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n  import 'triiiceratops/style.css';\n\n  // This will strictly mirror the internal state\n  let state = $state();\n</script>\n\n<TriiiceratopsViewer manifestId=\"...\" bind:viewerState={state} />\n\n<div>\n  Gallery is: {state?.showThumbnailGallery ? 'Open' : 'Closed'}\n</div>"
+									"text": "<script>\n  import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n\n  // This will strictly mirror the internal state\n  let state = $state();\n</script>\n\n<TriiiceratopsViewer manifestId=\"...\" bind:viewerState={state} />\n\n<div>\n  Gallery is: {state?.showThumbnailGallery ? 'Open' : 'Closed'}\n</div>"
 								}
 							]
 						},
@@ -3280,7 +3280,7 @@
 							"content": [
 								{
 									"type": "text",
-									"text": "<script lang=\"ts\">\n    import { TriiiceratopsViewer, type ViewerState } from 'triiiceratops/svelte';\n    import 'triiiceratops/style.css';\n\n    let viewerState = $state<ViewerState | undefined>();\n\n    // Hide the built-in chrome you are replacing.\n    const config = { showCanvasNav: false, showToggle: false };\n</script>\n\n<nav class=\"my-toolbar\">\n    <button\n        type=\"button\"\n        disabled={!viewerState?.hasPrevious}\n        onclick={() => viewerState?.previousCanvas()}\n    >\n        Previous\n    </button>\n    <span>{(viewerState?.currentCanvasIndex ?? 0) + 1}</span>\n    <button\n        type=\"button\"\n        disabled={!viewerState?.hasNext}\n        onclick={() => viewerState?.nextCanvas()}\n    >\n        Next\n    </button>\n</nav>\n\n<div style=\"height: 600px;\">\n    <TriiiceratopsViewer\n        bind:viewerState\n        {config}\n        manifestId=\"https://example.org/manifest.json\"\n    />\n</div>"
+									"text": "<script lang=\"ts\">\n    import { TriiiceratopsViewer, type ViewerState } from 'triiiceratops/svelte';\n\n    let viewerState = $state<ViewerState | undefined>();\n\n    // Hide the built-in chrome you are replacing.\n    const config = { showCanvasNav: false, showToggle: false };\n</script>\n\n<nav class=\"my-toolbar\">\n    <button\n        type=\"button\"\n        disabled={!viewerState?.hasPrevious}\n        onclick={() => viewerState?.previousCanvas()}\n    >\n        Previous\n    </button>\n    <span>{(viewerState?.currentCanvasIndex ?? 0) + 1}</span>\n    <button\n        type=\"button\"\n        disabled={!viewerState?.hasNext}\n        onclick={() => viewerState?.nextCanvas()}\n    >\n        Next\n    </button>\n</nav>\n\n<div style=\"height: 600px;\">\n    <TriiiceratopsViewer\n        bind:viewerState\n        {config}\n        manifestId=\"https://example.org/manifest.json\"\n    />\n</div>"
 								}
 							]
 						}

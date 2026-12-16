@@ -13,7 +13,7 @@
  * make assertable without a browser.
  */
 
-import type { Point } from './types';
+import type { Point } from './types.js';
 
 /**
  * Which way each bound key moves the **viewport centre**, in screen space.

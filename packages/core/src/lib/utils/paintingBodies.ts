@@ -11,14 +11,14 @@
  * thumbnail fallback all ask this module rather than re-deriving it.
  */
 
-import { getCanvasId, getResourceId } from './iiifIds';
+import { getCanvasId, getResourceId } from './iiifIds.js';
 import {
     asArray,
     getChoiceAlternatives,
     getPaintingAnnotations,
     getPaintingBody,
     isChoiceBody,
-} from './iiifParsing';
+} from './iiifParsing.js';
 
 function isIiifImageProfile(profile: unknown): boolean {
     if (typeof profile === 'string') {
@@ -30,11 +30,7 @@ function isIiifImageProfile(profile: unknown): boolean {
         );
     }
 
-    if (Array.isArray(profile)) {
-        return profile.some((item) => isIiifImageProfile(item));
-    }
-
-    return false;
+    return Array.isArray(profile) && profile.some(isIiifImageProfile);
 }
 
 /**
@@ -48,26 +44,15 @@ function isIiifImageProfile(profile: unknown): boolean {
  * @internal Not exported from any package entry point.
  */
 export function getImageService(resource: any): any | null {
-    const services = asArray(resource?.service);
-
-    if (!services.length) {
-        return null;
-    }
-
     return (
-        services.find((item: any) => {
-            // v3 spells the service type `type`, v2 `@type`; `profile` is
-            // spelled the same in both.
-            const type = item?.type || item?.['@type'] || '';
-            const profile = item?.profile || '';
-
-            return (
-                type === 'ImageService1' ||
-                type === 'ImageService2' ||
-                type === 'ImageService3' ||
-                isIiifImageProfile(profile)
-            );
-        }) || null
+        asArray(resource?.service).find(
+            (item: any) =>
+                // v3 spells the service type `type`, v2 `@type`; `profile` is
+                // spelled the same in both.
+                ['ImageService1', 'ImageService2', 'ImageService3'].includes(
+                    item?.type || item?.['@type'],
+                ) || isIiifImageProfile(item?.profile),
+        ) || null
     );
 }
 
@@ -300,7 +285,7 @@ function selectedPaintingBodies(
                 ? chooseAlternative(entry, selectedChoiceId)
                 : entry,
         )
-        .filter((entry) => entry !== null && entry !== undefined);
+        .filter((entry) => entry != null);
 }
 
 function chooseAlternative(

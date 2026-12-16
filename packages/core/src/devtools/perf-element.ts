@@ -1,6 +1,6 @@
 // Performance-only custom-element entry. This is built outside dist so the
 // renderer counters used by the harness cannot enter the shipped package.
-import { ViewerElement } from '../lib/components/viewerElement.svelte';
+import { ViewerElement } from '../lib/views/ViewerElement';
 import {
     installBrowserRuntime,
     VIEWER_ELEMENT_TAG,
@@ -12,7 +12,7 @@ import {
 } from '../lib/plugin/api';
 import { setRendererDevtools } from '../lib/renderer/rendererDevtools';
 import { SHARED_CORE_UTILS } from '../lib/shared-core-utils';
-import { SHARED_SVELTE_RUNTIME } from '../lib/shared-svelte-runtime';
+import * as ui from '../lib/ui';
 
 import { installCanvasRendererHandle } from './canvasRendererHandle';
 
@@ -24,6 +24,6 @@ installBrowserRuntime({
     capabilities,
     elementCtor: ViewerElement,
     tag: VIEWER_ELEMENT_TAG,
-    svelteRuntime: SHARED_SVELTE_RUNTIME,
     coreUtils: SHARED_CORE_UTILS,
+    ui,
 });

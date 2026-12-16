@@ -19,6 +19,7 @@
         "tests/**/*.ts",
         "vite.config.ts",
         "playwright.config.ts",
+        "playwright.a11y.config.ts",
         ".svelte-kit/ambient.d.ts",
         ".svelte-kit/non-ambient.d.ts",
         ".svelte-kit/types/**/$types.d.ts"

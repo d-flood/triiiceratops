@@ -20,10 +20,10 @@
  * what catches coordinate-transform regressions without a screenshot diff.
  */
 
-import type { ViewportInset, ViewportRotation } from '../types/viewport';
-import type { PaintTransform } from './paintLayers';
-import type { Box } from './tilePyramid';
-import type { Point, Viewport } from './types';
+import type { ViewportInset, ViewportRotation } from '../types/viewport.js';
+import type { PaintTransform } from './paintLayers.js';
+import type { Box } from './tilePyramid.js';
+import type { Point, Viewport } from './types.js';
 
 /**
  * The screen's turn against the world as `[a, b, c, d]`, in

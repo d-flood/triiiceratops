@@ -5,7 +5,7 @@
     "type": "module",
     "scripts": {
         "check": "tsc -p tsconfig.json",
-        "build": "vite build && node ./prerender.mjs"
+        "build": "vite build && node ./prerender.mjs && esbuild src/ssr-main.js --bundle --define:__VUE_OPTIONS_API__=true --define:__VUE_PROD_DEVTOOLS__=false --define:__VUE_PROD_HYDRATION_MISMATCH_DETAILS__=false --outfile=dist/ssr-iife.js"
     },
     "dependencies": {
         "triiiceratops": "file:./vendor/triiiceratops.tgz",
@@ -13,6 +13,7 @@
     },
     "devDependencies": {
         "@vitejs/plugin-vue": "^6.0.0",
+        "esbuild": "^0.25.12",
         "typescript": "~5.9.3",
         "vite": "^6.0.0"
     }

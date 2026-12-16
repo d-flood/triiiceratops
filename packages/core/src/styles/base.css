@@ -69,11 +69,10 @@
  * focus. `:focus-visible` keeps the ring off pointer interactions. Anchored to
  * the theme primary so it re-tints per theme; the offset lifts it clear of the
  * control edge. Component rules may override the color, but must not remove the
- * ring. In the published stylesheet these rules are scoped to `.viewer-root`
- * (see scopeViewerRoot); in the shadow DOM they apply within the host.
+ * ring.
  */
 :where(:root, :host) :focus-visible {
-    outline: 2px solid var(--tri-color-primary);
+    outline: 2px solid var(--tri-color-primary-text);
     outline-offset: 2px;
 }
 

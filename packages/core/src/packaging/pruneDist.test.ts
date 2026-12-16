@@ -33,17 +33,17 @@ describe('isPackageExcluded', () => {
      * `assert-tarball-contents.mjs` forbids any `…TestHost` file in the tarball,
      * so a newly added one has to be pruned without anybody remembering a list.
      */
-    it('excludes any test-host component, named or not', () => {
+    it('excludes any test host, named or not', () => {
         for (const c of [
             'MetadataPanelTestHost',
             'AnnotationShapeOverlayTestHost',
             'SomethingNobodyHasWrittenYetTestHost',
         ]) {
-            expect(isPackageExcluded(`${c}.svelte`)).toBe(true);
-            expect(isPackageExcluded(`${c}.svelte.d.ts`)).toBe(true);
+            expect(isPackageExcluded(`${c}.js`)).toBe(true);
+            expect(isPackageExcluded(`${c}.d.ts`)).toBe(true);
         }
         // Not every file with "Host" in it: only the TestHost suffix.
-        expect(isPackageExcluded('PluginMountHost.svelte')).toBe(false);
+        expect(isPackageExcluded('CanvasHost.js')).toBe(false);
     });
 
     it('keeps public API components and modules', () => {
@@ -53,8 +53,8 @@ describe('isPackageExcluded', () => {
             'index.js',
             'index.d.ts',
             'colorUtils.js',
-            'AnnotationOverlay.svelte',
-            'Icon.svelte',
+            'AnnotationOverlay.js',
+            'dom.js',
             // not a test file just because "test" appears mid-word
             'contestants.js',
         ]) {
@@ -71,9 +71,9 @@ describe('pruneDist', () => {
             mkdirSync(join(dir, 'test', 'fixtures'), { recursive: true });
             writeFileSync(join(dir, 'test', 'fixtures', 'manifests.js'), '');
             writeFileSync(join(dir, 'test', 'utils.js'), '');
-            // A compiled test file and a test-host component (basename matches).
+            // A compiled test file and a test host (basename matches).
             writeFileSync(join(dir, 'colorUtils.test.js'), '');
-            writeFileSync(join(dir, 'MetadataPanelTestHost.svelte'), '');
+            writeFileSync(join(dir, 'MetadataPanelTestHost.js'), '');
             // Public modules that must survive.
             writeFileSync(join(dir, 'index.js'), '');
             mkdirSync(join(dir, 'components'), { recursive: true });
@@ -88,7 +88,7 @@ describe('pruneDist', () => {
                 expect(existsSync(join(dir, d)), `${d}/ removed`).toBe(false);
             }
             expect(existsSync(join(dir, 'colorUtils.test.js'))).toBe(false);
-            expect(existsSync(join(dir, 'MetadataPanelTestHost.svelte'))).toBe(
+            expect(existsSync(join(dir, 'MetadataPanelTestHost.js'))).toBe(
                 false,
             );
             expect(existsSync(join(dir, 'index.js'))).toBe(true);
@@ -111,7 +111,7 @@ describe('pruneDist', () => {
                 writeFileSync(join(dir, 'state', name, 'broad-tier.txt'), '');
             }
             // A sibling public module under the same parent must survive.
-            writeFileSync(join(dir, 'state', 'viewer.svelte.js'), '');
+            writeFileSync(join(dir, 'state', 'viewer.js'), '');
 
             pruneDist(dir);
 
@@ -121,9 +121,7 @@ describe('pruneDist', () => {
                     `state/${name}/ removed`,
                 ).toBe(false);
             }
-            expect(existsSync(join(dir, 'state', 'viewer.svelte.js'))).toBe(
-                true,
-            );
+            expect(existsSync(join(dir, 'state', 'viewer.js'))).toBe(true);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }

@@ -41,7 +41,7 @@ export function renderModule(members: readonly string[]): string {
  *
  * The \`ViewerState\` members whose changes wake subscribers: the \`command\`
  * and \`observable\` entries of the state inventory, in inventory order.
- * \`internal\` and \`query-only\` members never notify (ADR 0008).
+ * \`passive\` and \`query-only\` members never notify (ADR 0008).
  */
 export const NOTIFYING_MEMBERS: readonly string[] = [
 ${entries}

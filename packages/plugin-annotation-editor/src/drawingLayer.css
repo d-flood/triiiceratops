@@ -1,0 +1,146 @@
+/*
+ * The drawing layer's stylesheet. Styling is CSS custom properties: a consumer
+ * restyles the draft shape with a selector and needs no configuration option.
+ */
+.tri-ae-drawing-surface {
+    position: absolute;
+    inset: 0;
+    /* Disarmed, or armed with Space held, the drag falls through to the
+       renderer and pans the image. */
+    pointer-events: none;
+    touch-action: none;
+}
+
+.tri-ae-drawing-surface.tri-ae-drawing {
+    pointer-events: auto;
+    cursor: var(--tri-annotation-draw-cursor, crosshair);
+}
+
+/* The only part of the surface that takes pointer events while nothing is
+   armed, so editing one shape does not put the viewer into a mode. */
+.tri-ae-edit-shape {
+    position: absolute;
+    pointer-events: auto;
+}
+
+/* Armed, not `drawing`: Space hands the drag to the renderer's pan, so
+   restoring pointer events here would take back the very drag it gives away. */
+.tri-ae-edit-shape.tri-ae-inert {
+    pointer-events: none;
+}
+
+/* Inert to the pointer so `handleAtPoint` decides which control point a
+   gesture reached; they are buttons for focus and accessible names. */
+.tri-ae-edit-body,
+.tri-ae-edit-handle {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    pointer-events: none;
+    box-sizing: border-box;
+    background: none;
+    appearance: none;
+}
+
+.tri-ae-edit-body {
+    cursor: var(--tri-annotation-edit-move-cursor, move);
+}
+
+/* A rectangle IS its bounding box, so the move button draws it; a polygon is
+   drawn by its outline `<svg>` instead. */
+.tri-ae-edit-body.tri-ae-outlined {
+    border: var(--tri-annotation-draw-stroke-width, 2px) solid
+        var(--tri-annotation-draw-stroke, var(--tri-color-primary));
+    background: var(
+        --tri-annotation-draw-fill,
+        color-mix(in oklab, var(--tri-color-primary) 20%, transparent)
+    );
+}
+
+.tri-ae-edit-outline {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: visible;
+}
+
+.tri-ae-edit-outline polygon {
+    stroke: var(--tri-annotation-draw-stroke, var(--tri-color-primary));
+    stroke-width: var(--tri-annotation-draw-stroke-width, 2px);
+    fill: var(
+        --tri-annotation-draw-fill,
+        color-mix(in oklab, var(--tri-color-primary) 20%, transparent)
+    );
+}
+
+.tri-ae-edit-handle {
+    /* Read with a fallback rather than declared, so a host can set it on any
+       ancestor; the point handle overrides it inline. */
+    width: var(--tri-annotation-handle-size, 10px);
+    height: var(--tri-annotation-handle-size, 10px);
+    /* Positioned by its centre: a handle marks a point, not a box. */
+    translate: -50% -50%;
+    border: 1px solid
+        var(--tri-annotation-handle-stroke, var(--tri-color-base-100, #fff));
+    background: var(--tri-annotation-handle-fill, var(--tri-color-primary));
+}
+
+/* The point under edit is the rest marker itself, so it answers to core's
+   marker tokens rather than the handle ones. */
+.tri-ae-edit-handle.tri-ae-point {
+    border-radius: calc(infinity * 1px);
+    border-width: var(--tri-annotation-border-width, 2px);
+    border-color: var(
+        --tri-annotation-point-stroke,
+        var(--tri-annotation-color)
+    );
+    background: var(--tri-annotation-point-fill, var(--tri-annotation-color));
+    /* A ring, drawn outside the marker so its size stays core's: nothing else
+       says an open point is open, and `:focus-visible` is not raised by a tap. */
+    box-shadow:
+        0 0 0 2px var(--tri-color-base-100, #fff),
+        0 0 0 4px
+            var(--tri-annotation-point-selected-ring, var(--tri-color-primary));
+}
+
+.tri-ae-edit-handle:focus-visible {
+    outline: 2px solid var(--tri-color-primary);
+    outline-offset: 2px;
+}
+
+.tri-ae-draft {
+    position: absolute;
+    box-sizing: border-box;
+    pointer-events: none;
+    border: var(--tri-annotation-draw-stroke-width, 2px) solid
+        var(--tri-annotation-draw-stroke, var(--tri-color-primary));
+    background: var(
+        --tri-annotation-draw-fill,
+        color-mix(in oklab, var(--tri-color-primary) 20%, transparent)
+    );
+}
+
+.tri-ae-draft.tri-ae-ellipse {
+    border-radius: 50%;
+}
+
+.tri-ae-polygon-draft {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: visible;
+}
+
+.tri-ae-polygon-draft polyline {
+    fill: none;
+    stroke: var(--tri-annotation-draw-stroke, var(--tri-color-primary));
+    stroke-width: var(--tri-annotation-draw-stroke-width, 2px);
+}
+
+.tri-ae-polygon-draft circle {
+    fill: var(--tri-annotation-handle-fill, var(--tri-color-primary));
+    stroke: var(
+        --tri-annotation-handle-stroke,
+        var(--tri-color-base-100, #fff)
+    );
+}

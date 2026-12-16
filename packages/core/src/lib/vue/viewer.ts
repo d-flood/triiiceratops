@@ -4,8 +4,7 @@
  * It hosts the existing `<triiiceratops-viewer>` custom element and translates
  * its lifecycle, properties, events, and viewer state into Vue idioms. It does
  * not implement or own a second viewer, and it renders exactly ONE element: no
- * layout wrapper, no slot content, nothing projected into light or shadow DOM.
- * Adopting the wrapper therefore changes no sizing or CSS.
+ * layout wrapper or consumer-supplied slot content.
  *
  * Authored as a plain `.ts` render function with `h()` and `defineComponent` —
  * no single-file component, no `.vue` file, and no extra build step.
@@ -86,9 +85,10 @@ import type { SearchProvider, ViewerConfig } from '../types/config.js';
 import type { SdkPlugin } from '../types/plugin.js';
 import type { PluginError } from '../types/plugin.js';
 import type { ThemeConfig } from '../theme/types.js';
-import type { ViewerStateSnapshot } from '../state/viewer.svelte.js';
+import type { ViewerStateSnapshot } from '../state/viewer.js';
 import type { ViewerError } from '../types/viewerError.js';
 import type { CanvasRegion } from '../utils/contentState.js';
+import { viewerShell } from '../framework/shell.js';
 import { claimTemplateRefOwnership } from './templateRefOwnership.js';
 
 /**
@@ -323,7 +323,7 @@ export const TriiiceratopsViewer = defineComponent({
             // `app.config.errorHandler` rather than the console.
             claimTemplateRef(element);
 
-            // Synchronously, before Svelte's `connectedCallback` reaches its
+            // Synchronously, before the element's `connectedCallback` reaches its
             // first microtask, so the inner viewer mounts with these values
             // already in place.
             applyPropertyTier();
@@ -396,6 +396,9 @@ export const TriiiceratopsViewer = defineComponent({
                 ...attrs,
                 ...attributeTierProps(props),
                 ref: elementRef,
+                ...(typeof document === 'undefined' && {
+                    innerHTML: viewerShell(props.theme),
+                }),
             });
     },
 });

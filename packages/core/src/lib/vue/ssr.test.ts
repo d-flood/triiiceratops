@@ -10,13 +10,14 @@
  * Two promises are checked here. Importing the entry point must be inert:
  * evaluation registers nothing and reaches for nothing. And rendering
  * `<TriiiceratopsViewer>` must emit an INERT host carrying the attribute tier
- * and forwarded host attributes only — no shadow-DOM internals, no
+ * and forwarded host attributes with a static shell — no
  * property-tier values, no state-reading application content.
  */
 
 import { createSSRApp, defineComponent, h } from 'vue';
 import type { VNode } from 'vue';
 import { describe, expect, it } from 'vitest';
+import { viewerShell } from '../framework/shell.js';
 
 describe('module evaluation', () => {
     it('has no browser globals to touch', () => {
@@ -44,7 +45,7 @@ describe('module evaluation', () => {
 });
 
 describe('server rendering', () => {
-    it('emits an inert host with the attribute tier and host attributes only', async () => {
+    it('emits a prerendered shell with the attribute tier and host attributes', async () => {
         const { renderToString } = await import('vue/server-renderer');
         const { TriiiceratopsViewer } = await import('../vue.js');
 
@@ -79,16 +80,17 @@ describe('server rendering', () => {
         expect(html).toContain('class="tall"');
         expect(html).toContain('data-analytics-id="viewer-1"');
 
-        // Nothing from the property tier, no viewer internals, and no stray
+        // Nothing from the property tier, and no stray
         // `^` from the force-as-attribute markers.
         expect(html).not.toContain('manifest-json');
         expect(html).not.toContain('searchprovider');
         expect(html).not.toContain('plugins=');
         expect(html).not.toContain('^');
-        expect(html).toMatch(/><\/triiiceratops-viewer>$/);
+        expect(html).toContain(viewerShell('dark'));
+        expect(html).not.toContain('<style');
     });
 
-    it('renders no host attributes at all for a bare viewer', async () => {
+    it('renders the shell without host attributes for a bare viewer', async () => {
         const { renderToString } = await import('vue/server-renderer');
         const { TriiiceratopsViewer } = await import('../vue.js');
 
@@ -100,7 +102,7 @@ describe('server rendering', () => {
                     }),
                 ),
             ),
-        ).toBe('<triiiceratops-viewer></triiiceratops-viewer>');
+        ).toBe(`<triiiceratops-viewer>${viewerShell()}</triiiceratops-viewer>`);
     });
 
     it('renders nothing for the viewer state a server does not have', async () => {

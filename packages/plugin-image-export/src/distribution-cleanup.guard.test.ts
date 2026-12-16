@@ -8,14 +8,14 @@ const ALLOW_MARKER = 'triiiceratops-console-allow';
 const CONSOLE_CALL =
     /console\.(log|warn|error|debug|info|trace|group|table|dir|count|assert)\s*\(/;
 
-const sources = import.meta.glob('./**/*.{ts,svelte}', {
+const sources = import.meta.glob('./**/*.ts', {
     query: '?raw',
     import: 'default',
     eager: true,
 }) as Record<string, string>;
 
 function isTestFile(path: string): boolean {
-    return /\.(test|spec)\.(ts|svelte)$/.test(path);
+    return /\.(test|spec)\.ts$/.test(path);
 }
 
 function lineIsAllowed(lines: string[], index: number): boolean {

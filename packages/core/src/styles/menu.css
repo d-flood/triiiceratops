@@ -4,12 +4,9 @@
  * caption-track list.
  *
  * Global rather than component-scoped for the same reason as tooltip.css:
- * Svelte scopes a component's <style> to that component's own markup, and each
- * of these selectors is rendered by the component that owns the control. A
- * `@triiiceratops/ui` component cannot hold them either — the toolbar places
- * its flyouts with CSS anchor positioning, from rules that have to match the
- * panel element itself, which a caller cannot write against an element a child
- * component renders. One global layer is what lets the selectors share a look.
+ * each of these selectors is rendered by the view that owns the control, and
+ * the toolbar places its flyouts with CSS anchor positioning, from rules that
+ * have to match the panel element itself. One global layer is what lets the selectors share a look.
  *
  * A selector is `.tri-menu` (layout and type) plus, when it floats over the
  * canvas, `.tri-menu-surface` (glass, border, shadow). Its rows are
@@ -72,7 +69,14 @@
    pointer that doesn't need the slack. */
 @media (pointer: coarse) {
     .tri-menu-item {
-        min-height: 2.75rem;
+        min-height: var(--ui-hit);
+    }
+    .toolbar-root .actions > li > .tri-menu-item,
+    .toolbar-root .inline-toggle {
+        min-width: var(--ui-hit);
+        justify-content: center;
+        /* Scale the 1rem round theme to half the 2.75rem target. */
+        border-radius: calc(var(--tri-radius-buttons) * 1.375);
     }
 }
 .tri-menu-item:not(.is-active):not([aria-checked='true']):not(:active):hover {
@@ -95,10 +99,6 @@
     background-color: var(--tri-color-primary);
     color: var(--tri-color-primary-content);
     cursor: pointer;
-}
-.tri-menu-item:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: -2px;
 }
 
 /* ===== Floating surface =====

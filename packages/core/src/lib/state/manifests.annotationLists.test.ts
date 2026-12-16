@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { manifestsState } from './manifests.svelte';
+import { manifestsState } from './manifests';
 
 /**
  * The in-flight guard on external annotation lists.

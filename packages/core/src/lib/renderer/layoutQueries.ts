@@ -7,17 +7,17 @@
  * and how far a rect moved when a reflow re-laid the world out. Each of those
  * is a decision, each one has a wrong answer that is silent, and none of them
  * needs a DOM. They live here so they can be asserted in plain Node rather than
- * inferred from a Svelte component's behaviour in a browser.
+ * inferred from a view's behaviour in a browser.
  *
  * Nothing here reads reactive state: a caller passes the world and the point
  * it cares about. The one memo, {@link createPlacementLookup}, holds only an
  * index over the layout it was last asked about.
  */
 
-import type { CanvasSize } from '../types/viewport';
-import type { Box } from './tilePyramid';
-import type { LayoutRect, Point, Viewport } from './types';
-import { worldToScreen } from './viewportMath';
+import type { CanvasSize } from '../types/viewport.js';
+import type { Box } from './tilePyramid.js';
+import type { LayoutRect, Point, Viewport } from './types.js';
+import { worldToScreen } from './viewportMath.js';
 
 /**
  * The outer edge of every laid-out canvas, or `null` for an empty world.
@@ -94,6 +94,16 @@ export function nearestRect(
     }
 
     return best;
+}
+
+/** Whether two boxes overlap by more than an edge. */
+export function intersects(a: Box, b: Box): boolean {
+    return (
+        a.x < b.x + b.width &&
+        b.x < a.x + a.width &&
+        a.y < b.y + b.height &&
+        b.y < a.y + a.height
+    );
 }
 
 /** Whether a point is inside a box, used to answer `nearestRect` without a scan. */

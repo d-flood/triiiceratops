@@ -7,9 +7,9 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { ViewerState } from './viewer.svelte';
+import { ViewerState } from './viewer';
 
-vi.mock('./manifests.svelte', () => ({
+vi.mock('./manifests', () => ({
     manifestsState: {
         fetchManifest: vi.fn(),
         fetchResource: vi.fn(),

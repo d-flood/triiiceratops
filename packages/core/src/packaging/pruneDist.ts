@@ -1,7 +1,7 @@
 /*
  * Post-package pruning of dist/ (build-time tooling — lives in src/packaging,
  * never published). svelte-package copies EVERYTHING under src/lib, including test
- * files and test-host components that are not part of the public API and that no
+ * files and test hosts that are not part of the public API and that no
  * shipped module imports. `@sveltejs/package` v2 has no exclude option, so
  * `build:lib` runs this to trim the npm tarball.
  *
@@ -12,10 +12,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /*
- * Test-host components are matched by SUFFIX, not enumerated. An explicit list
+ * Test hosts are matched by SUFFIX, not enumerated. An explicit list
  * drifted: `assert-tarball-contents.mjs` forbids anything matching `TestHost`,
  * this list named only the one that existed when it was written, and the next
- * `…TestHost.svelte` therefore reached the tarball and failed that assertion
+ * `…TestHost` file therefore reached the tarball and failed that assertion
  * instead of being pruned. One rule, spelled the same way on both sides.
  *
  * There is no companion list for demo-only chrome: the playground is a route of
@@ -40,9 +40,7 @@ export const EXCLUDED_DIRS = ['test'] as const;
  */
 export const EXCLUDED_DIR_NAMES = ['__golden__'] as const;
 
-const TEST_HOST_RE = new RegExp(
-    `^\\w*${TEST_HOST_SUFFIX}\\.svelte(\\.d\\.ts)?$`,
-);
+const TEST_HOST_RE = new RegExp(`^\\w*${TEST_HOST_SUFFIX}\\.`);
 
 /** True if a dist file (by basename) should not be published. */
 export function isPackageExcluded(filename: string): boolean {

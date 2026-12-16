@@ -9,8 +9,8 @@
  * `ReactiveControllerHost` shapes are `lit` TYPES (erased at build), and the
  * controller drives the host purely through the `addController` /
  * `requestUpdate` methods passed to it. It never imports another framework
- * adapter, the SDK base entry, or core's Svelte reactivity (ADR 0008): the sole
- * reactive source is a `Selector` from `PluginContext.selectors`.
+ * adapter, the SDK base entry, or core's reactive internals (ADR 0008): the
+ * sole reactive source is a `Selector` from `PluginContext.selectors`.
  */
 
 import type { ReactiveController, ReactiveControllerHost } from 'lit';

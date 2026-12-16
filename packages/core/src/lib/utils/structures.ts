@@ -4,19 +4,19 @@
  * "sc:Range"` with `canvases` / `ranges` arrays.
  */
 
-import type { CanvasRegion } from './contentState';
-import { resolveThumbnailResourceSrc } from './getThumbnailSrc';
-import { getReferenceId, getResourceId } from './iiifIds';
-import { getContainerType, toBehaviorList } from './iiifParsing';
+import type { CanvasRegion } from './contentState.js';
+import { resolveThumbnailResourceSrc } from './getThumbnailSrc.js';
+import { getReferenceId, getResourceId } from './iiifIds.js';
+import { getContainerType, toBehaviorList } from './iiifParsing.js';
 import {
     normalizeIiifTargets,
     parseIiifSelectorTime,
     parseIiifTime,
     toCanvasRegion,
     type NormalizedIiifTarget,
-} from './iiifTargets';
-import type { IiifTemporalFragment } from './iiifTime';
-import { resolveLanguageValue } from './languageMap';
+} from './iiifTargets.js';
+import type { IiifTemporalFragment } from './iiifTime.js';
+import { resolveLanguageValue } from './languageMap.js';
 
 export interface StructureNode {
     /** Range id */
@@ -60,26 +60,19 @@ export interface StructureNode {
     children: StructureNode[];
 }
 
-/** The three index-aligned arrays a range's targets are recorded into. */
-interface RangeTargets {
-    canvasIds: string[];
-    canvasTimes: (IiifTemporalFragment | null)[];
-    canvasRegions: (CanvasRegion | null)[];
-}
-
 /**
  * Record one range target, splitting the canvas it resolves by from the
  * fragments that ride alongside it: a canvas id or a `SpecificResource`, with
  * the time and the region each spelled either in a media fragment on the id or
  * in a selector.
  */
-function pushCanvasTarget(target: unknown, targets: RangeTargets) {
+function pushCanvasTarget(target: unknown, node: StructureNode) {
     const [normalized] = normalizeIiifTargets(target);
     if (!normalized?.canvasId) return;
 
-    targets.canvasIds.push(normalized.canvasId);
-    targets.canvasTimes.push(targetTime(normalized));
-    targets.canvasRegions.push(toCanvasRegion(normalized.xywh));
+    node.canvasIds.push(normalized.canvasId);
+    node.canvasTimes.push(targetTime(normalized));
+    node.canvasRegions.push(toCanvasRegion(normalized.xywh));
 }
 
 /** A target's media time, from its selectors or from its own id's fragment. */
@@ -92,25 +85,28 @@ function targetTime(target: NormalizedIiifTarget): IiifTemporalFragment | null {
 }
 
 /**
- * A range's display hints. `behavior` is the v3 spelling and `viewingHint` the
- * v2 one; the v3 spelling wins wherever a document carries both.
+ * A range with no targets or children yet. `behavior` is the v3 spelling of
+ * its display hints and `viewingHint` the v2 one; the v3 spelling wins wherever
+ * a document carries both.
  */
-function getBehaviors(range: any): string[] {
-    return toBehaviorList(range?.behavior ?? range?.viewingHint).filter(
-        Boolean,
-    );
-}
-
-function parseV3Range(range: any, depth: number): StructureNode {
-    const id = getResourceId(range) ?? '';
-    const label = resolveLanguageValue(range.label);
-    const behaviors = getBehaviors(range);
-    const targets: RangeTargets = {
+function emptyRangeNode(range: any, depth: number): StructureNode {
+    return {
+        id: getResourceId(range) ?? '',
+        label: resolveLanguageValue(range.label),
+        behaviors: toBehaviorList(range?.behavior ?? range?.viewingHint).filter(
+            Boolean,
+        ),
+        depth,
         canvasIds: [],
         canvasTimes: [],
         canvasRegions: [],
+        thumbnail: resolveThumbnailResourceSrc(range.thumbnail),
+        children: [],
     };
-    const children: StructureNode[] = [];
+}
+
+function parseV3Range(range: any, depth: number): StructureNode {
+    const node = emptyRangeNode(range, depth);
 
     if (Array.isArray(range.items)) {
         for (const item of range.items) {
@@ -118,26 +114,18 @@ function parseV3Range(range: any, depth: number): StructureNode {
             const itemType = item.type || item['@type'];
 
             if (itemType === 'Range') {
-                children.push(parseV3Range(item, depth + 1));
+                node.children.push(parseV3Range(item, depth + 1));
             } else if (
                 getContainerType(item) ||
                 itemType === 'SpecificResource' ||
                 typeof item === 'string'
             ) {
-                pushCanvasTarget(item, targets);
+                pushCanvasTarget(item, node);
             }
         }
     }
 
-    return {
-        id,
-        label,
-        behaviors,
-        depth,
-        ...targets,
-        thumbnail: resolveThumbnailResourceSrc(range.thumbnail),
-        children,
-    };
+    return node;
 }
 
 /**
@@ -149,19 +137,12 @@ function parseV2Range(
     depth: number,
     allRangesById: Map<string, any>,
 ): StructureNode {
-    const id = getResourceId(range) ?? '';
-    const label = resolveLanguageValue(range.label);
-    const behaviors = getBehaviors(range);
-    const targets: RangeTargets = {
-        canvasIds: [],
-        canvasTimes: [],
-        canvasRegions: [],
-    };
-    const children: StructureNode[] = [];
+    const node = emptyRangeNode(range, depth);
+    const children = node.children;
 
     if (Array.isArray(range.canvases)) {
         for (const c of range.canvases) {
-            pushCanvasTarget(getReferenceId(c) ?? '', targets);
+            pushCanvasTarget(getReferenceId(c) ?? '', node);
         }
     }
 
@@ -170,7 +151,7 @@ function parseV2Range(
         for (const member of range.members) {
             const memberType = member['@type'] || member.type;
             if (memberType === 'sc:Canvas' || memberType === 'Canvas') {
-                pushCanvasTarget(getResourceId(member) ?? '', targets);
+                pushCanvasTarget(getResourceId(member) ?? '', node);
             } else if (memberType === 'sc:Range' || memberType === 'Range') {
                 const memberId = getResourceId(member) ?? '';
                 const childRange = allRangesById.get(memberId) || member;
@@ -197,15 +178,7 @@ function parseV2Range(
         }
     }
 
-    return {
-        id,
-        label,
-        behaviors,
-        depth,
-        ...targets,
-        thumbnail: resolveThumbnailResourceSrc(range.thumbnail),
-        children,
-    };
+    return node;
 }
 
 /**

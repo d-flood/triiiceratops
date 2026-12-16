@@ -11,14 +11,14 @@ import { KEY_PAN_SPEED } from '../src/lib/renderer/rendererDefaults';
 /*
  * Explicit keyboard-operability journeys. These assert behaviors
  * axe cannot: tab reachability, panel/flyout/dialog open-operate-close by
- * keyboard, Escape closing with focus return to the invoker, listbox arrow
- * operation, and aria-activedescendant. Serial (single worker) so the shared
+ * keyboard, Escape closing with focus return to the invoker, and arrow-key
+ * navigation. Serial (single worker) so the shared
  * dev server isn't overwhelmed; CI runs workers=1 regardless.
  */
 
 test.describe.configure({ mode: 'serial' });
 
-// Desktop viewer only (the Select journey uses the desktop settings sidebar).
+// Desktop viewer only: these journeys drive the desktop toolbar and panels.
 test.beforeEach(({ isMobile }) => {
     test.skip(!!isMobile, 'a11y suite targets the desktop viewer (chromium)');
 });
@@ -81,6 +81,47 @@ test('toolbar buttons are keyboard-focusable and Enter-operable', async ({
     }
     // At least one other toolbar control is reached by tabbing forward.
     expect(labels.some((l) => l && l !== 'Toggle Information')).toBe(true);
+});
+
+async function focusInToolbarShell(page: Page): Promise<boolean> {
+    return page.evaluate(() => {
+        let el: Element | null = document.activeElement;
+        while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+        return !!el?.closest('.toolbar-shell');
+    });
+}
+
+const closedToolbar = (config: object) =>
+    `&config=${encodeURIComponent(JSON.stringify({ ...config, toolbarOpen: false }))}`;
+
+test('a closed toolbar is out of reach and its toggles hand focus to each other', async ({
+    page,
+}) => {
+    await loadViewer(page, closedToolbar({}));
+    const open = page.locator('[aria-label="Open Menu"]');
+    await open.focus();
+    await page.keyboard.press('Shift+Tab');
+    expect(await focusInToolbarShell(page)).toBe(false);
+
+    await open.focus();
+    await page.keyboard.press('Enter');
+    await expect
+        .poll(async () => (await activeElementInfo(page)).label)
+        .toBe('Close Menu');
+
+    await page.keyboard.press('Enter');
+    await expect
+        .poll(async () => (await activeElementInfo(page)).label)
+        .toBe('Open Menu');
+});
+
+test('a closed unified bar keeps its actions out of the tab order', async ({
+    page,
+}) => {
+    await loadViewer(page, closedToolbar({ controls: 'unified' }));
+    await page.locator('[aria-label="Open Menu"]').focus();
+    await page.keyboard.press('Shift+Tab');
+    expect(await focusInToolbarShell(page)).toBe(false);
 });
 
 test('panel closes on Escape and returns focus to its toolbar toggle', async ({
@@ -238,6 +279,63 @@ test('LEFT-docked plugin panel (the default) closes on Escape and returns focus 
         'false',
     );
 });
+
+const PANELS = [
+    {
+        kind: 'core',
+        toggle: '[aria-label="Toggle Information"]',
+        panel: '[data-panel-id="metadata"]',
+    },
+    { kind: 'plugin', toggle: PLUGIN_TOGGLE, panel: PLUGIN_PANEL },
+];
+
+for (const controls of ['split', 'unified']) {
+    for (const { kind, toggle, panel } of PANELS) {
+        for (const by of ['Escape', 'its close button']) {
+            test(`${kind} panel closed by ${by} under a closed ${controls} toolbar hands focus to Open Menu`, async ({
+                page,
+            }) => {
+                await loadViewer(
+                    page,
+                    `&config=${encodeURIComponent(JSON.stringify({ controls }))}`,
+                );
+                await page.evaluate(() => {
+                    const host = document.querySelector(
+                        'triiiceratops-viewer',
+                    ) as unknown as {
+                        viewerState: {
+                            setPluginPosition(id: string, p: string): void;
+                        };
+                    };
+                    host.viewerState.setPluginPosition('pdf-export', 'right');
+                });
+                await page.locator(toggle).first().focus();
+                await page.keyboard.press('Enter');
+                const section = page.locator(panel).first();
+                await expect(section).toBeVisible();
+
+                await page.locator('[aria-label="Close Menu"]').first().focus();
+                await page.keyboard.press('Enter');
+                await expect(page.locator('.toolbar-shell')).toHaveAttribute(
+                    'inert',
+                    '',
+                );
+                // The toolbar moves focus a frame later; focusing sooner loses the race.
+                await expect
+                    .poll(async () => (await activeElementInfo(page)).label)
+                    .toBe('Open Menu');
+
+                const close = section.getByRole('button', { name: 'Close' });
+                await close.focus();
+                await page.keyboard.press(by === 'Escape' ? 'Escape' : 'Enter');
+                await expect(section).toHaveCount(0);
+                await expect
+                    .poll(async () => (await activeElementInfo(page)).label)
+                    .toBe('Open Menu');
+            });
+        }
+    }
+}
 
 test('flyout menu opens, moves focus, arrow-navigates, and Escape returns focus', async ({
     page,

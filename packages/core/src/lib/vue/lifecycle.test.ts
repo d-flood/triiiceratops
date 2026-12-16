@@ -20,21 +20,20 @@ import {
     vi,
 } from 'vitest';
 
-import { ViewerState } from '../state/viewer.svelte.js';
+import { ViewerState } from '../state/viewer.js';
 import { VIEWER_EVENT_CHANNELS } from '../framework/index.js';
 import { VIEWER_STATE_AVAILABLE_EVENT } from '../framework/index.js';
 import { useViewerSelector } from './selector.js';
 import type { TriiiceratopsViewerInstance } from './handle.js';
 import { TriiiceratopsViewer } from './viewer.js';
 
-const { defineRealViewerElement, installInertAnimations, settle, VIEWER_TAG } =
+const { defineRealViewerElement, settle, VIEWER_TAG } =
     await import('../test/utils/realViewerElement.js');
 
 let container: HTMLDivElement;
 let app: App | null = null;
 
 beforeAll(() => {
-    installInertAnimations();
     defineRealViewerElement();
     vi.stubGlobal(
         'fetch',

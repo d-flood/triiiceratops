@@ -20,7 +20,7 @@ interface Probe {
 
 async function listen(
     page: Page,
-    options?: { playing?: number },
+    options?: { playing?: number; fromWheel?: boolean },
 ): Promise<void> {
     await page.evaluate((options) => {
         const host = document.querySelector(
@@ -47,17 +47,30 @@ async function listen(
         );
         const probe: Probe = { settled: 0, playing: [], targets: [] };
         (window as unknown as { __probe: typeof probe }).__probe = probe;
-        host.viewerState.subscribeSettled(() => {
-            const target = runtime.contentState.capture(host.viewerState);
-            probe.settled += 1;
-            probe.targets.push(target);
-            if (media && !media.paused && !media.ended) {
-                probe.playing.push({
-                    at: performance.now(),
-                    seconds: target.time?.seconds,
-                });
-            }
-        }, options);
+        const subscribe = () =>
+            host.viewerState.subscribeSettled(
+                () => {
+                    const target = runtime.contentState.capture(
+                        host.viewerState,
+                    );
+                    probe.settled += 1;
+                    probe.targets.push(target);
+                    if (media && !media.paused && !media.ended) {
+                        probe.playing.push({
+                            at: performance.now(),
+                            seconds: target.time?.seconds,
+                        });
+                    }
+                },
+                { playing: options?.playing },
+            );
+        // The initial resize can settle before the browser delivers the wheel event.
+        if (options?.fromWheel)
+            window.addEventListener('wheel', subscribe, {
+                once: true,
+                capture: true,
+            });
+        else subscribe();
     }, options);
 }
 
@@ -126,7 +139,7 @@ test.describe('settled notification', () => {
 
     test('an animated zoom settles once, after it lands', async ({ page }) => {
         await openGridManifest(page);
-        await listen(page);
+        await listen(page, { fromWheel: true });
         const centre = await surfaceCentre(page);
 
         await page.mouse.move(centre.x, centre.y);
@@ -141,7 +154,7 @@ test.describe('settled notification', () => {
         page,
     }) => {
         await openGridManifest(page);
-        await listen(page);
+        await listen(page, { fromWheel: true });
         const centre = await surfaceCentre(page);
 
         await page.mouse.move(centre.x, centre.y);
@@ -198,11 +211,12 @@ test.describe('settled notification', () => {
         page,
     }) => {
         await openGridManifest(page);
-        await listen(page);
+        await listen(page, { fromWheel: true });
         const centre = await surfaceCentre(page);
         await page.mouse.move(centre.x, centre.y);
         await page.mouse.wheel(0, -400);
         await expect.poll(async () => (await probe(page)).settled).toBe(1);
+        expect((await probe(page)).targets[0].region?.width).toBeLessThan(1200);
         const bounds = await viewer(page, (state) => state.viewportBounds);
 
         const setDisplay = (display: string) =>

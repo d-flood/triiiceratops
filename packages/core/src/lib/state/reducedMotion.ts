@@ -22,7 +22,7 @@
  * {@link useReducedMotion} instead of starting watchers of their own.
  */
 
-import { getContext, setContext } from 'svelte';
+import { getCtx, setCtx } from '../reactive.js';
 
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -76,7 +76,7 @@ const REDUCED_MOTION_KEY = Symbol('triiiceratops:reducedMotion');
  * at the viewer root, over its own {@link watchReducedMotion} subscription.
  */
 export function provideReducedMotion(source: ReducedMotionSource): void {
-    setContext(REDUCED_MOTION_KEY, source);
+    setCtx(REDUCED_MOTION_KEY, source);
 }
 
 /**
@@ -86,8 +86,19 @@ export function provideReducedMotion(source: ReducedMotionSource): void {
  */
 export function useReducedMotion(): ReducedMotionSource {
     return (
-        getContext<ReducedMotionSource | undefined>(REDUCED_MOTION_KEY) ?? {
+        getCtx<ReducedMotionSource>(REDUCED_MOTION_KEY) ?? {
             current: false,
         }
     );
+}
+
+const BOOTED_KEY = Symbol('triiiceratops:booted');
+
+/** Chrome created after the viewer's first render animates in; chrome present at first render does not. */
+export function provideBooted(booted: () => boolean): void {
+    setCtx(BOOTED_KEY, booted);
+}
+
+export function useBooted(): () => boolean {
+    return getCtx<() => boolean>(BOOTED_KEY) ?? (() => false);
 }

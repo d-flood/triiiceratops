@@ -1,6 +1,6 @@
-/** IIFE entry: registers the plugin factory, activates nothing. Core's script must come first. */
+/** IIFE entry: registers the plugin factory, activates nothing. */
 
-import { registerBrowserPlugin } from '@triiiceratops/plugin-sdk/register-shared';
+import { registerBrowserPlugin } from '@triiiceratops/plugin-sdk/register';
 
 import { AvPlugin } from './plugin';
 

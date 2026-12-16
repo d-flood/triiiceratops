@@ -220,7 +220,7 @@ export interface TransportPort {
 export interface Transport {
     /**
      * The chrome as core reads it: a COPY of the held state, never the state
-     * object itself. Core keeps the result in `$state.raw` and `===`-compares
+     * object itself. Core holds the view in a signal and `Object.is`-compares
      * the assignment, so handing back the same reference twice would silently
      * stop every re-read from reaching the controls.
      */

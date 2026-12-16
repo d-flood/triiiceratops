@@ -9,6 +9,7 @@ import {
 } from './browser-runtime';
 import { SHARED_CORE_UTILS } from './shared-core-utils';
 import type { SdkPlugin } from './types/plugin';
+import * as ui from './ui';
 import { BROWSER_CONTENT_STATE } from './utils/contentState';
 
 /**
@@ -105,18 +106,46 @@ describe('the shared core utilities', () => {
 
         const shared = window.Triiiceratops!.core;
         expect(Object.keys(shared).sort()).toEqual([
+            'buildIiifImageRequestUrl',
             'companionPaintable',
             'formatMediaTime',
+            'getCanvasId',
+            'getCanvasLabel',
             'getContainerType',
+            'getDeclaredCanvasDimensions',
             'getPaintingAnnotations',
+            'getThumbnailSrc',
+            'getVisibleCanvasEntries',
             'isImageBody',
             'isUnsupportedCanvasFor',
+            'observePointDiameter',
             'paintingBodyAlternatives',
             'parseIiifTime',
+            'resolveAllCanvasImages',
+            'resolveCanvasImage',
+            'resolveLanguageValue',
         ]);
         for (const name of Object.keys(shared)) {
             expect(typeof shared[name]).toBe('function');
         }
+    });
+});
+
+describe('the shared ui toolkit', () => {
+    it('is an empty object on a namespace a plugin bootstrapped before core', () => {
+        expect(ensureBrowserRuntime().ui).toEqual({});
+    });
+
+    it('publishes triiiceratops/ui once core loads', () => {
+        installBrowserRuntime({
+            ...CORE,
+            elementCtor: makeElementCtor(),
+            tag: uniqueTag(),
+            ui,
+        });
+
+        expect(window.Triiiceratops!.ui).toBe(ui);
+        expect(typeof window.Triiiceratops!.ui.h).toBe('function');
     });
 });
 

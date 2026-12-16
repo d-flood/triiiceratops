@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { SvelteMap } from 'svelte/reactivity';
+import { TrackedMap } from '../reactive';
 
 import { configureLogging } from '../logging/logger';
 import type { ViewerError } from '../types/viewerError';
-import type { CompanionPhase } from './viewer.svelte';
-import { ViewerState } from './viewer.svelte';
+import type { CompanionPhase } from './viewer';
+import { ViewerState } from './viewer';
 
 /**
  * The **companion phase** as viewer state owns it: who may set one, which calls
@@ -294,15 +294,15 @@ describe('companion phase', () => {
 
     /**
      * Companion descriptors are selected inside a reactive read, so the
-     * phase map must be a `SvelteMap` — a plain `Map` would store and read back
-     * correctly, passing every other test in this file, while silently never
-     * waking that selection.
+     * phase map must be a `TrackedMap` — a plain `Map` would store and read
+     * back correctly, passing every other test in this file, while silently
+     * never waking that selection.
      */
     it('holds the phase map in a reactive collection', () => {
         const state = viewerWithPlugins('av');
 
         expect(
             (state as unknown as Record<string, unknown>).companionPhases,
-        ).toBeInstanceOf(SvelteMap);
+        ).toBeInstanceOf(TrackedMap);
     });
 });

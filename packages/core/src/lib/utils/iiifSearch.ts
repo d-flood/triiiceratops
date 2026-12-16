@@ -10,13 +10,13 @@
  * versions, so every read here is guarded and both spellings are accepted.
  */
 
-import type { SearchHit, SearchResultGroup } from '../types/config/search';
-import { bodyText } from './annotationAdapter';
-import { getCanvasLabel } from './canvasLabels';
-import { segmentHighlights } from './highlightSegments';
-import { getCanvasId, getResourceId } from './iiifIds';
-import { asArray } from './iiifParsing';
-import { normalizeIiifTargets } from './iiifTargets';
+import type { SearchHit, SearchResultGroup } from '../types/config/search.js';
+import { bodyText } from './annotationAdapter.js';
+import { getCanvasLabel } from './canvasLabels.js';
+import { segmentHighlights } from './highlightSegments.js';
+import { getCanvasId, getResourceId } from './iiifIds.js';
+import { asArray } from './iiifParsing.js';
+import { normalizeIiifTargets } from './iiifTargets.js';
 
 /** IIIF Content Search API profiles, as declared on a search service. */
 const SEARCH_1_PROFILE = 'http://iiif.io/api/search/1/search';
@@ -55,10 +55,8 @@ export function discoverSearchService(
         ...asArray(manifestJson?.services),
     ];
 
-    let v2Service: any = null;
-    let v1Service: any = null;
-    let v0Service: any = null;
-    let typedV1Service: any = null;
+    let best: any = null;
+    let bestRank = 4;
 
     for (const service of services) {
         // A service may be a bare id string referencing a definition elsewhere;
@@ -71,31 +69,29 @@ export function discoverSearchService(
         const rawProfile = service.profile ?? service['dcterms:conformsTo'];
         const profile = Array.isArray(rawProfile) ? rawProfile[0] : rawProfile;
 
-        if (type === 'SearchService2') {
-            v2Service = service;
-        } else if (!v1Service && profile === SEARCH_1_PROFILE) {
-            v1Service = service;
-        } else if (!v0Service && profile === SEARCH_0_PROFILE) {
-            v0Service = service;
-        } else if (!typedV1Service && type === 'SearchService1') {
-            typedV1Service = service;
+        const rank =
+            type === 'SearchService2'
+                ? 0
+                : profile === SEARCH_1_PROFILE
+                  ? 1
+                  : profile === SEARCH_0_PROFILE
+                    ? 2
+                    : type === 'SearchService1'
+                      ? 3
+                      : 4;
+        // The last v2 service wins; every other kind keeps its first.
+        if (rank < bestRank || rank === 0) {
+            best = service;
+            bestRank = rank;
         }
     }
 
-    // Prefer v2 over v1 over v0.
-    const resolved: [any, 0 | 1 | 2][] = [
-        [v2Service, 2],
-        [v1Service, 1],
-        [v0Service, 0],
-        [typedV1Service, 1],
-    ];
-    for (const [service, version] of resolved) {
-        if (service) {
-            return { version, serviceId: getResourceId(service) ?? '' };
-        }
-    }
-
-    return null;
+    return best
+        ? {
+              version: ([2, 1, 0, 1] as const)[bestRank],
+              serviceId: getResourceId(best) ?? '',
+          }
+        : null;
 }
 
 /**
@@ -320,12 +316,11 @@ export function buildSearchAnnotations(
         if (!canvasId) return [];
 
         return group.hits.flatMap((hit) => {
-            const boundsArray =
-                hit.allBounds && hit.allBounds.length > 0
-                    ? hit.allBounds
-                    : hit.bounds
-                      ? [hit.bounds]
-                      : [];
+            const boundsArray = hit.allBounds?.length
+                ? hit.allBounds
+                : hit.bounds
+                  ? [hit.bounds]
+                  : [];
 
             return boundsArray.map((bounds: number[]) => ({
                 '@id': `urn:search-hit:${annotationIndex++}`,

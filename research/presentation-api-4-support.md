@@ -81,7 +81,7 @@ a Timeline as its `accompanyingContainer` (that is the spec's own example, for
 background audio).
 
 Lands in `renderer/companionCanvases.ts` (`COMPANION_PROPERTIES`), with doc
-ripples in `renderer/types.ts`, `state/viewer.svelte.ts` and `index.ts`. Accept
+ripples in `renderer/types.ts`, `state/viewer.ts` and `index.ts`. Accept
 both spellings; prefer the v4 one where a document carries both, matching the
 precedent `getCanvasBehaviors` already sets for `behavior` over `viewingHint`.
 
@@ -305,14 +305,14 @@ Sized against the code, not estimated in the abstract.
 Every item is a dual-read at a site that already dual-reads v2 against v3. The
 pattern, the tests and the doc-comment conventions all exist:
 
-| Change                                               | Site                                                       |
-| ---------------------------------------------------- | ---------------------------------------------------------- |
-| Two `*Container` names                               | `renderer/companionCanvases.ts` (`COMPANION_PROPERTIES`)   |
-| `Audio` alongside `Sound`                            | `plugin-av/src/sources.ts:155`                             |
-| `selector` may be an array                           | `utils/resolveCanvasImage.ts:208`                          |
-| `Timeline` where `Canvas` is accepted in Range items | `utils/structures.ts:129`, `state/manifests.svelte.ts:187` |
-| `totalItems` as an alias for `total`                 | `utils/collections.ts`                                     |
-| Don't warn on a Container we declined to render      | `utils/iiifParsing.ts` (`warnUnreadableCanvas`)            |
+| Change                                               | Site                                                     |
+| ---------------------------------------------------- | -------------------------------------------------------- |
+| Two `*Container` names                               | `renderer/companionCanvases.ts` (`COMPANION_PROPERTIES`) |
+| `Audio` alongside `Sound`                            | `plugin-av/src/sources.ts:155`                           |
+| `selector` may be an array                           | `utils/resolveCanvasImage.ts:208`                        |
+| `Timeline` where `Canvas` is accepted in Range items | `utils/structures.ts:129`, `state/manifests.ts:187`      |
+| `totalItems` as an alias for `total`                 | `utils/collections.ts`                                   |
+| Don't warn on a Container we declined to render      | `utils/iiifParsing.ts` (`warnUnreadableCanvas`)          |
 
 **`Timeline` costs almost nothing.** A Timeline carries `items` → AnnotationPage
 → Annotation exactly as a Canvas does, so `getPaintingAnnotations` needs no

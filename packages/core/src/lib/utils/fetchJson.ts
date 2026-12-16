@@ -1,4 +1,4 @@
-import type { RequestConfig } from '../types/config';
+import type { RequestConfig } from '../types/config.js';
 
 export async function fetchJson(url: string, requestConfig?: RequestConfig) {
     const response = await fetch(url, {

@@ -2,7 +2,7 @@
  * The dismissal lifecycle shared by the viewer's per-node overlays: Escape
  * closes, a pointer outside closes, and focus returns where it came from.
  *
- * A Svelte action rather than a component, so a popover and a docked panel
+ * An action (applied with `attachAction`) rather than a component, so a popover and a docked panel
  * section keep their own markup and still agree on the parts a reader notices.
  * Before this they disagreed: the canvas-info popover captured its invoker from
  * `document.activeElement` (the shadow HOST, not the control the reader left)
@@ -16,7 +16,7 @@
  * a different shape rather than a copy of this one.
  */
 
-import type { FocusMemory } from './focusMemory';
+import type { FocusMemory } from './focusMemory.js';
 
 /**
  * The selector addressing the toolbar toggle that opens the panel with `panelId`
@@ -70,7 +70,7 @@ export type DismissibleOptions = {
      * **Ordering invariant:** "was destroyed" is read once, at mount, from focus
      * memory. It is only true if the toolbar holding the invoker has already been
      * torn down by the time this action mounts — which is what the floating→rail
-     * hand-off does in a single Svelte flush, outgoing toolbar first, then the
+     * hand-off does in a single flush, outgoing toolbar first, then the
      * panel column. If that hand-off ever becomes asynchronous, or the panel
      * column mounts before the old toolbar is removed, the invoker still looks
      * connected here, `'orphaned'` reads false, and a left-docked panel silently
@@ -137,7 +137,12 @@ export function dismissible(node: HTMLElement, options: DismissibleOptions) {
     }
 
     function dismiss() {
-        invokerElement()?.focus();
+        const invoker = invokerElement();
+        // A closed toolbar is inert, so its toggles refuse focus; land on the control that reopens it.
+        (invoker?.closest('[inert]')
+            ? current.focusMemory?.resolve('[data-toolbar-toggle="open"]')
+            : invoker
+        )?.focus();
         current.onDismiss();
     }
 

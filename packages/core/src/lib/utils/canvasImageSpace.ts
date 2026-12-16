@@ -1,4 +1,4 @@
-import { isPositiveFinite } from './numbers';
+import { isPositiveFinite } from './numbers.js';
 
 export type CanvasImageSpaceDimensions = {
     canvasWidth: number;

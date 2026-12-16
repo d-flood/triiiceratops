@@ -127,6 +127,22 @@ export const PAIRINGS: Pairing[] = [
     // Primary used as text/icon on a neutral panel surface
     { fg: '--tri-color-primary-text', bg: '--tri-panel-bg', min: AA_NORMAL },
 
+    // The focus ring and selection marks on every surface a control sits on
+    ...[
+        '--tri-toolbar-bg',
+        '--tri-gallery-bg',
+        '--tri-input-bg',
+        '--tri-metadata-panel-bg',
+        '--tri-annotations-panel-bg',
+        '--tri-search-panel-bg',
+        '--tri-structures-panel-bg',
+        '--tri-collection-panel-bg',
+    ].map((bg) => ({
+        fg: '--tri-color-primary-text',
+        bg,
+        min: AA_NON_TEXT,
+    })),
+
     /*
      * The two indicators drawn OVER the image, each against the other's tone:
      * the surface's focus ring (outer band against inner) and the annotation
@@ -147,7 +163,7 @@ export const PAIRINGS: Pairing[] = [
      * The connector line from an annotation's panel row to its shape crosses the
      * same unknown pixels and answers it the same way: the ink in
      * `--tri-color-primary-text` over a wider casing in `--tri-viewer-bg`
-     * (`AnnotationOverlay.svelte`). It is a non-text indicator too, so 3:1 is its
+     * (`views/AnnotationOverlay.ts`). It is a non-text indicator too, so 3:1 is its
      * threshold as well.
      */
     { fg: '--tri-color-primary-text', bg: '--tri-viewer-bg', min: AA_NON_TEXT },
@@ -209,7 +225,7 @@ export function buildThemeEnv(css: string, theme: ThemeName): TokenEnv {
             s.includes(':where(:root, :host)') && !s.includes('[data-theme]'),
     );
     const derivedBody = findBlock(css, (s) =>
-        s.includes(':where(:root, :host, [data-theme])'),
+        s.includes(':where(:root, :host, [data-theme], [data-theme-config])'),
     );
     const themeBody = findBlock(css, (s) =>
         s.trim().endsWith(`[data-theme='${theme}']`),

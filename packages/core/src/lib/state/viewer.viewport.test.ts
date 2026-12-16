@@ -1,4 +1,4 @@
-import { flushSync } from 'svelte';
+import { flushSync } from '../reactive';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { configureLogging } from '../logging/logger';
@@ -8,7 +8,7 @@ import {
     ZERO_VIEWPORT_INSET,
 } from '../types/viewport';
 import type { ViewerError } from '../types/viewerError';
-import { ViewerState } from './viewer.svelte';
+import { ViewerState } from './viewer';
 
 /**
  * The public viewport API — commands, query-only reads, coordinate helpers, and

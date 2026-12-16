@@ -810,12 +810,12 @@ describe('planScene — multi-canvas layout', () => {
 
         it('reaches a fixed point: the reflow does not re-enter the guess', () => {
             // The reflow terminates only because the host's `knownMetadata` is
-            // append-only (`CanvasHost.requestMetadata`). Asserted here, in the
-            // pure function, because the invariant it rests on lives in a Svelte
-            // component: were a byte budget to evict facts alongside tiles, a
-            // canvas would fall back to the guess, resize, re-enter the pyramid
-            // tier, refetch, and resize back — thrashing at the tier boundary
-            // with nothing failing.
+            // append-only (`requestMetadata` in `canvasRenderer.ts`). Asserted
+            // here, in the pure function, because the invariant it rests on
+            // lives in the renderer's closure state: were a byte budget to
+            // evict facts alongside tiles, a canvas would fall back to the
+            // guess, resize, re-enter the pyramid tier, refetch, and resize
+            // back — thrashing at the tier boundary with nothing failing.
             const canvases = [staticCanvas('a', 1000, 750), unsized];
             const knownMetadata = byService({
                 unsized: { width: 400, height: 300, version: 3 as const },

@@ -20,14 +20,14 @@
  *
  * Nothing here clears to a colour. The viewer background is a CSS
  * `background-color` on a parent element, driven by theme tokens — which is why
- * the context is created with an alpha channel (see `CanvasHost.svelte`). It
+ * the context is created with an alpha channel (see `canvasRenderer.ts`). It
  * keeps theming entirely in CSS and honours the existing `transparentBackground`
  * config for free.
  */
 
-import type { PaintTransform } from './paintLayers';
-import type { ScenePlan, StaticImageDraw, TileKey, Viewport } from './types';
-import { isQuarterTurn, TURNS, viewportTransform } from './viewportMath';
+import type { PaintTransform } from './paintLayers.js';
+import type { ScenePlan, StaticImageDraw, TileKey, Viewport } from './types.js';
+import { isQuarterTurn, TURNS, viewportTransform } from './viewportMath.js';
 
 /** What the host has decoded and can hand the painter. */
 export interface PaintSources {

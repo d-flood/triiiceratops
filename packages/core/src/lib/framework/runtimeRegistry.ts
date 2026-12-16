@@ -14,7 +14,7 @@
  */
 
 import type { SelectorRuntime } from '../state/selectors/index.js';
-import type { ViewerState } from '../state/viewer.svelte.js';
+import type { ViewerState } from '../state/viewer.js';
 import type { ReadonlyViewerState } from './types.js';
 
 const runtimeByState = new WeakMap<object, SelectorRuntime>();

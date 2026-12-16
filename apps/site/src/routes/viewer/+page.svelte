@@ -19,7 +19,6 @@
 
     onMount(() => {
         void (async () => {
-            await import('triiiceratops/style.css');
             BareViewer = (await import('$lib/bare-viewer/BareViewer.svelte'))
                 .default;
         })();

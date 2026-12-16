@@ -7,9 +7,8 @@
             "readonly pluginApiVersion: string",
             "readonly capabilities: readonly string[]",
             "readonly plugins: PluginFactoryRegistry",
-            "readonly svelte: SharedSvelteRuntime['svelte']",
-            "readonly svelteInternal: SharedSvelteRuntime['svelteInternal']",
             "readonly core: SharedCoreUtils",
+            "readonly ui: Partial<SharedUi>",
             "readonly contentState?: BrowserContentState"
         ],
         "PluginFactoryRegistry": [
@@ -23,8 +22,8 @@
         "canvas-claim",
         "published-state",
         "shared-core-utils",
-        "shared-svelte-runtime",
+        "shared-ui",
         "transport-chrome"
     ],
-    "pluginApiVersion": "1.6.0"
+    "pluginApiVersion": "1.7.0"
 }

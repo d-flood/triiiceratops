@@ -1,11 +1,11 @@
-import { untrack } from 'svelte';
+import { untrack } from '../reactive.js';
 
-import { logger } from '../logging/logger';
-import type { ViewerState } from '../state/viewer.svelte';
-import { isViewStable } from '../state/viewStability';
-import type { ViewerError } from '../types/viewerError';
-import { captureViewTarget, serializeContentState } from './contentState';
-import { once } from './once';
+import { logger } from '../logging/logger.js';
+import type { ViewerState } from '../state/viewer.js';
+import { isViewStable } from '../state/viewStability.js';
+import type { ViewerError } from '../types/viewerError.js';
+import { captureViewTarget, serializeContentState } from './contentState.js';
+import { once } from './once.js';
 
 const claims = new Map<string, number>();
 

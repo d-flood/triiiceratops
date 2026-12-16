@@ -3,22 +3,22 @@
  *
  * Under a `require-trusted-types-for 'script'` policy the browser rejects a plain
  * string assigned to a DOM HTML sink (`innerHTML`, `<template>.innerHTML`,
- * `outerHTML`, …). Svelte 5 renders every component by assigning its compiled
- * template markup to `<template>.innerHTML` (`create_fragment_from_html`), and
- * the viewer/plugins render trusted, build-time markup through `{@html}`.
+ * `outerHTML`, …). The viewer writes its build-time icon SVG through
+ * `innerHTML`, and Svelte-compiled plugins (including those on the shared
+ * runtime shim) assign their compiled templates to `<template>.innerHTML`.
  * Neither path can pass a `TrustedHTML` object, so the only way the viewer can
  * render under Trusted Types is a **default** policy that certifies these
  * strings.
  *
  * This is a pass-through default policy by design: every string it attests is
  * the viewer's own build-time markup (the generated icon SVG, the plugin icon
- * descriptor's inner SVG) or Svelte's own compiled templates. The policy
+ * descriptor's inner SVG) or a Svelte-compiled plugin's templates. The policy
  * therefore attests already-trusted markup rather than re-sanitizing — which
  * would corrupt the viewer's own SVG output.
  *
  * Untrusted HTML no longer passes through here at all. `utils/sanitizeHtml`'s
  * `renderIiifRichText` builds a `DocumentFragment` out of fresh nodes and
- * `SanitizedHtml.svelte` inserts it with `replaceChildren`, so IIIF rich text
+ * `dom.ts` inserts it with `replaceChildren`, so IIIF rich text
  * reaches no HTML sink and needs no certification.
  *
  * Good-citizen guards:
@@ -45,8 +45,8 @@ interface TrustedTypePolicyFactory {
 let installed = false;
 
 /**
- * Install the viewer's pass-through Trusted Types **default** policy so Svelte
- * rendering and the viewer's own `{@html}` output work under
+ * Install the viewer's pass-through Trusted Types **default** policy so plugin
+ * templates and the viewer's own icon markup work under
  * `require-trusted-types-for 'script'`. Idempotent and safe to call eagerly on
  * every viewer/element module load; a no-op everywhere Trusted Types is absent.
  */

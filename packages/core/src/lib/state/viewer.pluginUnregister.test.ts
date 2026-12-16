@@ -21,17 +21,17 @@
 // RECORD, not the container. It never calls a layer's `mount`, so a mount
 // cleanup cannot run in this file at all. The two halves of "disposal runs the
 // mount cleanup and removes the container" are asserted at the render site
-// instead — `../components/TriiiceratopsViewer.overlayLayers.svelte.test.ts` for
+// instead — `../views/Viewer.overlayLayers.test.ts` for
 // the mount/cleanup lifecycle in jsdom, and
 // `../../../tests/canvas-renderer-overlay-layer.spec.ts` for the geometry and
 // lifetime claims that need a real browser.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ViewerState } from './viewer.svelte';
+import { ViewerState } from './viewer';
 import type { IconDescriptor } from '../types/plugin';
 
-vi.mock('./manifests.svelte', () => ({
+vi.mock('./manifests', () => ({
     manifestsState: {
         fetchManifest: vi.fn(),
         fetchResource: vi.fn(),
@@ -175,7 +175,7 @@ describe('ViewerState.unregisterPlugin', () => {
         // state never calls a layer's `mount`, so it never runs the cleanup that
         // returns either: mounting is the render site's job. That the container is
         // removed and the mount cleanup RUNS is asserted where the render site is
-        // — `TriiiceratopsViewer.overlayLayers.svelte.test.ts` in jsdom, and
+        // — `Viewer.overlayLayers.test.ts` in jsdom, and
         // `tests/canvas-renderer-overlay-layer.spec.ts` in a real browser.
         expect(state.overlayLayers).toEqual([]);
         // And the plugin's own dispose, if its teardown does get there, is now a

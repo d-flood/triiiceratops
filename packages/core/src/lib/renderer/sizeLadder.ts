@@ -44,8 +44,8 @@
  * `tilePyramid.tileRequest`.
  */
 
-import type { PyramidLevel, TilePyramid } from './tilePyramid';
-import type { ImageServiceFacts } from './types';
+import type { PyramidLevel, TilePyramid } from './tilePyramid.js';
+import type { ImageServiceFacts } from './types.js';
 
 /**
  * The level-bearing string out of a `profile`, whatever shape it arrived in.

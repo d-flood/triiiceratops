@@ -9,13 +9,11 @@ western text downloads less of it. They are derived from the committed
 originals in this directory by `node scripts/subset-fonts.mjs`, which anyone can
 re-run to reproduce them, and they are covered by this same license.
 
-Two facts about them, stated plainly rather than characterised. The derived
-files keep the upstream name records unchanged, and each is served under the
-same family name as the original it came from, as one `unicode-range` slice of
-that family — which is how Google Fonts serves these same Adobe families. And
-no glyph is removed from what a reader can see: the full faces remain declared
-and are fetched on demand for anything the slices do not carry, so the rendered
-result is identical to serving the originals alone.
+TriiiceratopsSerif-Roman-Latin.woff2 and TriiiceratopsSerif-Italic-Latin.woff2
+are renamed derivatives of Source Serif 4. They fix optical size at 20 and
+retain the full variable weight axis. The original faces remain available for
+other codepoints. The other slices retain the upstream name records
+and variation axes.
 
 Source Serif 4 (SourceSerif4Variable-Roman.woff2, SourceSerif4Variable-Italic.woff2,
 and the -Latin and -LatinExt files derived from each)

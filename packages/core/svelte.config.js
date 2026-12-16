@@ -6,9 +6,7 @@ export default {
     // for more information about preprocessors
     preprocess: vitePreprocess(),
     // No component is compiled as a custom element: `<triiiceratops-viewer>` is
-    // the hand-written element in src/lib/components/viewerElement.svelte.ts.
-    // The element builds set `configFile: false` and repeat this rule; their
-    // `noCustomElementGuard` fails a build that compiles one anyway.
+    // the hand-written element in src/lib/views/ViewerElement.ts.
     compilerOptions: {
         customElement: false,
     },

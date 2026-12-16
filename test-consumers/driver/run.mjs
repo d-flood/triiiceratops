@@ -2,13 +2,7 @@
 // Packed-consumer test harness driver. Every fixture consumes only the packed tarball.
 
 import { chromium, firefox, webkit } from '@playwright/test';
-import {
-    existsSync,
-    mkdirSync,
-    readdirSync,
-    readFileSync,
-    writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
@@ -16,7 +10,6 @@ import {
     assertChromiumGpu,
     launchOptions,
 } from '../../scripts/playwright-gpu.ts';
-import { assertTarballCss } from './assert-tarball-css.mjs';
 import {
     assertCoreExportTargets,
     assertCoreOptionalPeers,
@@ -163,27 +156,6 @@ export async function buildAndPack(tarballDir) {
         step(`${pkg.filter}: → ${pkg.tarballName}`);
     }
     return tarballs;
-}
-
-async function assertCssFromTarball(tarballPath, tarballDir) {
-    heading('Tarball-level CSS assertions (triiiceratops/style.css)');
-    await run('tar', [
-        'xzf',
-        tarballPath,
-        '-C',
-        tarballDir,
-        'package/dist/triiiceratops.css',
-    ]);
-    const css = readFileSync(
-        join(tarballDir, 'package', 'dist', 'triiiceratops.css'),
-        'utf8',
-    );
-    const { ok, checks } = assertTarballCss(css);
-    for (const chk of checks) {
-        (chk.ok ? pass : fail)(`css: ${chk.name}`, chk.detail);
-    }
-    results.push({ label: 'tarball-css', ok, detail: '' });
-    return ok;
 }
 
 async function assertContentsFromTarballs(tarballs) {
@@ -387,7 +359,9 @@ const BROWSER_TYPES = { chromium, firefox, webkit };
 
 /** Import both framework subpaths DOM-free and assert no registration side effect. */
 async function assertFrameworkNodeImport(coreTarball, workRoot) {
-    heading('Framework subpaths import in Node with no browser globals');
+    heading(
+        'Core and framework subpaths import in Node with no browser globals',
+    );
     const dir = join(workRoot, 'framework-node-import');
     mkdirSync(dir, { recursive: true });
     writeFileSync(
@@ -417,8 +391,15 @@ for (const name of ['window', 'document', 'customElements']) {
     }
 }
 
+const core = await import('triiiceratops');
+const selectors = await import('triiiceratops/selectors');
 const react = await import('triiiceratops/react');
 const vue = await import('triiiceratops/vue');
+
+if (!Array.isArray(core.BUILTIN_THEMES)) throw new Error('triiiceratops is missing BUILTIN_THEMES');
+if (typeof selectors.createSelectorRuntime !== 'function') {
+    throw new Error('triiiceratops/selectors is missing createSelectorRuntime');
+}
 
 const reactExports = [
     'TriiiceratopsViewer',
@@ -451,13 +432,13 @@ if (vue.default !== undefined) throw new Error('triiiceratops/vue has a default 
 // runtime namespace the element bundle installs was never bootstrapped.
 for (const name of ['window', 'document', 'customElements']) {
     if (typeof globalThis[name] !== 'undefined') {
-        throw new Error('importing a framework subpath created a \`' + name + '\` global');
+        throw new Error('importing a core subpath created a \`' + name + '\` global');
     }
 }
 if (globalThis.Triiiceratops !== undefined) {
-    throw new Error('importing a framework subpath bootstrapped the browser runtime');
+    throw new Error('importing a core subpath bootstrapped the browser runtime');
 }
-console.log('framework subpaths import cleanly in Node');
+console.log('core and framework subpaths import cleanly in Node');
 `.trimStart(),
     );
 
@@ -477,7 +458,7 @@ console.log('framework subpaths import cleanly in Node');
         detail = err.message.split('\n').slice(0, 6).join(' | ');
     }
     (ok ? pass : fail)(
-        'node-import: triiiceratops/react + /vue evaluate with no browser globals',
+        'node-import: triiiceratops, /selectors, /react and /vue evaluate with no browser globals',
         detail,
     );
     results.push({ label: 'framework-node-import', ok, detail });
@@ -579,12 +560,6 @@ async function main() {
     await assertChromiumGpu();
     try {
         const tarballs = await buildAndPack(packDir);
-        const cssOk = await assertCssFromTarball(
-            tarballs.triiiceratops,
-            packDir,
-        );
-        allOk = allOk && cssOk;
-
         const contentsOk = await assertContentsFromTarballs(tarballs);
         allOk = allOk && contentsOk;
 

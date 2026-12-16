@@ -42,7 +42,7 @@
         "build:iife": "BUILD_FORMAT=iife vite build",
         "build:types": "tsc -p tsconfig.build.json",
         "check:shared-runtime": "node ./scripts/check-shared-runtime.mjs",
-        "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc -p tsconfig.build.json --noEmit",
+        "check": "tsc -p tsconfig.json && tsc -p tsconfig.build.json --noEmit",
         "test": "vitest run",
         "clean": "rm -rf dist",
         "test:coverage": "vitest run --coverage",
@@ -51,23 +51,13 @@
     },
     "peerDependencies": {
         "@triiiceratops/plugin-sdk": "workspace:^",
-        "svelte": "^5.57.2",
         "triiiceratops": "workspace:^"
     },
-    "peerDependenciesMeta": {
-        "svelte": {
-            "optional": true
-        }
-    },
     "devDependencies": {
-        "@sveltejs/vite-plugin-svelte": "^6.2.4",
         "@triiiceratops/plugin-sdk": "workspace:*",
-        "@triiiceratops/ui": "workspace:*",
         "@types/node": "^24.10.1",
         "@vitest/coverage-v8": "4.0.15",
         "happy-dom": "^20.11.6",
-        "svelte": "5.57.2",
-        "svelte-check": "^4.3.4",
         "triiiceratops": "workspace:*",
         "typescript": "~5.9.3",
         "vite": "^6.0.0",

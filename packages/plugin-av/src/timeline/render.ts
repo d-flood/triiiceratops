@@ -18,6 +18,8 @@ export interface WaveformView {
     readonly playhead: number | null;
     readonly waveColor: string;
     readonly playheadColor: string;
+    /** Flanks the playhead so it reads against the waveform it crosses. */
+    readonly casingColor: string;
 }
 
 /**
@@ -143,6 +145,9 @@ export function drawWaveform(
     if (view.playhead === null) return;
     const x = (view.playhead - startTime) / secondsPerPixel;
     if (x < 0 || x > width) return;
+    const at = Math.min(x, width - 1);
+    ctx.fillStyle = view.casingColor;
+    ctx.fillRect(at - 1, 0, 3, height);
     ctx.fillStyle = view.playheadColor;
-    ctx.fillRect(Math.min(x, width - 1), 0, 1, height);
+    ctx.fillRect(at, 0, 1, height);
 }

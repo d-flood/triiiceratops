@@ -25,9 +25,9 @@
  * `createImageBitmap` and asserts all of it.
  */
 
-import type { StaticImageDraw } from './types';
-import { decodeImage } from './decodeImage';
-import { staticImageFailures } from './staticImageFailures';
+import type { StaticImageDraw } from './types.js';
+import { decodeImage } from './decodeImage.js';
+import { staticImageFailures } from './staticImageFailures.js';
 
 /** A decoded image the painter can draw. */
 export type DecodedImage = ImageBitmap | HTMLImageElement;
@@ -224,9 +224,11 @@ export function createStaticImages(options: StaticImagesOptions): StaticImages {
         has: (key) => key in images,
 
         clear() {
-            for (const key of Object.keys(urls)) release(key);
-            for (const key of Object.keys(urls)) delete urls[key];
-            for (const key of Object.keys(owners)) delete owners[key];
+            for (const key of Object.keys(urls)) {
+                release(key);
+                delete urls[key];
+                delete owners[key];
+            }
         },
     };
 }

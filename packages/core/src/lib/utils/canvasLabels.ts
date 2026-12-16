@@ -1,4 +1,4 @@
-import { resolveLanguageValue } from './languageMap';
+import { resolveLanguageValue } from './languageMap.js';
 
 /**
  * A canvas's display label, version-neutral.
@@ -15,18 +15,10 @@ export function getCanvasLabel(
     fallbackIndex?: number,
     preferredLocale?: string,
 ): string {
-    const fallback =
-        fallbackIndex === undefined
+    return (
+        resolveLanguageValue(canvas?.label, preferredLocale) ||
+        (fallbackIndex === undefined
             ? 'Untitled canvas'
-            : `Canvas ${fallbackIndex + 1}`;
-
-    const rawLabel = canvas?.label;
-    if (rawLabel) {
-        const resolved = resolveLanguageValue(rawLabel, preferredLocale);
-        if (resolved) {
-            return resolved;
-        }
-    }
-
-    return fallback;
+            : `Canvas ${fallbackIndex + 1}`)
+    );
 }

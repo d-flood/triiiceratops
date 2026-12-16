@@ -43,9 +43,8 @@ test.describe('the unicode-range split', () => {
     /**
      * The split's two halves, and neither is worth anything without the other.
      *
-     * A page of western text must fetch slices only: the full roman is 419 KB
-     * against the slice's 192 KB, and one glyph outside the slice's range
-     * fetches the whole thing to paint it. That already happened once — the
+     * A page of western text must fetch slices only. One glyph outside the
+     * slice's range fetches the full face to paint it. That happened with the
      * rail's rightwards arrow, U+2192, which Google's own `latin` range omits
      * while carrying U+2191 and U+2193 either side of it. It cost the front
      * page four points and read as entirely correct in the stylesheet.

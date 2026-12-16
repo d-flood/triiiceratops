@@ -82,14 +82,13 @@ describe('declared compatibility', () => {
 
     // Without these the plugin activates on a core with no claim seam and renders
     // its stages on top of an unsupported-content placard it cannot suppress; or
-    // on a core with no shared Svelte runtime and no curated utilities to
-    // consume — of neither of which its IIFE carries a copy; or on a core with
+    // on a core with no curated utilities to consume, of which its IIFE carries
+    // no copy; or on a core with
     // nowhere to register playback controls, which would stage a recording and
     // leave a reader no way to play it.
     it('requires the seams it cannot work without', () => {
         expect(AvPlugin.requiredCapabilities).toEqual([
             'canvas-claim',
-            'shared-svelte-runtime',
             'shared-core-utils',
             'transport-chrome',
         ]);
@@ -105,16 +104,6 @@ describe('declared compatibility', () => {
         ).toContain('"transport-chrome"');
     });
 
-    it('is refused by a core that shares no Svelte runtime', () => {
-        expect(
-            refusalAgainst({
-                capabilities: capabilities.filter(
-                    (name) => name !== 'shared-svelte-runtime',
-                ),
-            }),
-        ).toContain('"shared-svelte-runtime"');
-    });
-
     it('is refused by a core that shares no core utilities', () => {
         expect(
             refusalAgainst({
@@ -126,9 +115,8 @@ describe('declared compatibility', () => {
     });
 
     /**
-     * `svelte/internal` is private API with no semver guarantee, so the range
-     * must still refuse a future major: the caret over the 1.x line admits the
-     * prerelease this plugin was built against and every 1.x core after it —
+     * The range must still refuse a future major: the caret over the 1.x line
+     * admits the prerelease this plugin was built against and every 1.x core after it —
      * including the stable the release tooling mints from it — while 2.0.0
      * stays refused. Pinned as a literal so the floor moves only deliberately,
      * at a core major, and never drifts as release busywork.

@@ -10,6 +10,7 @@
 //   - dist/state/selectors/index.d.ts
 //   - dist/svelte.d.ts
 //   - dist/testing/index.d.ts
+//   - dist/ui.d.ts
 //   - dist/vue.d.ts
 
 // ======================================================================
@@ -34,12 +35,12 @@
  * activation is explicit, per viewer, and negotiated later (CONTEXT.md
  * **Activation**).
  *
- * The namespace also carries core's **shared Svelte runtime** — see
- * {@link SharedSvelteRuntime} — and its **shared core utilities** — see
- * {@link SharedCoreUtils}.
+ * The namespace also carries core's **shared core utilities** — see
+ * {@link SharedCoreUtils} — and `triiiceratops/ui` — see {@link SharedUi}.
  */
-import type { SdkPlugin } from './types/plugin';
-import type { BROWSER_CONTENT_STATE } from './utils/contentState';
+import type { SdkPlugin } from './types/plugin.js';
+import type * as UiModule from './ui.js';
+import type { BROWSER_CONTENT_STATE } from './utils/contentState.js';
 /** The custom-element tag both Web Component entries register. */
 export declare const VIEWER_ELEMENT_TAG = "triiiceratops-viewer";
 /** The property name of the namespace on the global object. */
@@ -66,75 +67,15 @@ export interface PluginFactoryRegistry {
     list(): readonly SdkPlugin[];
 }
 /**
- * Core's **shared Svelte runtime**: the compiler helpers a first-party plugin
- * IIFE reads off this namespace instead of bundling a second copy of Svelte.
- *
- * ## Why it exists
- *
- * The published bundle-size comparison measures `triiiceratops-element.iife.js`
- * against viewers that already do audio and video, and the headroom is small. A
- * Svelte plugin that ships its own runtime spends roughly half of it on bytes no
- * reader can see: a representative transport component measured 13.24 KB gzip
- * bundled against 1.51 KB sharing core's. Core pays essentially nothing to share,
- * because it already uses every helper listed here — exposing them retains
- * nothing that was not already retained.
- *
- * ## Three rules, none optional
- *
- * 1. **The list is curated and small; never `export *`.** Re-exporting the whole
- *    `svelte/internal/client` namespace was measured at **+8,837 gzip on core**:
- *    it defeats tree-shaking and retains all ~200 exports. Curation IS the
- *    mechanism, not a tidiness preference. Derive additions by compiling the
- *    plugin's real components and reading the `$.<name>` references out of the
- *    output — never by guessing, and never by adding "while we are here".
- * 2. **Growth is gated by the size ratchet.** A plugin reaching for a Svelte
- *    feature core does not already use adds a helper here, and
- *    `pnpm size:check` fails against the recorded element baseline. That is
- *    the intended alarm: a core-size increase from a plugin change means plugin
- *    bytes are moving into core, and it must be read that way rather than
- *    re-baselined.
- * 3. **Version skew fails closed**, and in two places, because one is not
- *    enough. A consuming plugin declares the `shared-svelte-runtime` capability
- *    and an EXACT `coreRange`, so activation refuses a core that shares no
- *    runtime or is not the one the plugin was built against — `svelte/internal`
- *    is private API with no semver guarantee, so the contract is "same repo,
- *    same release, same Svelte version". But activation is far too late on its
- *    own: a compiled component dereferences these helpers at MODULE scope, so a
- *    plugin IIFE loaded against an absent or skewed core throws before it can
- *    register, let alone negotiate. The consuming bundle therefore also carries
- *    a gate ahead of its own body that checks this namespace and reports what is
- *    missing (see `sharedRuntimeGate.ts` in `@triiiceratops/plugin-av`).
- *    This is a FIRST-PARTY-ONLY privilege: a third-party plugin is released
- *    independently of core and must keep bundling its own runtime, which is what
- *    the `/docs/plugin-authoring/` page goes on telling external authors to do.
- *
- * A plugin consuming this reads it before it can do anything else, so its script
- * must load AFTER core's — the one ordering constraint in an otherwise
- * order-independent namespace.
- */
-export interface SharedSvelteRuntime {
-    /**
-     * The public `svelte` entry points a plugin's own code calls: `mount`,
-     * `unmount`, `getContext`.
-     */
-    readonly svelte: Readonly<Record<string, unknown>>;
-    /**
-     * The `svelte/internal/client` helpers the plugin's COMPILED components
-     * reference.
-     */
-    readonly svelteInternal: Readonly<Record<string, unknown>>;
-}
-/**
  * Core's **shared core utilities**: a curated handful of core's own functions a
  * first-party plugin IIFE reads off this namespace instead of bundling a second
  * copy of the modules behind them.
  *
- * Same privilege as {@link SharedSvelteRuntime}, granted the same way and fenced
- * by the same three rules:
+ * Fenced by three rules:
  *
  * 1. **The list is curated and small; never `export *`.** A name goes on it
  *    because a first-party plugin reads it now, and the set is exactly what
- *    `@triiiceratops/plugin-av` reads. `export *` would defeat tree-shaking and
+ *    the first-party plugins read. `export *` would defeat tree-shaking and
  *    retain core's whole utility surface, which is the thing this mechanism
  *    exists to avoid.
  * 2. **Growth is gated by the size ratchet.** Exposing a function whose logic
@@ -151,13 +92,18 @@ export interface SharedSvelteRuntime {
  *    module statement, because a compiled module dereferences these at load,
  *    long before activation could refuse anything.
  *
- * This is a FIRST-PARTY-ONLY privilege, as the Svelte runtime is, and for the
- * same reason: it holds only because core and plugin are built and released from
- * one repository at one version. The `/docs/plugin-authoring/` page goes on
+ * This is a FIRST-PARTY-ONLY privilege: it holds only because core and plugin
+ * are built and released from one repository at one version. The `/docs/plugin-authoring/` page goes on
  * telling third-party authors to bundle their own copies.
  */
 export type SharedCoreUtils = Readonly<Record<string, unknown>>;
 export type BrowserContentState = typeof BROWSER_CONTENT_STATE;
+/**
+ * `triiiceratops/ui`, published for plugin IIFEs that leave it unbundled. Public,
+ * semver-governed API, so it needs no exact version pin; the `shared-ui`
+ * capability refuses a core that predates it.
+ */
+export type SharedUi = typeof UiModule;
 /**
  * The browser runtime descriptor. `coreVersion`,
  * `pluginApiVersion`, and `capabilities` are empty until core loads and fills
@@ -169,12 +115,10 @@ export interface TriiiceratopsBrowserRuntime {
     readonly pluginApiVersion: string;
     readonly capabilities: readonly string[];
     readonly plugins: PluginFactoryRegistry;
-    /** See {@link SharedSvelteRuntime}. Filled only by core. */
-    readonly svelte: SharedSvelteRuntime['svelte'];
-    /** See {@link SharedSvelteRuntime}. Filled only by core. */
-    readonly svelteInternal: SharedSvelteRuntime['svelteInternal'];
     /** See {@link SharedCoreUtils}. Filled only by core. */
     readonly core: SharedCoreUtils;
+    /** See {@link SharedUi}. Empty until core loads. */
+    readonly ui: Partial<SharedUi>;
     /** Absent until core loads. */
     readonly contentState?: BrowserContentState;
 }
@@ -218,18 +162,14 @@ export interface InstallCoreOptions {
     /** The custom-element constructor to register for {@link tag}. */
     elementCtor: CustomElementConstructor;
     /**
-     * The {@link SharedSvelteRuntime} to publish on the namespace. Supplied by
-     * the Web Component entries from `shared-svelte-runtime.ts`; omitted by
-     * callers that have no business shipping a Svelte runtime.
-     */
-    svelteRuntime?: SharedSvelteRuntime;
-    /**
      * The {@link SharedCoreUtils} to publish on the namespace. Supplied by the
      * Web Component entries from `shared-core-utils.ts`, and passed in rather
-     * than imported here for the same reason the Svelte runtime is: this module
-     * is reached by the framework substrate behind `./react` and `./vue`.
+     * than imported here because this module is reached by the framework
+     * substrate behind `./react` and `./vue`.
      */
     coreUtils?: SharedCoreUtils;
+    /** See {@link SharedUi}; passed in for the same reason as {@link coreUtils}. */
+    ui?: SharedUi;
     contentState?: BrowserContentState;
     /** Tag to register. Defaults to {@link VIEWER_ELEMENT_TAG}. */
     tag?: string;
@@ -252,61 +192,32 @@ export declare function installBrowserRuntime(options: InstallCoreOptions): Trii
 // ======================================================================
 // FILE: dist/components/TriiiceratopsViewer.svelte.d.ts
 // ======================================================================
-import { ViewerState } from '../state/viewer.svelte';
-import type { BuiltInTheme, ThemeConfig } from '../theme/types';
-import type { SearchProvider, ViewerConfig } from '../types/config';
-import type { SdkPlugin, PluginError } from '../types/plugin';
-import type { ViewerError } from '../types/viewerError';
-import type { CanvasRegion } from '../utils/contentState';
-interface Props {
-    manifestId?: string;
+import { type ViewerAttributeProps } from '../framework/props.js';
+import type { BuiltInTheme, ThemeConfig } from '../theme/types.js';
+import type { SearchProvider, ViewerConfig } from '../types/config.js';
+import { type PluginError, type SdkPlugin } from '../types/plugin.js';
+import { type ViewerError } from '../types/viewerError.js';
+import type { ViewerState } from '../state/viewer.js';
+import type { CanvasRegion } from '../utils/contentState.js';
+interface Props extends Omit<ViewerAttributeProps, 'theme'> {
+    /** Inline IIIF Manifest, as parsed JSON. */
     manifestJson?: any;
-    canvasId?: string;
-    /**
-     * A IIIF Content State naming the view to open (ADR 0006): a bare IIIF
-     * URI, an Annotation as JSON, or that Annotation base64url-encoded.
-     *
-     * Ignored whenever {@link manifestId} or {@link manifestJson} is set,
-     * and its canvas and region yield to {@link canvasId} and
-     * {@link initialCanvasRegion} — the discrete inputs are the
-     * manual-driving API and win. Ingestion never throws: what cannot be
-     * honored degrades, reporting on the `content-state` scope of the
-     * `viewererror` channel.
-     */
-    contentState?: string;
-    /**
-     * Opt in to reading the content state URL parameter from the host's
-     * address, once on mount (ADR 0006). Off by default, and the
-     * lowest-precedence source: a viewer dropped into a page it does not
-     * own must not consume a parameter meant for the host application.
-     */
-    readContentStateFromUrl?: boolean;
-    writeContentStateToUrl?: boolean;
-    /** Content state URL parameter. Defaults to `iiif-content`; live for writes. */
-    contentStateUrlParam?: string;
-    /**
-     * Opt in to opening a IIIF content state dropped onto the viewer
-     * (cookbook recipe 0599). Off by default, for the reason the URL
-     * parameter is: a viewer dropped into a page it does not own must not
-     * swallow a drop the host meant to handle itself.
-     *
-     * A drop is the reader's own gesture rather than a view source the
-     * host declared, so it opens what it names even when the host drives
-     * this viewer with {@link manifestId}. The precedence ADR 0006 sets
-     * out orders the DECLARED sources among themselves; it does not make
-     * a host's initial choice permanent against the reader.
-     */
-    acceptDroppedContentState?: boolean;
-    plugins?: readonly SdkPlugin[] | null | boolean;
     /** Built-in theme name. Unset paints the defaults, which are `light`. */
     theme?: BuiltInTheme;
     /** Custom theme configuration to override the base theme's values. */
     themeConfig?: ThemeConfig;
     /** Configuration options for the viewer UI */
     config?: ViewerConfig;
+    /**
+     * Framework-neutral SDK plugins. Activation lifetime is keyed to plugin
+     * identity, so re-supplying an equal list leaves running plugins untouched.
+     */
+    plugins?: readonly SdkPlugin[] | null | boolean;
+    /** Host-supplied custom search backend, or `null` for the built-in path. */
     searchProvider?: SearchProvider | null;
     /** Bindable viewer state instance for external access (Svelte consumers) */
     viewerState?: ViewerState;
+    /** Region of the first canvas to frame on load. */
     initialCanvasRegion?: CanvasRegion | null;
     /**
      * Host callback for the structured plugin-failure channel. Called with
@@ -323,6 +234,12 @@ interface Props {
      * operation failures without scraping the console.
      */
     onviewererror?: (error: ViewerError) => void;
+    /** Whether to automatically register the custom element. A registration elsewhere still upgrades this host. */
+    autoRegister?: boolean;
+    /** Class for the `<triiiceratops-viewer>` element. */
+    class?: string;
+    /** Inline style for the element, applied after its full-size defaults. */
+    style?: string;
 }
 declare const TriiiceratopsViewer: import("svelte").Component<Props, {}, "viewerState">;
 type TriiiceratopsViewer = ReturnType<typeof TriiiceratopsViewer>;
@@ -477,8 +394,8 @@ export {};
 // ======================================================================
 // FILE: dist/components/viewerControls.d.ts
 // ======================================================================
-import type { IconName } from '../generated/icons';
-import { getCanvasId } from '../utils/iiifIds';
+import type { IconName } from '../generated/icons.js';
+import { getCanvasId } from '../utils/iiifIds.js';
 export type ChoiceGroup = {
     canvasId: string;
     choices: any[];
@@ -569,6 +486,110 @@ export declare function getVisibleCanvasEntries({ canvases, currentCanvasId, cur
 export declare function getVisibleChoiceGroups({ canvases, currentCanvasId, currentCanvasIndex, viewingMode, pagedOffset, viewingDirection, getSelectedChoice, }: VisibleChoiceGroupArgs): ChoiceGroup[];
 
 // ======================================================================
+// FILE: dist/dom.d.ts
+// ======================================================================
+/**
+ * Compact reactive DOM builder & core UI primitives.
+ */
+import { type IconName, type IconWeight } from './generated/icons.js';
+import type { IconDescriptor, PluginMountThunk } from './types/plugin.js';
+export type MaybeFn<T> = T | (() => T);
+export type Child = Node | string | number | boolean | null | undefined | Child[] | (() => Child);
+export interface Props {
+    class?: MaybeFn<string | false | null | undefined>;
+    style?: MaybeFn<string | false | null | undefined>;
+    ref?(el: Element): void;
+    [key: string]: unknown;
+}
+export declare function h<K extends keyof HTMLElementTagNameMap>(tag: K, props?: Props | string | null, ...children: Child[]): HTMLElementTagNameMap[K];
+export declare function h(tag: string, props?: Props | string | null, ...children: Child[]): HTMLElement;
+export declare const svg: (tag: string, props?: Props | string | null, ...children: Child[]) => SVGElement;
+export declare function show<T>(when: () => T, render: (value: () => NonNullable<T>) => Child, fallback?: () => Child): Node;
+export declare function keyed<K>(keyFn: () => K, render: (key: K) => Child): Node;
+export declare function list<T, K>(itemsFn: () => readonly T[], keyFn: (item: T, index: number) => K, render: (item: () => T, index: () => number) => Node): Node;
+export declare function mountView(target: ParentNode, build: () => Child): () => void;
+export declare const cx: (...parts: (string | false | null | undefined)[]) => string;
+export declare function icon(name: MaybeFn<IconName>, opts?: {
+    size?: number | string;
+    weight?: MaybeFn<IconWeight>;
+    color?: string;
+    class?: MaybeFn<string>;
+    label?: string;
+}): SVGElement;
+export declare function sanitizedHtml(opts: {
+    html: MaybeFn<string | undefined>;
+    class?: MaybeFn<string | undefined>;
+    tag?: 'div' | 'dd';
+}): HTMLElement;
+export declare function pluginMountHost(getThunk: () => PluginMountThunk): HTMLElement;
+export declare function attachAction<T>(node: HTMLElement, action: (el: HTMLElement, opts: T) => {
+    update?: (o: T) => void;
+    destroy?: () => void;
+}, getOpts: () => T): void;
+export declare function pluginIcon(desc: MaybeFn<IconDescriptor | undefined>, opts?: {
+    size?: number | string;
+    color?: string;
+    class?: string;
+    label?: string;
+}): SVGElement;
+export type UiVariant = 'default' | 'primary' | 'neutral' | 'success' | 'warning' | 'error';
+export type UiSize = 'xs' | 'sm' | 'md' | 'lg';
+export interface ButtonOpts extends Props {
+    variant?: MaybeFn<UiVariant>;
+    size?: UiSize;
+    circle?: boolean;
+    square?: boolean;
+    ghost?: boolean;
+    outline?: boolean;
+    active?: MaybeFn<boolean>;
+}
+export declare function uiButton(opts: ButtonOpts, ...children: Child[]): HTMLButtonElement;
+export declare function uiBadge(opts: {
+    variant?: UiVariant;
+    size?: UiSize;
+    outline?: boolean;
+    soft?: boolean;
+    class?: string;
+    style?: string;
+}, ...children: Child[]): HTMLSpanElement;
+export declare const uiSpinner: (opts?: {
+    size?: UiSize | "xl";
+    class?: string;
+    style?: string;
+}) => HTMLSpanElement;
+export declare function uiTextInput(opts: {
+    value: () => string;
+    onInput: (val: string) => void;
+    size?: UiSize;
+    ghost?: boolean;
+    type?: string;
+    placeholder?: MaybeFn<string>;
+    disabled?: MaybeFn<boolean>;
+    class?: string;
+    style?: string;
+    onkeydown?: (e: KeyboardEvent) => void;
+    'aria-label'?: MaybeFn<string>;
+    ref?: (el: HTMLInputElement) => void;
+}): HTMLInputElement;
+export interface NativeSelectOption {
+    value: string;
+    label: string;
+    disabled?: boolean;
+}
+export declare function uiNativeSelect(opts: Props & {
+    value: () => string;
+    options: () => NativeSelectOption[];
+    size?: UiSize;
+    class?: string;
+    style?: string;
+}): HTMLSelectElement;
+export declare function uiRange(opts: Props & {
+    value: () => number;
+    size?: UiSize;
+    onInput?: (value: number, e: Event) => void;
+}): HTMLInputElement;
+
+// ======================================================================
 // FILE: dist/framework/applier.d.ts
 // ======================================================================
 /**
@@ -577,9 +598,9 @@ export declare function getVisibleChoiceGroups({ canvases, currentCanvasId, curr
  * It exists because "assign an object prop to a custom element" has three
  * hazards that are easy to get wrong once per framework:
  *
- * 1. **It must not wait for registration.** Svelte's custom element ports
- *    properties assigned BEFORE upgrade into its props record on connect
- *    (`custom-element.js` `connectedCallback`), so imperative assignment is
+ * 1. **It must not wait for registration.** The element ports properties
+ *    assigned BEFORE upgrade into its props record on connect
+ *    (`ViewerElement`'s `connectedCallback`), so imperative assignment is
  *    safe in either order. Gating assignment on the element bundle's dynamic
  *    import would gate first paint on a network round trip for no benefit —
  *    and, in Vue, routing these values through vnode props instead would let
@@ -669,7 +690,7 @@ export declare function createViewerPropApplier(element: TriiiceratopsViewerElem
  * is precisely what ADR 0007 rules out.
  */
 import { type SelectorRuntime } from '../state/selectors/index.js';
-import type { ViewerState } from '../state/viewer.svelte.js';
+import type { ViewerState } from '../state/viewer.js';
 import type { ViewerHandleSlot } from './handle.js';
 import type { TriiiceratopsViewerElement, ViewerHandle } from './types.js';
 /** Everything one mounted wrapper is bound to. Rebuilt whole on rebind. */
@@ -1155,7 +1176,7 @@ export { VIEWER_ELEMENT_TAG };
  * implementation and the state, never the lifecycle or the subscription.
  */
 import type { SelectorRuntime } from '../state/selectors/index.js';
-import type { ViewerState } from '../state/viewer.svelte.js';
+import type { ViewerState } from '../state/viewer.js';
 import type { ReadonlyViewerState } from './types.js';
 /** Publish the wrapper-owned runtime for a viewer state. */
 export declare function attachSelectorRuntime(state: ViewerState, runtime: SelectorRuntime): void;
@@ -1188,7 +1209,7 @@ export declare function getSelectorRuntime(state: ReadonlyViewerState | null | u
  * import, and the two wrappers agree on one vocabulary by construction.
  */
 import type { PluginError } from '../types/plugin.js';
-import type { ViewerState, ViewerStateSnapshot } from '../state/viewer.svelte.js';
+import type { ViewerState, ViewerStateSnapshot } from '../state/viewer.js';
 import type { TriiiceratopsViewerElement } from '../types/viewerElement.js';
 import type { ViewerError } from '../types/viewerError.js';
 /**
@@ -1266,57 +1287,57 @@ export {};
  * `triiiceratops/image-export` — the shared, framework-neutral canvas
  * image-resolution and export toolkit consumed by first-party image plugins.
  */
-export { buildIiifImageRequestUrl, getCanvasId, getCanvasLabel, getDeclaredCanvasDimensions, resolveAllCanvasImages, resolveCanvasImage, type ImageApiRotation, type ResolvedCanvasImage, } from './utils/resolveCanvasImage';
-export { applyImageAdjustments, buildRelativeSizeOptions, clampCompositeSize, composeImages, downloadBlob, fetchExportImageBlob, fetchImageBlob, getCompositeImageAdjustments, getCompositeImagePlacement, getResolvedImageExportUrl, isCrossOriginImageFailure, isLevel0ImageService, loadImageElement, needsClientSideAdjustment, resolveExportSizeOptions, sanitizeFilenamePart, type ComposeImageEntry, type ExportSizeOption, } from './utils/imageExport';
-export { canvasPointToImagePoint, imagePointToCanvasPoint, transformAnnotationToCanvasSpace, transformAnnotationToImageSpace, type CanvasImageSpaceDimensions, } from './utils/canvasImageSpace';
-export { DEFAULT_POINT_DIAMETER, POINT_SIZE_TOKEN, observePointDiameter, } from './utils/pointMarker';
-export { getCanvasDisplayLayouts } from './components/canvasLayout';
-export { getVisibleCanvasEntries } from './components/viewerControls';
-export { parseAnnotation } from './utils/annotationAdapter';
-export { getThumbnailSrc } from './utils/getThumbnailSrc';
-export type { ChoiceSelection } from './utils/paintingBodies';
-export { isUnsupportedCanvas, isUnsupportedCanvasFor, } from './utils/paintingBodies';
-export { getPaintingAnnotations } from './utils/iiifParsing';
-export { resolveLanguageValue } from './utils/languageMap';
+export { buildIiifImageRequestUrl, getCanvasId, getCanvasLabel, getDeclaredCanvasDimensions, resolveAllCanvasImages, resolveCanvasImage, type ImageApiRotation, type ResolvedCanvasImage, } from './utils/resolveCanvasImage.js';
+export { applyImageAdjustments, buildRelativeSizeOptions, clampCompositeSize, composeImages, downloadBlob, fetchExportImageBlob, fetchImageBlob, getCompositeImageAdjustments, getCompositeImagePlacement, getResolvedImageExportUrl, isCrossOriginImageFailure, isLevel0ImageService, loadImageElement, needsClientSideAdjustment, resolveExportSizeOptions, sanitizeFilenamePart, type ComposeImageEntry, type ExportSizeOption, } from './utils/imageExport.js';
+export { canvasPointToImagePoint, imagePointToCanvasPoint, transformAnnotationToCanvasSpace, transformAnnotationToImageSpace, type CanvasImageSpaceDimensions, } from './utils/canvasImageSpace.js';
+export { DEFAULT_POINT_DIAMETER, POINT_SIZE_TOKEN, observePointDiameter, } from './utils/pointMarker.js';
+export { getCanvasDisplayLayouts } from './components/canvasLayout.js';
+export { getVisibleCanvasEntries } from './components/viewerControls.js';
+export { parseAnnotation } from './utils/annotationAdapter.js';
+export { getThumbnailSrc } from './utils/getThumbnailSrc.js';
+export type { ChoiceSelection } from './utils/paintingBodies.js';
+export { isUnsupportedCanvas, isUnsupportedCanvasFor, } from './utils/paintingBodies.js';
+export { getPaintingAnnotations } from './utils/iiifParsing.js';
+export { resolveLanguageValue } from './utils/languageMap.js';
 
 // ======================================================================
 // FILE: dist/index.d.ts
 // ======================================================================
-export type { CompanionPhase, ViewerState, ViewerStateSnapshot, } from './state/viewer.svelte';
-export type { SearchHit, SearchProvider, SearchProviderContext, SearchResultGroup, ViewerConfig, } from './types/config';
-export type { PluginMenuButton, PluginPanel, PluginFlyout, PluginUiTarget, } from './types/plugin';
-export type { Selector, ViewerSelectors, PluginStyleService, PluginLocaleService, LocaleCatalog, IconDescriptor, PluginIcon, PluginUiService, PluginSurface, PluginContext, PublishedState, PublishedStateClassification, PluginView, PluginHost, PluginActivation, SdkPluginMeta, SdkPlugin, PluginErrorPhase, PluginError, PluginErrorReport, } from './types/plugin';
-export { SDK_PLUGIN_KIND, isSdkPlugin, PLUGIN_ERROR_EVENT, } from './types/plugin';
-export type { SelectorSource, SourceSelectors, } from './state/selectors/runtime';
-export type { ViewerError, ViewerErrorScope, ViewerErrorSeverity, ViewerErrorReporter, } from './types/viewerError';
-export { VIEWER_ERROR_EVENT } from './types/viewerError';
-export type { CanvasSize, ContainerSize, ImageAdjustments, ViewportBox, ViewportInset, ViewportPoint, ViewportRotation, } from './types/viewport';
-export { NEUTRAL_IMAGE_ADJUSTMENTS, ZERO_VIEWPORT_INSET, imageAdjustmentsToCssFilter, isNeutralImageAdjustments, } from './types/viewport';
-export type { PaintCanvasPlacement, PaintFrame, PaintLayer, PaintLayerDraw, PaintTransform, } from './renderer/paintLayers';
-export type { OverlayLayer } from './renderer/overlayLayers';
-export type { TransportChrome, TransportChromeIcons, TransportChromeLabels, TransportChromePort, TransportChromeView, } from './state/transportChrome';
-export type { TriiiceratopsViewerElement } from './types/viewerElement';
-export { VIEWER_STATE_AVAILABLE_EVENT } from './types/viewerElement';
-export type { Logger, LogLevel, LogSink } from './logging/logger';
-export { logger, configureLogging, isDebugEnabled } from './logging/logger';
-export { CORE_VERSION, pluginApiVersion, capabilities } from './plugin/api';
-export { createPluginSurface } from './plugin/surface';
-export { getContainerType, getPaintingAnnotations } from './utils/iiifParsing';
-export type { IiifContainerType } from './utils/iiifParsing';
-export { parseIiifTime, formatMediaTime } from './utils/iiifTime';
-export type { CanvasRegion } from './utils/contentState';
-export type { ContentStateChoice, ContentStateTarget, } from './utils/contentState';
-export { captureViewTarget, parseContentState, serializeContentState, } from './utils/contentState';
-export type { ChoiceSelection } from './utils/paintingBodies';
-export { isImageBody, isUnsupportedCanvas, isUnsupportedCanvasFor, paintingBodyAlternatives, } from './utils/paintingBodies';
-export type { CompanionProperty } from './renderer/companionCanvases';
-export { companionPaintable } from './renderer/companionCanvases';
-export type { StructureNode } from './utils/structures';
-export type { CollectionItem } from './utils/collections';
-export type { ThemeConfig, BuiltInTheme } from './theme/types';
-export { BUILTIN_THEMES } from './theme/types';
-export { applyTheme, applyBuiltInTheme, applyThemeConfig, clearThemeConfig, isBuiltInTheme, parseThemeConfig, } from './theme/themeManager';
-export { hexToOklch, normalizeColor } from './theme/colorUtils';
+export type { CompanionPhase, ViewerState, ViewerStateSnapshot, } from './state/viewer.js';
+export type { SearchHit, SearchProvider, SearchProviderContext, SearchResultGroup, ViewerConfig, } from './types/config.js';
+export type { PluginMenuButton, PluginPanel, PluginFlyout, PluginUiTarget, } from './types/plugin.js';
+export type { Selector, ViewerSelectors, PluginStyleService, PluginLocaleService, LocaleCatalog, IconDescriptor, PluginIcon, PluginUiService, PluginSurface, PluginContext, PublishedState, PublishedStateClassification, PluginView, PluginHost, PluginActivation, SdkPluginMeta, SdkPlugin, PluginErrorPhase, PluginError, PluginErrorReport, } from './types/plugin.js';
+export { SDK_PLUGIN_KIND, isSdkPlugin, PLUGIN_ERROR_EVENT, } from './types/plugin.js';
+export type { SelectorSource, SourceSelectors, } from './state/selectors/runtime.js';
+export type { ViewerError, ViewerErrorScope, ViewerErrorSeverity, ViewerErrorReporter, } from './types/viewerError.js';
+export { VIEWER_ERROR_EVENT } from './types/viewerError.js';
+export type { CanvasSize, ContainerSize, ImageAdjustments, ViewportBox, ViewportInset, ViewportPoint, ViewportRotation, } from './types/viewport.js';
+export { NEUTRAL_IMAGE_ADJUSTMENTS, ZERO_VIEWPORT_INSET, imageAdjustmentsToCssFilter, isNeutralImageAdjustments, } from './types/viewport.js';
+export type { PaintCanvasPlacement, PaintFrame, PaintLayer, PaintLayerDraw, PaintTransform, } from './renderer/paintLayers.js';
+export type { OverlayLayer } from './renderer/overlayLayers.js';
+export type { TransportChrome, TransportChromeIcons, TransportChromeLabels, TransportChromePort, TransportChromeView, } from './state/transportChrome.js';
+export type { TriiiceratopsViewerElement } from './types/viewerElement.js';
+export { VIEWER_STATE_AVAILABLE_EVENT } from './types/viewerElement.js';
+export type { Logger, LogLevel, LogSink } from './logging/logger.js';
+export { logger, configureLogging, isDebugEnabled } from './logging/logger.js';
+export { CORE_VERSION, pluginApiVersion, capabilities } from './plugin/api.js';
+export { createPluginSurface } from './plugin/surface.js';
+export { getContainerType, getPaintingAnnotations, } from './utils/iiifParsing.js';
+export type { IiifContainerType } from './utils/iiifParsing.js';
+export { parseIiifTime, formatMediaTime } from './utils/iiifTime.js';
+export type { CanvasRegion } from './utils/contentState.js';
+export type { ContentStateChoice, ContentStateTarget, } from './utils/contentState.js';
+export { captureViewTarget, parseContentState, serializeContentState, } from './utils/contentState.js';
+export type { ChoiceSelection } from './utils/paintingBodies.js';
+export { isImageBody, isUnsupportedCanvas, isUnsupportedCanvasFor, paintingBodyAlternatives, } from './utils/paintingBodies.js';
+export type { CompanionProperty } from './renderer/companionCanvases.js';
+export { companionPaintable } from './renderer/companionCanvases.js';
+export type { StructureNode } from './utils/structures.js';
+export type { CollectionItem } from './utils/collections.js';
+export type { ThemeConfig, BuiltInTheme } from './theme/types.js';
+export { BUILTIN_THEMES } from './theme/types.js';
+export { applyTheme, applyBuiltInTheme, applyThemeConfig, clearThemeConfig, isBuiltInTheme, parseThemeConfig, } from './theme/themeManager.js';
+export { hexToOklch, normalizeColor } from './theme/colorUtils.js';
 
 // ======================================================================
 // FILE: dist/logging/logger.d.ts
@@ -1327,7 +1348,7 @@ export { hexToOklch, normalizeColor } from './theme/colorUtils';
  * This module is the ONE sanctioned place `console.*` is called inside
  * `src/lib`. Every other lib module logs through {@link logger}, whose output is
  * silent unless debug mode is enabled. Debug mode is opt-in through
- * `ViewerConfig.debug`, wired in `TriiiceratopsViewer.svelte` via
+ * `ViewerConfig.debug`, wired in `views/Viewer.ts` via
  * {@link configureLogging}. This keeps production distributions quiet by default
  * while preserving opt-in developer diagnostics.
  *
@@ -1399,17 +1420,7 @@ export declare const logger: Logger;
  * `package.json` and fails on any disagreement; bump both together.
  */
 export declare const CORE_VERSION = "1.6.0";
-/**
- * The plugin API version, independent of {@link CORE_VERSION}. `1.6.0` for
- * `PluginSurface.setAvailable`, over the `1.5.0` that added the transcript
- * control to the `transport-chrome` {@link capabilities} entry below.
- *
- * A minor, not a major: `setAvailable` is a member core provides and plugins
- * call, so a plugin written against 1.5 keeps working untouched — its chrome is
- * available until it says otherwise. Adding a REQUIRED member to a contract
- * plugins IMPLEMENT (a transport view, a port) is the case that takes a major.
- */
-export declare const pluginApiVersion = "1.6.0";
+export declare const pluginApiVersion = "1.7.0";
 /**
  * Runtime capabilities core declares. Capabilities describe compatibility, not
  * security permissions.
@@ -1420,7 +1431,8 @@ export declare const pluginApiVersion = "1.6.0";
  * first-party and governed by core's own semver, which `coreRange` already
  * negotiates, so that capability was **retired with no successor** and a plugin
  * still declaring the retired identifier fails activation. That is the correct
- * outcome: it needs a renderer object that no longer exists.
+ * outcome: it needs a renderer object that no longer exists. `shared-svelte-runtime`
+ * was retired the same way once no first-party plugin used Svelte.
  *
  * - `canvas-claim` — `ViewerState.claimCanvas`, the seam a plugin owning a
  *   canvas's non-image content activates over (ADR 0017). Without it such a
@@ -1431,16 +1443,6 @@ export declare const pluginApiVersion = "1.6.0";
  *   `viewerState.getPluginState(pluginId)` (ADR 0018). A plugin whose whole
  *   external control surface is its published state requires it, so an older
  *   core refuses activation instead of mounting a plugin no host can drive.
- * - `shared-svelte-runtime` — core publishes the curated `svelte` and
- *   `svelte/internal/client` helpers on `window.Triiiceratops`
- *   (`SharedSvelteRuntime` in `browser-runtime.ts`), which a FIRST-PARTY plugin
- *   IIFE consumes instead of bundling a second copy. `svelte/internal` is
- *   private API with no semver guarantee, so a plugin built against it must
- *   fail closed on a core that shares no runtime — or shares a different one —
- *   rather than throw an unnamed `TypeError` out of a compiled component. A
- *   plugin declaring this must also pin `coreRange` exactly: the capability
- *   says the runtime is shared, and only the exact version says it is the same
- *   runtime.
  * - `shared-core-utils` — core publishes a curated handful of its own utility
  *   functions on `window.Triiiceratops.core` (`SharedCoreUtils` in
  *   `browser-runtime.ts`), which a FIRST-PARTY plugin IIFE reads instead of
@@ -1448,6 +1450,10 @@ export declare const pluginApiVersion = "1.6.0";
  *   externalizes `triiiceratops` requires it, so a core that publishes no such
  *   member refuses activation rather than leaving the plugin dereferencing
  *   `undefined`.
+ * - `shared-ui` — core publishes `triiiceratops/ui` on `window.Triiiceratops.ui`
+ *   (`SharedUi` in `browser-runtime.ts`). A plugin IIFE that leaves the toolkit
+ *   unbundled requires it, so an older core refuses activation instead of
+ *   mounting a view whose `h` is undefined.
  * - `transport-chrome` — a claimant of timed media may register a view model of
  *   playback facts and a port of playback commands
  *   (`ViewerState.registerTransportChrome`), which core renders as playback
@@ -1475,7 +1481,7 @@ export declare const capabilities: readonly string[];
  * data that reaches core through `SdkPluginMeta.catalog`. The SDK's test kit
  * supplies a recording double of this service instead.
  */
-import type { LocaleCatalog, PluginLocaleService } from '../types/plugin';
+import type { LocaleCatalog, PluginLocaleService } from '../types/plugin.js';
 /**
  * The owning viewer's active-locale observable, as the style/locale services see
  * it: a synchronous `current` read plus a change subscription that delivers the
@@ -1502,8 +1508,7 @@ export declare function createPluginLocaleService(source: ActiveLocaleSource, ca
  * Core-owned plugin surface service.
  *
  * A plugin's own panel/flyout chrome, handed to it as `PluginContext.surface`.
- * This supplies the open/close awareness a Svelte component's mount/destroy
- * lifecycle used to give for free: core mounts an SDK plugin ONCE
+ * This supplies open/close awareness: core mounts an SDK plugin ONCE
  * into a content element it re-parents in and out of the open surface, so
  * `view.mount` is not re-run on open/close and the plugin needs an observable
  * instead of a lifecycle hook.
@@ -1520,8 +1525,8 @@ export declare function createPluginLocaleService(source: ActiveLocaleSource, ca
  * plugin never has to know or re-derive it. Nothing here is per-activation
  * mutable state, so there is nothing to release on deactivation.
  */
-import type { ViewerState } from '../state/viewer.svelte';
-import type { PluginSurface, PluginUiTarget } from '../types/plugin';
+import type { ViewerState } from '../state/viewer.js';
+import type { PluginSurface, PluginUiTarget } from '../types/plugin.js';
 /**
  * Create a plugin's surface, bound to one viewer and one chrome id.
  *
@@ -1552,7 +1557,7 @@ export declare function createPluginSurface(state: ViewerState, chromeId: string
 export { TriiiceratopsViewer, useViewer, useViewerHandle, useViewerSelector, ViewerProvider, type TriiiceratopsViewerProps, type TriiiceratopsViewerRef, type ViewerEventProps, type ViewerProjection, type ViewerProviderProps, type ViewerSelectorOptions, } from './react/index.js';
 export { TriiiceratopsCoreConflictError, TriiiceratopsElementRegistrationError, TriiiceratopsElementVersionError, TriiiceratopsHandleConflictError, VIEWER_ELEMENT_TAG, VIEWER_EVENT_CHANNELS, VIEWER_STATE_AVAILABLE_EVENT, type ReadonlyViewerState, type TriiiceratopsViewerElement, type ViewerEventChannel, type ViewerEventDetail, type ViewerEventDetailMap, type ViewerHandle, type ViewerHandleSlot, } from './framework/index.js';
 export type { SelectorCadence } from './state/selectors/index.js';
-export type { ViewerStateSnapshot } from './state/viewer.svelte.js';
+export type { ViewerStateSnapshot } from './state/viewer.js';
 export type { SearchHit, SearchProvider, SearchProviderContext, SearchResultGroup, ViewerConfig, } from './types/config.js';
 export type { IconDescriptor, PluginError, PluginMountThunk, PluginSurface, PluginUiTarget, SdkPlugin, } from './types/plugin.js';
 export type { ViewerError } from './types/viewerError.js';
@@ -1737,8 +1742,7 @@ export declare function useViewerSelector<T>(projection: ViewerProjection<T>, op
  * It hosts the existing `<triiiceratops-viewer>` custom element and translates
  * its lifecycle, properties, events, and viewer state into React idioms. It
  * does not implement or own a second viewer, and it renders exactly ONE
- * element: no layout wrapper, no children, nothing projected into light or
- * shadow DOM. Adopting the wrapper therefore changes no sizing or CSS.
+ * element: no layout wrapper or consumer-supplied children.
  *
  * Authored as plain TypeScript with `createElement` — no JSX, no `.tsx`, and no
  * extra build step. `build:lib`'s `svelte-package` step copies unknown file
@@ -1752,7 +1756,7 @@ export declare function useViewerSelector<T>(projection: ViewerProjection<T>, op
  *   the client's first render, so hydration reuses and upgrades the same host.
  * - **Property tier** (`manifestJson`, `themeConfig`, `config`,
  *   `initialCanvasRegion`, `plugins`, `searchProvider`) goes through the shared
- *   applier in a LAYOUT effect. Layout, not passive: Svelte's
+ *   applier in a LAYOUT effect. Layout, not passive: the element's
  *   `connectedCallback` awaits a microtask before mounting the inner viewer,
  *   and React's layout phase runs inside the commit's own task, so the values
  *   are in place before the viewer first mounts.
@@ -1769,7 +1773,7 @@ export declare function useViewerSelector<T>(projection: ViewerProjection<T>, op
 import type { HTMLAttributes, ReactElement, Ref } from 'react';
 import { type ViewerElementProps, type ViewerHandle, type ViewerHandleSlot } from '../framework/index.js';
 import type { PluginError } from '../types/plugin.js';
-import type { ViewerStateSnapshot } from '../state/viewer.svelte.js';
+import type { ViewerStateSnapshot } from '../state/viewer.js';
 import type { ViewerError } from '../types/viewerError.js';
 /**
  * Typed callbacks for the custom element's event channels. Each receives the
@@ -1810,6 +1814,101 @@ export type TriiiceratopsViewerRef = ViewerHandle;
 export declare function TriiiceratopsViewer(props: TriiiceratopsViewerProps): ReactElement;
 
 // ======================================================================
+// FILE: dist/reactive.d.ts
+// ======================================================================
+/**
+ * Minimal push-pull reactive engine (signals, lazy glitch-free computeds,
+ * microtask-batched effects, disposable scopes, and tracked collections).
+ */
+type Cleanup = () => void;
+interface Source {
+    v: number;
+    s: Set<Subscriber>;
+    r?(): void;
+    /** First subscriber arrived. */
+    on?(): void;
+    /** Last subscriber left. */
+    off?(): void;
+}
+interface Subscriber {
+    d: Map<Source, number>;
+    st: number;
+    n(dirty: boolean): void;
+}
+export declare function flushSync(): void;
+/** Runs `fn` once every pending effect has, i.e. after this flush's DOM writes. */
+export declare function afterFlush(fn: () => void): void;
+export declare function batch<T>(fn: () => T): T;
+export declare const untrack: <T>(fn: () => T) => T;
+export declare function onCleanup(fn: Cleanup): void;
+export declare function effectRoot(fn: () => void): Cleanup;
+export declare class Signal<T> implements Source {
+    #private;
+    v: number;
+    s: Set<Subscriber>;
+    constructor(initial: T);
+    get(): T;
+    peek(): T;
+    set(next: T): void;
+}
+export declare const signal: <T>(initial: T) => Signal<T>;
+/**
+ * Lets a host framework track reads its own code makes (markup, deriveds).
+ * Returns the function that watches one of the reported sources for changes.
+ */
+export declare function setReadHook(hook: ((source: object) => void) | null): (source: object, onChange: () => void) => Cleanup;
+export declare class Computed<T> implements Source, Subscriber {
+    #private;
+    v: number;
+    s: Set<Subscriber>;
+    d: Map<Source, number>;
+    st: number;
+    constructor(fn: () => T);
+    n(dirty: boolean): void;
+    on(): void;
+    off(): void;
+    r(): void;
+    get(): T;
+    peek(): T;
+}
+export declare const computed: <T>(fn: () => T) => Computed<T>;
+export interface Pausable<T> {
+    value: T;
+    pause(): void;
+    resume(): void;
+}
+/**
+ * Runs `fn` so every effect it creates, then or later, can be frozen together:
+ * while paused they hold their re-runs, and run once on resume.
+ */
+export declare function pausable<T>(fn: () => T): Pausable<T>;
+/** Calls `fn(true)` when the enclosing pausable group pauses and `fn(false)` when it resumes. */
+export declare function onPause(fn: (paused: boolean) => void): void;
+export declare const effect: (fn: () => void | Cleanup) => Cleanup;
+export declare const syncEffect: (fn: () => void | Cleanup) => Cleanup;
+export declare class TrackedSet<T> extends Set<T> {
+    #private;
+    constructor(values?: Iterable<T> | null);
+    add(value: T): this;
+    delete(value: T): boolean;
+    clear(): void;
+}
+export declare class TrackedMap<K, V> extends Map<K, V> {
+    #private;
+    constructor(entries?: Iterable<readonly [K, V]> | null);
+    set(key: K, value: V): this;
+    delete(key: K): boolean;
+    clear(): void;
+}
+export declare const withContext: <T>(fn: () => T) => T;
+export declare const setCtx: (key: unknown, value: unknown) => void;
+export declare const getCtx: <T>(key: unknown) => T | undefined;
+export declare const captureContext: () => Map<unknown, unknown> | undefined;
+export declare function runWithContext<T>(ctx: Map<unknown, unknown> | undefined, fn: () => T): T;
+export declare function defineSignalProps(proto: object, defaults: Record<string, unknown>): void;
+export {};
+
+// ======================================================================
 // FILE: dist/renderer/companionCanvases.d.ts
 // ======================================================================
 /**
@@ -1825,12 +1924,12 @@ export declare function TriiiceratopsViewer(props: TriiiceratopsViewerProps): Re
  *
  * Pure, like the rest of the renderer's planning modules. Degradations are
  * returned as {@link CompanionCanvases.warnings} rather than logged, so this
- * stays callable from a `$derived` and the host decides when to say each one
+ * stays callable from a `computed` and the host decides when to say each one
  * once — the same division `ScenePlan.unresolvedThumbnails` already uses.
  */
-import type { PlannerCanvas, PlannerImage } from './types';
-import type { ChoiceSelection } from '../utils/paintingBodies';
-import type { CompanionPhase } from '../state/viewer.svelte';
+import type { PlannerCanvas, PlannerImage } from './types.js';
+import type { ChoiceSelection } from '../utils/paintingBodies.js';
+import type { CompanionPhase } from '../state/viewer.js';
 type SelectedChoiceLookup = (canvasId: string) => string | undefined;
 /** The two Presentation 3 properties a companion can arrive under. */
 declare const COMPANION_PROPERTIES: {
@@ -1971,7 +2070,7 @@ export {};
  * Only bookkeeping: which layers exist, in what order they were registered, and
  * what happens when one is refused. It is DOM-free and therefore unit-testable.
  * The container, its box, and the mount lifecycle belong to the render site
- * (`components/TriiiceratopsViewer.svelte`, via `components/PluginMountHost.svelte`);
+ * (`views/Viewer.ts`);
  * the public registration surface belongs to `ViewerState.registerOverlayLayer`.
  *
  * ## Deliberately not the paint registry
@@ -2114,10 +2213,10 @@ export declare function createOverlayLayerRegistry(options?: {
  *
  * **That argument is about event-driven repositioning, and only that.** It is
  * false of a layer repositioned on the `frame` cadence: the frame listener runs
- * inside the renderer's own animation-frame callback and Svelte flushes on the
+ * inside the renderer's own animation-frame callback and the engine flushes on the
  * microtask that follows it, before the browser composites — which is why core's
  * own annotation shape overlay is not a frame behind (see
- * `components/AnnotationShapeOverlay.svelte`). So a frame-cadence DOM layer is
+ * `views/AnnotationShapeOverlay.ts`). So a frame-cadence DOM layer is
  * not structurally late, and DOM is a legitimate substrate for things over the
  * image; `ViewerState.registerOverlayLayer` and `renderer/overlayLayers.ts` are
  * that API.
@@ -2135,7 +2234,7 @@ export declare function createOverlayLayerRegistry(options?: {
  * Everything here is DOM-free arithmetic and bookkeeping: which layers exist, in
  * what order they are called, and what happens when one of them throws. The
  * context, the transform, and the frame loop belong to the renderer host
- * (`components/CanvasHost.svelte`); the public registration surface belongs to
+ * (`renderer/canvasRenderer.ts`); the public registration surface belongs to
  * `ViewerState.registerPaintLayer`. Neither of those can be unit-tested without
  * a browser, and both are thin over this.
  *
@@ -2363,8 +2462,8 @@ export declare function paintCanvasSpace(layout: readonly LayoutRect[], declared
  * issue viewport commands without knowing which renderer is mounted. Plugins
  * never see it — they see the `ViewerState` methods below it.
  *
- * One host implements it — `CanvasHost.svelte` — now that the previous renderer
- * is gone. It stays an interface rather than direct calls into that host because
+ * One host implements it — `renderer/canvasRenderer.ts`. It stays an interface
+ * rather than direct calls into that host because
  * it is also what the shipped renderer stand-in implements for plugin tests, and
  * because it is the line viewer state is not allowed to reach across.
  *
@@ -2500,9 +2599,9 @@ export interface RendererPort {
  * module scope, which is what keeps the viewer server-renderable and the
  * planner runnable in plain Node.
  */
-import type { ViewingDirection, ViewingMode } from '../components/canvasLayout';
-import type { ImageSource } from '../utils/resolveCanvasImage';
-import type { ViewportRotation } from '../types/viewport';
+import type { ViewingDirection, ViewingMode } from '../components/canvasLayout.js';
+import type { ImageSource } from '../utils/resolveCanvasImage.js';
+import type { ViewportRotation } from '../types/viewport.js';
 export type { ViewingDirection, ViewingMode };
 /**
  * Where a canvas's pixels come from.
@@ -3127,10 +3226,10 @@ export interface ScenePlan {
 }
 
 // ======================================================================
-// FILE: dist/state/manifests.svelte.d.ts
+// FILE: dist/state/manifests.d.ts
 // ======================================================================
-import type { RequestConfig } from '../types/config';
-import { type StructureNode } from '../utils/structures';
+import type { RequestConfig } from '../types/config.js';
+import { type StructureNode } from '../utils/structures.js';
 /**
  * One manifest's entry in the cache: the **raw JSON as fetched**, the fetch
  * error if there was one, and whether a fetch is in flight. Nothing here is
@@ -3145,19 +3244,6 @@ export interface ManifestEntry {
 export declare class ManifestsState {
     #private;
     manifests: Record<string, ManifestEntry>;
-    /**
-     * Store a manifest's raw JSON under its id.
-     *
-     * **A pure store.** It does not parse, validate, or walk the document, and
-     * therefore cannot throw. That is a behavior requirement, not an aesthetic
-     * one: this is reached from the public `setManifestData`, which has no
-     * `try`/`catch`, so a throw here would skip the manifest-id assignment, the
-     * ready marking, and the change event — leaving the viewer half-initialized.
-     * Reading the document is every enumerator's
-     * job, and each of them is total.
-     *
-     * Synchronous, and safe for a caller to keep awaiting.
-     */
     registerManifest(manifestId: string, json: any): void;
     /**
      * Fetch a IIIF resource by URL and return the raw JSON.
@@ -3205,7 +3291,7 @@ export declare const manifestsState: ManifestsState;
  * runtime (CONTEXT.md **Selector**, **Selector cadence**; ADR 0008, ADR 0011).
  *
  * A published entry point of its own because it must be importable WITHOUT the
- * viewer's Svelte graph: `@triiiceratops/plugin-sdk` re-exports it to plugin
+ * viewer's module graph: `@triiiceratops/plugin-sdk` re-exports it to plugin
  * authors, and core's own framework wrappers build on it. Nothing here imports
  * Svelte, the renderer, or the plugin SDK.
  */
@@ -3252,7 +3338,7 @@ export type { SelectorCadence, SelectorProjection, SelectorProjectionOptions, Se
  * selected value.
  */
 import type { Selector } from '../../types/plugin.js';
-import type { ViewerState } from '../viewer.svelte.js';
+import type { ViewerState } from '../viewer.js';
 /**
  * Everything the runtime needs of the state it projects: a batched,
  * payload-free notification and synchronous property reads, plus an optional
@@ -3429,7 +3515,7 @@ export declare function createSelectorRuntime<S extends SelectorSource>(source: 
  * Only bookkeeping: which chrome is registered, and what happens when a
  * registration is refused. It is DOM-free and therefore unit-testable. The
  * controls, their layout and their keyboard behaviour belong to the render site
- * (`components/Transport.svelte`, inside `components/ViewerControls.svelte`);
+ * (`views/Transport.ts`, inside `views/ViewerControls.ts`);
  * the public registration surface belongs to
  * `ViewerState.registerTransportChrome`.
  *
@@ -3489,7 +3575,7 @@ export interface TransportChromeLabels {
  * held across a frame.
  *
  * A claimant must return a FRESH object from every `view()` read. Core holds
- * the result in `$state.raw`, which `===`-compares on assignment, so a claimant
+ * the result in a signal, which `Object.is`-compares on assignment, so a claimant
  * that mutates and hands back the same instance is silently ignored and the
  * chrome freezes with no error anywhere.
  */
@@ -3644,43 +3730,24 @@ export declare function createTransportChromeRegistry(options?: {
 }): TransportChromeRegistry;
 
 // ======================================================================
-// FILE: dist/state/viewer.svelte.d.ts
+// FILE: dist/state/viewer.d.ts
 // ======================================================================
-import type { ViewerErrorReporter } from '../types/viewerError';
+import type { ViewerErrorReporter } from '../types/viewerError.js';
 import type { RendererPort } from '../renderer/rendererPort.js';
 import { type PaintLayer, type RegisteredPaintLayer } from '../renderer/paintLayers.js';
 import { type OverlayLayer, type RegisteredOverlayLayer } from '../renderer/overlayLayers.js';
 import { type RegisteredTransportChrome, type TransportChrome } from './transportChrome.js';
 import { type CanvasSize, type ContainerSize, type ImageAdjustments, type ViewportBox, type ViewportInset, type ViewportPoint, type ViewportRotation } from '../types/viewport.js';
-import type { BarMenu, RequestConfig, SearchProvider, SearchResultGroup, ViewerConfig } from '../types/config';
-import type { PluginMenuButton, PluginPanel, PluginFlyout, PluginMountThunk, PluginUiTarget, IconDescriptor } from '../types/plugin';
-import { type StructureNode } from '../utils/structures';
-import { type CollectionItem } from '../utils/collections';
-import type { CanvasRegion } from '../utils/contentState';
-import type { IiifTemporalFragment } from '../utils/iiifTime';
-/**
- * The media time a navigation carried, and the canvas it belongs to.
- *
- * Core parses and carries it; only a claimant of that canvas interprets it, as
- * a seek and never as autoplay. `endSeconds` — a chapter range's end — is
- * carried but never enforced: nothing in core stops playback at it.
- */
+import type { BarMenu, RequestConfig, SearchProvider, SearchResultGroup, ViewerConfig } from '../types/config.js';
+import type { PluginMenuButton, PluginPanel, PluginFlyout, PluginMountThunk, PluginUiTarget, IconDescriptor } from '../types/plugin.js';
+import { type StructureNode } from '../utils/structures.js';
+import { type CollectionItem } from '../utils/collections.js';
+import type { CanvasRegion } from '../utils/contentState.js';
+import type { IiifTemporalFragment } from '../utils/iiifTime.js';
 export type TemporalOffset = IiifTemporalFragment & {
     canvasId: string;
 };
-/**
- * Which companion Canvas core paints for a claimed canvas, if either.
- *
- * The value names a Presentation 3 property of the claimed canvas —
- * `placeholderCanvas` or `accompanyingCanvas` — which core resolves itself; it
- * never carries one. `'none'` is the default, so a claimant that never sets a
- * phase leaves the claim's suppression-only semantics exactly as they are.
- */
 export type CompanionPhase = 'none' | 'placeholder' | 'accompanying';
-/**
- * Snapshot of viewer state for external consumers.
- * Used by web component events to expose state without Svelte reactivity.
- */
 export interface ViewerStateSnapshot {
     manifestId: string | null;
     canvasId: string | null;
@@ -3706,137 +3773,21 @@ export declare class ViewerState {
     showAnnotations: boolean;
     showThumbnailGallery: boolean;
     toolbarOpen: boolean;
-    /**
-     * Which of the control bar's flyout menus stands open, or `null` for none.
-     *
-     * One member for menus two components render, because the bar's rule is
-     * that at most one of them is open: the toolbar's own four, and the
-     * transport's caption-track list. Each control dismisses only what it
-     * owns — the toolbar's light-dismiss must not reach into a list the
-     * transport opened, and vice versa.
-     */
     openMenu: BarMenu | null;
     isFullScreen: boolean;
     showMetadataPanel: boolean;
     showCanvasInfo: boolean;
     showStructuresPanel: boolean;
     initialCanvasRegion: CanvasRegion | null;
-    /**
-     * The media time the last navigation carried (a structure item's `#t=`, a
-     * manifest `start`, a content-state target), or `null` when it carried
-     * none. Replaced whole by every navigation, so a subscriber reads the
-     * current value rather than consuming a queue: there is no auto-clear and
-     * no consume-once semantics.
-     */
     temporalOffset: TemporalOffset | null;
-    /**
-     * The canvas region the last navigation carried — a structure item's `xywh`
-     * selector — scoped to the canvas it named, or `null` when it carried none.
-     * The spatial peer of {@link temporalOffset}, and replaced whole by every
-     * navigation for the same reason, so a region cannot outlive the navigation
-     * that supplied it and spring on a later canvas.
-     *
-     * Consumed rather than standing: the renderer takes it when it frames that
-     * canvas, through the same path an `initialCanvasRegion` goes through.
-     */
     navigationRegion: (CanvasRegion & {
         canvasId: string;
     }) | null;
     dockSide: string;
-    /**
-     * Whether the thumbnail gallery is docked to the bottom or the right edge —
-     * the two edges the chrome and hosts ask about by name. Read-only
-     * projections of {@link dockSide}, so there is no state to keep in step
-     * with it; {@link setDockSide} remains the one way to move the dock.
-     */
-    readonly isGalleryDockedBottom: boolean;
-    /** See {@link isGalleryDockedBottom}. */
-    readonly isGalleryDockedRight: boolean;
-    /** Reactive collection declared as a plain `Set` — see the note on the `svelte/reactivity` import. */
     visibleAnnotationIds: Set<string>;
     annotationVisibilityTouched: boolean;
     hoveredAnnotationId: string | null;
-    /**
-     * The **selected** annotation, or `null` for none — what a reader picked
-     * rather than what a pointer is passing over.
-     *
-     * Distinct from {@link hoveredAnnotationId}, and deliberately not folded
-     * into it: hover is transient and follows the pointer, while a selection
-     * persists after the pointer has gone somewhere else. That difference is the
-     * whole point of it — the panel keeps the row marked and the connector line
-     * keeps its shape tied to that row, neither of which a hover can do.
-     *
-     * Set by tapping a shape on the image (the gesture the renderer reserves for
-     * exactly this) and cleared by tapping the same shape again or the image
-     * beside it. Command state: {@link setActiveAnnotationId}.
-     */
     activeAnnotationId: string | null;
-    /**
-     * Per-viewer plugin-written annotation display state, keyed by
-     * `manifestId::canvasId` (ADR 0007). Moved off the page-shared manifest cache
-     * so annotations displayed in one viewer never leak into another on the same
-     * page. Plugins write it only through {@link setUserAnnotations} /
-     * {@link clearUserAnnotations}; core merges it on top of manifest annotations
-     * in {@link getAnnotations}. Its changes notify subscribers (command state).
-     *
-     * Reactive collection declared as a plain `Map` — see the note on the
-     * `svelte/reactivity` import.
-     */
-    userAnnotations: Map<string, any[]>;
-    /**
-     * Manifest ids this viewer has finished loading/registering. Observable: core
-     * adds to it when a manifest becomes ready, giving subscribers a
-     * manifest-readiness notification (queryable via {@link isManifestReady}).
-     *
-     * Reactive collection declared as a plain `Set` — see the note on the
-     * `svelte/reactivity` import.
-     */
-    loadedManifestIds: Set<string>;
-    /**
-     * Replace this viewer's displayed user annotations for one canvas. The
-     * supported write path for plugin display sync (ADR 0001, amended): the
-     * annotation-editor store calls this after each successful persistence op.
-     */
-    setUserAnnotations(manifestId: string, canvasId: string, annotations: any[]): void;
-    /** Drop this viewer's displayed user annotations for one canvas. */
-    clearUserAnnotations(manifestId: string, canvasId: string): void;
-    /** This viewer's displayed user annotations for one canvas (never null). */
-    getUserAnnotations(manifestId: string, canvasId: string): any[];
-    /**
-     * Annotations for a canvas: manifest-defined annotations from the shared
-     * cache merged with this viewer's own user annotations (ADR 0007). Plugins
-     * reach annotation data through this query rather than importing the manifest
-     * cache. A `sourceId` restricts the result to one annotation list and skips
-     * the user-annotation merge, mirroring the manifest cache's behavior.
-     */
-    getAnnotations(manifestId: string, canvasId: string, sourceId?: string): any[];
-    /**
-     * Canvases of a manifest (from the shared cache). Plugins reach canvas data
-     * through this query rather than importing the manifest cache.
-     */
-    getCanvases(manifestId: string, sequenceIndex?: number): any[];
-    /**
-     * Ensure a canvas's external annotation lists are fetched, then return the
-     * per-viewer merged annotations for it. Plugin-facing wrapper over the shared
-     * cache's fetch-and-return.
-     */
-    ensureCanvasAnnotations(manifestId: string, canvasId: string, sourceId?: string): Promise<any[]>;
-    /** Whether this viewer has finished loading the given manifest. */
-    isManifestReady(manifestId: string): boolean;
-    /**
-     * Show every annotation on every canvas the reader is looking at — the
-     * default the panel opens with, and the one that has to be re-applied when a
-     * canvas scrolls into view.
-     *
-     * Clears the visibility set first, `annotationVisibilityTouched` included, so
-     * this is the *default* state and not a user choice: core calls it only while
-     * the reader has not touched visibility themselves.
-     *
-     * Multi-canvas by design: in `paged` a single-canvas pass would leave the
-     * facing page's annotations hidden — drawn nowhere, and a panel row whose eye
-     * says "hidden" for something the reader never hid.
-     */
-    showVisibleCanvasAnnotations(): void;
     tileSourceError: {
         type: 'auth';
     } | {
@@ -3844,126 +3795,77 @@ export declare class ViewerState {
         message?: string;
         details?: string;
     } | null;
-    selectedChoices: Map<string, string>;
     selectedSequenceIndex: number;
     collectionId: string | null;
     collectionLabel: string;
     collectionThumbnail: string;
     collectionItems: CollectionItem[];
     showCollectionPanel: boolean;
-    private collectionThumbnailHydrationId;
     private _viewingDirection;
-    get viewingDirection(): "left-to-right" | "right-to-left" | "top-to-bottom" | "bottom-to-top";
-    set viewingDirection(value: 'left-to-right' | 'right-to-left' | 'top-to-bottom' | 'bottom-to-top');
-    config: ViewerConfig;
+    get config(): ViewerConfig;
+    set config(v: ViewerConfig);
     searchProvider: SearchProvider | null;
     manifestRequestConfig: RequestConfig | undefined;
-    /**
-     * This viewer's active locale (BCP-47) — its `config.locale` if set,
-     * otherwise the page default (CONTEXT.md **Active locale**).
-     * Observable state: readable and notifying, with no plugin-facing mutator.
-     * Locale is *set* through `config.locale`; core (the viewer root) mirrors the
-     * resolved value onto this field whenever the config or the page locale
-     * changes, exactly as it mirrors other external facts (e.g. `isFullScreen`),
-     * so the reactivity-driven watcher (ADR 0008) notifies subscribers. All of
-     * the viewer's chrome renders in this locale (via the i18n context).
-     * Defaults to the page locale at construction so a server render and a
-     * subscriber-less viewer both read a correct value before the first mirror
-     * runs.
-     */
     activeLocale: string;
-    /**
-     * The locale chosen through the viewer's own language picker, or `null`
-     * while the viewer is still following its host. It outranks `config.locale`
-     * so a user's pick survives unrelated config churn, and `updateConfig`
-     * drops it when the host names a different `locale` — an explicit new
-     * instruction from the embedder, like `viewingMode`'s.
-     */
     _localeOverride: string | null;
+    private _viewingMode;
+    pagedOffset: number;
+    galleryExpanded: boolean;
+    visibleCanvasIds: string[];
+    rendererReady: boolean;
+    imageAdjustments: ImageAdjustments;
+    viewportRotation: ViewportRotation;
+    viewportInset: ViewportInset;
+    chromeInset: ViewportInset;
+    paintLayerRevision: number;
+    overlayLayerRevision: number;
+    transportChromeRevision: number;
+    startCanvasId: string | null;
+    searchQuery: string;
+    pendingSearchQuery: string | null;
+    searchResults: SearchResultGroup[];
+    isSearching: boolean;
+    showSearchPanel: boolean;
+    searchAnnotations: any[];
+    pluginMenuButtons: PluginMenuButton[];
+    pluginPanels: PluginPanel[];
+    pluginFlyouts: PluginFlyout[];
+    annotationEditBus: {
+        requestEdit: (annotationId: string) => void;
+        activeEditAnnotationId: string | null;
+    };
+    userAnnotations: Map<string, any[]>;
+    loadedManifestIds: Set<string>;
+    selectedChoices: Map<string, string>;
+    private companionPhases;
+    private pluginUiState;
+    private publishedPluginStates;
+    private static readonly WATCHED_MEMBERS;
+    constructor(initialManifestId?: string | null, initialCanvasId?: string | null);
+    get isGalleryDockedBottom(): boolean;
+    get isGalleryDockedRight(): boolean;
     get showToggle(): boolean;
     get showCanvasNav(): boolean;
     get showZoomControls(): boolean;
     get preserveCanvasScale(): boolean;
     get galleryExtent(): number;
-    private _viewingMode;
-    private _viewingModeUserConfigured;
+    get viewingDirection(): "left-to-right" | "right-to-left" | "top-to-bottom" | "bottom-to-top";
+    set viewingDirection(v: 'left-to-right' | 'right-to-left' | 'top-to-bottom' | 'bottom-to-top');
     get viewingMode(): "individuals" | "paged" | "continuous";
-    set viewingMode(value: 'individuals' | 'paged' | 'continuous');
-    pagedOffset: number;
-    /**
-     * Whether the gallery is expanded to fill the viewer's center column as a
-     * thumbnail grid. Orthogonal to {@link dockSide}: expanding renders the
-     * gallery as an overlay layer and leaves the dock side untouched, so
-     * collapsing restores the strip or rail exactly where it was.
-     */
-    galleryExpanded: boolean;
-    /**
-     * Event target for dispatching CustomEvents.
-     * Only set by TriiiceratopsViewerElement (web component build).
-     * Remains null for Svelte component usage → no events dispatched.
-     */
-    private eventTarget;
-    /**
-     * Channel names dispatched before the element wired its target, replayed
-     * in order by `setEventTarget`. Covers the mount window only: Svelte
-     * usage never wires a target, so buffering stops past a small cap rather
-     * than retaining history nobody will read.
-     */
-    private pendingPreWireEvents;
-    /**
-     * Set the event target for dispatching state change events.
-     * Called by TriiiceratopsViewerElement to enable event-driven API.
-     *
-     * Replays state-channel events dispatched before the target was wired:
-     * the initial manifest load can complete before the mount effect wires
-     * the target (slow mount, fast local fetch), and without a replay that
-     * first `manifestchange` is silently dropped — a host waiting on it hangs
-     * even though its listener was attached in time. The replay preserves the
-     * channel names in order; details snapshot at replay time, which is what
-     * the channels carry anyway (a "something changed" signal, not a log).
-     */
+    set viewingMode(v: 'individuals' | 'paged' | 'continuous');
+    setUserAnnotations(manifestId: string, canvasId: string, annotations: any[]): void;
+    clearUserAnnotations(manifestId: string, canvasId: string): void;
+    getUserAnnotations(manifestId: string, canvasId: string): any[];
+    getAnnotations(manifestId: string, canvasId: string, sourceId?: string): any[];
+    getCanvases(manifestId: string, sequenceIndex?: number): any[];
+    ensureCanvasAnnotations(manifestId: string, canvasId: string, sourceId?: string): Promise<any[]>;
+    isManifestReady(manifestId: string): boolean;
+    showVisibleCanvasAnnotations(): void;
     setEventTarget(target: EventTarget): void;
-    /**
-     * Host reporter for the structured `viewererror` channel. Set by
-     * `TriiiceratopsViewer.svelte` so state-level actionable failures (search,
-     * viewport, content) surface as a typed {@link ViewerError} on the viewer
-     * root's `viewererror` event and the `onviewererror` callback instead of
-     * only reaching the console. Null in direct/test use → failures are logged
-     * through the (silent-by-default) logger only.
-     */
-    private errorReporter;
-    /** Wire the `viewererror` reporter (see {@link errorReporter}). */
     setErrorReporter(reporter: ViewerErrorReporter | null): void;
-    /**
-     * Get current state as a plain object snapshot.
-     * Safe to use outside Svelte's reactive system.
-     */
     getSnapshot(): ViewerStateSnapshot;
-    /**
-     * Dispatch a state change event to the web component.
-     * No-op if eventTarget is null (Svelte component usage).
-     *
-     * Uses queueMicrotask to dispatch asynchronously AFTER the current
-     * reactive cycle completes, preventing infinite update loops.
-     *
-     * Dispatched before the element wired its target, the channel name is
-     * buffered for `setEventTarget`'s replay instead of being dropped (see
-     * `pendingPreWireEvents`). Svelte-component usage never wires a target,
-     * so buffering stops past a small cap rather than retaining history
-     * nobody will read.
-     */
     private dispatchStateChange;
-    constructor(initialManifestId?: string | null, initialCanvasId?: string | null);
-    /**
-     * The active manifest's cache entry — `{ json, error, isFetching }`.
-     *
-     * `json` is the **raw IIIF Manifest JSON as fetched**, v2 or v3 as the
-     * publisher authored it. This replaced the removed `manifest` getter, which
-     * handed out a `manifesto.js` object; there is deliberately no same-named
-     * accessor returning raw JSON in its place, so a consumer that used it
-     * fails at build time rather than at runtime.
-     */
-    get manifestEntry(): import("./manifests.svelte.js").ManifestEntry | null | undefined;
+    get manifestEntry(): import("./manifests.js").ManifestEntry | null | undefined;
     get canvases(): any[];
     get sequenceCount(): number;
     get currentCanvasIndex(): number;
@@ -3971,969 +3873,107 @@ export declare class ViewerState {
     get hasPrevious(): boolean;
     nextCanvas(): void;
     previousCanvas(): void;
-    /**
-     * The mounted renderer's command/query seam, or `null` before one mounts.
-     *
-     * Deliberately NOT reactive: it is set once per mount, plugins never see
-     * it, and making it `$state` would put a renderer handle on the batched
-     * notification path — a pass-through this state is meant to avoid.
-     * {@link rendererReady} is the notifying signal.
-     */
-    private rendererPort;
-    /** Frame-cadence fan-out; see {@link subscribeFrame}. */
-    private frameListeners;
-    /** Detach from the port's animation events; set while we are attached. */
-    private unsubscribeFrame;
-    /** The port {@link unsubscribeFrame} belongs to, so a swap is noticed. */
-    private tickingPort;
-    /** Surface-tap fan-out; see {@link subscribeSurfaceTap}. */
-    private surfaceTapListeners;
-    /**
-     * Detach from the port's tap events; set while a renderer is attached.
-     *
-     * Subscribed for the whole life of the attachment rather than lazily, the
-     * way {@link subscribeFrame} is: laziness there keeps a per-frame loop off an
-     * idle viewer, and a tap is a human-rate event with no loop behind it.
-     */
-    private unsubscribeSurfaceTap;
-    /** Surface-key fan-out; see {@link subscribeSurfaceKey}. */
-    private surfaceKeyListeners;
-    /** Detach from the port's key events; set while a renderer is attached. */
-    private unsubscribeSurfaceKey;
-    /**
-     * The canvases the reader is looking at, in layout order — the scope every
-     * annotation surface works over.
-     *
-     * In `individuals` that is one canvas; in `paged` it is the whole spread,
-     * facing page included; in `continuous` it is the folios the viewport
-     * actually meets, which is **not** {@link canvasId} — a scroll moves the
-     * viewport and leaves the navigated canvas behind. Empty before a renderer
-     * has a sized surface, and it falls back to {@link canvasId} for a caller
-     * that reads it then (see {@link annotatableCanvasIds}).
-     *
-     * Observable: only the renderer can answer it, so core writes it. It is
-     * republished when the set CHANGES rather than per frame, which is both what
-     * makes it safe to notify on and the cadence a panel following a scroll
-     * should update at.
-     */
-    visibleCanvasIds: string[];
-    /**
-     * {@link visibleCanvasIds}, or the current canvas while no renderer has
-     * answered yet, minus every canvas a plugin has claimed.
-     *
-     * The annotation panel and the shape overlay both read this, so they cannot
-     * disagree about which canvases they are describing — and a viewer whose
-     * surface is not sized yet still lists the annotations of the canvas it
-     * opened on rather than nothing at all.
-     *
-     * A **canvas claim** takes the canvas out of the set: the claimant owns
-     * what is rendered there, so core has no painting of its own for a comment
-     * to be anchored against. Excluding it here excludes it from every
-     * annotation surface at once — including the annotation editor plugin,
-     * which gates its drawing layer on this list.
-     *
-     * The returned array is REFERENCE-STABLE while the ids are unchanged, which
-     * the selector runtime's stability contract requires of anything a host
-     * wires into a React `getSnapshot`: a fresh-but-equal array every read
-     * would re-render every annotation surface on every unrelated state change,
-     * for the whole session, on any manifest holding a claim.
-     */
     get annotatableCanvasIds(): string[];
-    /**
-     * Whether a renderer has a sized surface and accepts viewport commands.
-     *
-     * **A new signal, not the old readiness renamed.** The old one meant "the
-     * third-party object exists, you may touch it"; with no pass-through there
-     * is nothing to hand over. This one is about the viewer being able to obey:
-     * before it, viewport commands are no-ops and the viewport queries answer
-     * with zeroes and `null`s.
-     *
-     * Observable state — core writes it, subscribers are woken by it.
-     */
-    rendererReady: boolean;
-    /**
-     * Image adjustments currently applied to the rendered image.
-     *
-     * Command state: changed through {@link setImageAdjustments} and
-     * {@link resetImageAdjustments}, which is what replaces reaching into the
-     * renderer's DOM node to set a CSS filter string. Because the set lives
-     * here rather than on a node, it survives a renderer remount, is readable,
-     * and is testable with no renderer at all.
-     */
-    imageAdjustments: ImageAdjustments;
-    /**
-     * The view's clockwise turn, in degrees.
-     *
-     * Command state: changed through {@link setViewportRotation}, and
-     * re-applied to a renderer that mounts after it was set. Canvas space never
-     * turns, so annotation geometry and every canvas-space query mean what they
-     * did; only the screen-space mappings follow it.
-     */
-    viewportRotation: ViewportRotation;
-    /**
-     * Edges of the surface a plugin has reserved, which **fits** frame into.
-     *
-     * Command state: changed through {@link setViewportInset} and
-     * {@link resetViewportInset}, exactly as {@link imageAdjustments} is. The
-     * renderer reads it when it fits, so an inset set before a renderer mounted
-     * is honoured by that renderer's first fit with no replay machinery, and
-     * `RendererPort` needs nothing added to it.
-     *
-     * Setting it does **not** move the current view: the next fit uses it. One
-     * inset per viewer — a second setter wins.
-     */
-    viewportInset: ViewportInset;
-    /**
-     * Edges of the surface core's **own floating chrome** is covering right
-     * now — the control bar, as it is laid out and while it is showing.
-     *
-     * The mirror of {@link viewportInset}, and the two must not be confused.
-     * That one is a plugin telling core where not to fit; this one is core
-     * telling a claimant what it is painting over. Core writes it from the
-     * control bar and there is no mutator, as with {@link rendererReady}.
-     *
-     * It exists because the bar floats OVER the canvas rect rather than beside
-     * it, so a claimant drawing into that rect — captions inside a video
-     * element, a waveform's own readout — has no other way to know which band
-     * of its own picture a reader cannot see. Every edge is zero while the
-     * chrome is hidden, which is a real state and not an unknown one: the bar
-     * idle-hides during playback, and content lifted clear of a bar that is no
-     * longer there would be lifted for no reason.
-     */
-    chromeInset: ViewportInset;
-    /**
-     * Attach the mounted renderer. **Core-internal** — the host↔state seam, not
-     * part of the supported plugin API, and it takes a fixed first-party
-     * interface rather than a renderer object.
-     *
-     * Returns a detach function the host calls on teardown. Attaching replays
-     * the current image adjustments, so a renderer that mounts after they were
-     * set shows them.
-     *
-     * **`@internal` is documentation; the guard below is the enforcement.** The
-     * API report is a d.ts snapshot of the whole published declaration graph,
-     * not an api-extractor run, so this method reaches the shipped `.d.ts` and
-     * is typed and callable from a plugin. Only a port core itself built is
-     * accepted (`renderer/rendererPortBrand.ts`, whose brand is a
-     * module-private symbol no consumer can obtain) — otherwise a plugin could
-     * hand in an object of the right shape and become the renderer for the
-     * whole viewer, serving the chrome's own zoom buttons and every other
-     * plugin's viewport queries with the real renderer unreachable. A refused
-     * attach changes nothing and returns a no-op detach.
-     *
-     * @internal
-     */
     attachRenderer(port: RendererPort): () => void;
-    /**
-     * Hear a **single tap** on the image surface, at a screen-space point.
-     *
-     * The one gesture the viewport does not consume: it is reserved for
-     * annotation selection, and it arrives already filtered by the renderer's
-     * single arbitration point — never for a drag, a pinch, or a gesture
-     * suppressed by an input claim. What was tapped is the subscriber's
-     * question to answer, from geometry it already holds; core's own annotation
-     * overlay answers it with the shapes it projected for the current frame.
-     *
-     * Unsubscribing is idempotent, and a listener survives a renderer remount:
-     * the subscription is to the viewer, not to a renderer instance.
-     */
-    subscribeSurfaceTap(listener: (point: ViewportPoint) => void): () => void;
-    /**
-     * Hear a key pressed while the image surface has focus, when the viewport
-     * has no binding of its own for it — arrows, `+`/`-`, `0` and `Home` never
-     * arrive, and neither does a key held with Ctrl, Alt or Meta. A listener
-     * that acts on the key should `preventDefault()` it.
-     *
-     * Unsubscribing is idempotent, and a listener survives a renderer remount.
-     */
-    subscribeSurfaceKey(listener: (event: KeyboardEvent) => void): () => void;
-    /**
-     * Wake up on the renderer's own animation events — the `frame` selector
-     * cadence's source (CONTEXT.md **Selector cadence**). The listener receives
-     * no payload: it means "the viewport moved, read what you need".
-     *
-     * Attached to the renderer lazily and detached when the last listener
-     * leaves, so an idle viewer pays nothing and no polling loop is ever
-     * created. Unsubscribing is idempotent.
-     */
-    subscribeFrame(listener: () => void): () => void;
-    /**
-     * Calls `listener` once each time the view comes to rest somewhere new or
-     * the reader picks another Choice alternative, never mid-gesture. A paused
-     * playhead that moves counts once seeking stops for 200 ms. With `playing`,
-     * it also calls every that many seconds while media plays. It skips the
-     * view already at rest when you subscribe.
-     */
+    subscribeSurfaceTap(l: (p: ViewportPoint) => void): () => void;
+    subscribeSurfaceKey(l: (e: KeyboardEvent) => void): () => void;
+    subscribeFrame(l: () => void): () => void;
     subscribeSettled(listener: () => void, options?: {
         playing?: number;
     }): () => void;
-    /**
-     * How many times the layer list has changed — the one notifying signal the
-     * registry needs.
-     *
-     * The renderer host watches it so a layer registered while the viewport is
-     * idle is drawn immediately rather than at whatever unrelated repaint comes
-     * next. It changes when a layer is added or removed, which is a handful of
-     * times per session, so reactivity costs nothing here — where making the
-     * LIST itself reactive would wake the batched state watcher from inside the
-     * frame loop, sixty times a second, which is the cost the `frame` cadence
-     * exists to avoid.
-     *
-     * @internal
-     */
-    paintLayerRevision: number;
-    /**
-     * The registered paint layers, ordered.
-     *
-     * Held in viewer state rather than in the renderer host for two reasons: a
-     * consumer may register a layer before any renderer has mounted, and a
-     * renderer remount must not silently drop every layer.
-     */
-    private paintLayerRegistry;
-    /**
-     * Register an ordered layer drawn into the image surface each frame, after
-     * the tiles, with the 2D context and the transform the tiles were drawn
-     * with — so an overlay drawn here cannot desync from the image.
-     *
-     * Returns an idempotent unregister. A layer whose `id` is not a non-empty
-     * string, whose `draw` is not a function, or whose `id` is already taken is
-     * refused with a warning and a no-op unregister, so a caller never has to
-     * branch on whether registration worked.
-     *
-     * Lower `order` draws first; layers sharing an `order` are called in
-     * registration order. A layer that throws is reported once and skipped for
-     * the rest of that frame; it never stops the renderer painting.
-     *
-     * **Painted pixels are invisible to assistive technology.** Anything a
-     * reader must perceive or operate needs a DOM element with an accessible
-     * name beside the picture — the canvas paints pixels, a parallel DOM layer
-     * carries the focusable, labelled targets. A layer registered here is
-     * decoration, or a second rendering of geometry the DOM already carries.
-     *
-     * The first-party renderer is the only renderer, so a registered layer is
-     * always drawn once a host is mounted; before that, registration succeeds
-     * and nothing is drawn, because there is no context to hand over yet.
-     */
     registerPaintLayer(layer: PaintLayer): () => void;
-    /**
-     * The layers to draw this frame, in call order. Read by the renderer host
-     * once per frame.
-     *
-     * @internal
-     */
     get paintLayers(): readonly RegisteredPaintLayer[];
-    /**
-     * How many times the overlay layer list has changed — the one notifying
-     * signal that registry needs.
-     *
-     * Deliberately the same shape as {@link paintLayerRevision}, down to the
-     * counter rather than a reactive list: the two registries are meant to be
-     * structurally identical so there is one idiom to learn. The render site
-     * touches this to establish a dependency and then returns
-     * {@link overlayLayers}, which reads as a mistake to be tidied away unless
-     * you know that is what the counter is for. It is.
-     *
-     * @internal
-     */
-    overlayLayerRevision: number;
-    /**
-     * The registered overlay layers, in registration order.
-     *
-     * Held in viewer state rather than at the render site for two reasons: a
-     * plugin may register a layer before any renderer has mounted, and a
-     * renderer remount must not silently drop every layer.
-     */
-    private overlayLayerRegistry;
-    /**
-     * Register a DOM container over the image, for a plugin to render into and
-     * own.
-     *
-     * Core creates the container, places it in the viewer's stage beside the
-     * renderer, and calls `mount` with it; the cleanup `mount` returns runs when
-     * the layer is disposed. Returns an idempotent dispose, so releasing from
-     * both a mount cleanup and a teardown path is safe.
-     *
-     * **`id` must be `` `${pluginId}:${name}` ``** — the plugin id this viewer
-     * knows the caller by, the same convention its chrome ids follow. That is
-     * what makes ids collision-free across plugins and lets
-     * {@link unregisterPlugin} release a layer whose plugin forgot to. Releasing
-     * it from the plugin's own `view.mount` cleanup remains the primary path;
-     * unregistration is the backstop.
-     *
-     * A layer whose `id` names no known plugin, whose `mount` is not a function,
-     * or whose `id` is already taken is refused and registers nothing; the
-     * returned dispose is a no-op, so a caller never has to branch on whether
-     * registration worked. A refusal is reported to the host on the structured
-     * `viewererror` channel with code `overlay-layer-refused` and scope `plugin`
-     * (and logged when `ViewerConfig.debug` is on) — it is an author error, and
-     * the symptom without the report is a layer that renders nothing.
-     *
-     * **The container's origin is `canvasToScreen`'s origin**, so a plugin
-     * positions an element straight from a projected point with no offset
-     * correction. Re-placing on the `frame` cadence
-     * ({@link subscribeFrame}) puts the write in the same frame the image is
-     * painted in; re-placing after the plugin's own state changed is the
-     * plugin's own `requestAnimationFrame`'s job.
-     *
-     * **The container is transparent to pointer events**; a plugin's children opt
-     * in with `pointer-events: auto`, so the space between markers still pans the
-     * image. A full-surface SVG (connector lines, for instance) must stay
-     * transparent or it swallows every gesture.
-     *
-     * The container is created once on registration and removed once on dispose
-     * — never remounted in between, including across a renderer remount, which
-     * is what a manifest change causes. Registering before any renderer has
-     * mounted is valid; the container exists regardless. Clearing content that
-     * was scoped to the old manifest is the plugin's own concern, since core
-     * cannot know which of a plugin's DOM that is.
-     *
-     * Layers render in registration order and stack below the viewer's own
-     * annotation shapes. There is no ordering field: cross-plugin ordering
-     * cannot be coordinated, and a plugin needing internal stacking uses one
-     * container with `z-index` on its own children.
-     */
     registerOverlayLayer(layer: OverlayLayer): () => void;
-    /**
-     * The registered layers, in registration order. Read by the render site.
-     *
-     * `@internal`, so it carries no contract — a test (core's own, or a plugin's)
-     * that reads it back to prove register/release symmetry is reading an
-     * internal, exactly as with {@link paintLayers}.
-     *
-     * @internal
-     */
     get overlayLayers(): readonly RegisteredOverlayLayer[];
-    /**
-     * How many times the registered transport chrome has changed — the one
-     * notifying signal that registry needs, the same shape as
-     * {@link overlayLayerRevision} and for the same reason.
-     *
-     * @internal
-     */
-    transportChromeRevision: number;
-    private transportChromeRegistry;
-    /**
-     * Register **transport chrome**: a view model of playback facts and a port
-     * of playback commands, which core renders as playback controls inside its
-     * own control bar (CONTEXT.md **Transport chrome**).
-     *
-     * The seam is deliberately media-agnostic. Core learns about a thing that
-     * plays, pauses, seeks and may offer alternative text tracks; it renders the
-     * controls with its own primitives, in its own theme. The claimant supplies
-     * the pictures (as the sanitized {@link IconDescriptor}s its toolbar buttons
-     * already use) and every string, so its vocabulary and its locales stay its
-     * own.
-     *
-     * **`id` must be `` `${pluginId}:${name}` ``**, the same convention the
-     * plugin's chrome ids and overlay layers follow, so
-     * {@link unregisterPlugin} can release chrome a plugin forgot. Chrome whose
-     * id names no known plugin, or which is missing any of its members, or whose
-     * id is already taken, is refused and registers nothing; the returned
-     * dispose is a no-op, so a caller never has to branch. A refusal is reported
-     * on the structured `viewererror` channel with code
-     * `transport-chrome-refused`.
-     *
-     * `view()` is read on core's own cadence and its result is never held across
-     * a frame; `subscribe` is how the claimant tells core to re-read. A view
-     * with `present: false` renders no controls, which is the transient case
-     * (the reader navigated to something this claimant does not drive) and is
-     * why navigation does not churn the registration.
-     *
-     * **The bar renders one chrome.** With two live registrations the first
-     * wins and the second is inert — there is no `order` field, for the reason
-     * the overlay-layer registry gives.
-     *
-     * While chrome is registered the control bar spans its full available width
-     * so the scrubber can take the slack. `nav.align` has nowhere to align in
-     * that arrangement and is inert until the chrome deregisters; every other
-     * bar setting — `controls`, `nav.style`, `nav.edge`, the inset — goes on
-     * meaning what it meant.
-     */
     registerTransportChrome(chrome: TransportChrome): () => void;
-    /**
-     * The registered chrome, in registration order. Read by the render site,
-     * which renders the first.
-     *
-     * @internal
-     */
     get transportChrome(): readonly RegisteredTransportChrome[];
-    /**
-     * Who holds which canvas, to read — never to write.
-     *
-     * Private behind a getter for the reason the overlay-layer registry is:
-     * one claimant per canvas is an invariant {@link claimCanvas} maintains, and
-     * a writable collection on the plugin-facing state object would let any
-     * plugin holding `context.state` `set` itself over a canvas another plugin
-     * is rendering into, or `clear` the lot. `ReadonlyViewerState` freezes the
-     * property, not the collection behind it. Claim and release are the only
-     * ways in.
-     */
     get claimedCanvases(): ReadonlyMap<string, string>;
-    /**
-     * Take ownership of one canvas's non-image content, for the plugin named by
-     * `pluginId`. Returns an idempotent release.
-     *
-     * The claim suppresses exactly the **unsupported presentation** for that
-     * canvas and its AV glyph in the thumbnail strip, leaving a clean box the
-     * claimant renders over through the overlay-layer and paint-hook
-     * substrates. It carries no payload and changes nothing else: core keeps
-     * painting the canvas's IMAGE bodies through the whole tile pipeline —
-     * which is what makes a composite image+video canvas compose — and layout,
-     * navigation, residency, and coordinate projection are untouched.
-     *
-     * **One claimant per canvas.** A second claim is refused and reported on
-     * the structured `viewererror` channel with code `canvas-claim-refused`,
-     * exactly as a refused overlay layer is; the first claimant keeps the
-     * canvas. Last-writer-wins would let a plugin silently take a canvas
-     * another one is already rendering into.
-     *
-     * A claim against a canvas id the current manifest does not carry is
-     * **inert and kept**, and applies if that id later appears: a plugin claims
-     * from inside its own `view.mount`, which may well run before the manifest
-     * it cares about is loaded.
-     *
-     * **`pluginId` must be the id this viewer knows the caller by** — the
-     * activation's `surface.id`, the same id its chrome and its overlay-layer
-     * ids are prefixed with — and a claim naming any other is refused, exactly
-     * as an overlay layer whose id names no known plugin is. It is what lets
-     * {@link unregisterPlugin} release a claim whose plugin forgot to, so a
-     * departed plugin cannot suppress a treatment for the rest of the session;
-     * a claim under a name nothing will ever unregister would outlive its
-     * activation silently, leaving a canvas with no placard and nothing
-     * rendering over it. Releasing from the plugin's own cleanup remains the
-     * primary path.
-     */
     claimCanvas(canvasId: string, pluginId: string): () => void;
-    /** Whether a plugin owns this canvas's non-image content. */
     isCanvasClaimed(canvasId: string): boolean;
-    /**
-     * The **companion phase** per claimed canvas: canvas id → which companion
-     * Canvas core paints for it right now.
-     *
-     * Not exposed as a collection: the phase is one claimant's instruction
-     * about one canvas, not a set hosts select over, so
-     * {@link isPaintingCompanion} is the only read and the published surface
-     * carries no getter.
-     *
-     * TS `private` rather than an ECMAScript `#` field, unlike the private
-     * fields below: an inventoried member must stay visible to the state
-     * inventory's enumerable-member reflection. So this is a compile-time
-     * privacy only — a caller willing to cast can reach the map, which
-     * `claimedCanvases` (a getter with no setter) does prevent. That is
-     * accepted here rather than worked around: reaching it needs a cast past
-     * the plugin surface's `Readonly<>`, and `setCompanionPhase` remains the
-     * only path that upholds the one-claimant rule.
-     *
-     * A `SvelteMap` so the reactive reads that select a companion descriptor
-     * re-run when the phase moves, exactly as the claim set does; the invariant
-     * is enforced by `REACTIVE_COLLECTION_MEMBERS`.
-     */
-    private companionPhases;
-    /**
-     * Say which companion Canvas core should paint for a canvas this plugin has
-     * claimed — or neither.
-     *
-     * The phase NAMES a property of the claimed canvas and never carries one:
-     * `'placeholder'` asks for its `placeholderCanvas`, `'accompanying'` for its
-     * `accompanyingCanvas`, and core resolves the vocabulary itself. A phase
-     * naming a property the canvas does not have paints nothing; there is no
-     * fallback between the two, because only the claimant knows which it means.
-     *
-     * The default is `'none'`, so painting is opt-in: a claimant that never
-     * calls this changes nothing about what core renders and the claim keeps the
-     * suppression-only semantics {@link claimCanvas} documents.
-     *
-     * **Only the canvas's claimant may set a phase.** A call naming an empty
-     * canvas or plugin id, a plugin this viewer knows nothing of, an unclaimed
-     * canvas, or a canvas held by another plugin is refused and reported on the
-     * structured `viewererror` channel exactly as a refused claim is, and leaves
-     * the stored phase untouched. An unrecognized phase is refused too rather
-     * than coerced to `'none'`, so a typo is reported instead of silently
-     * turning painting off.
-     *
-     * **Released with the claim** — by the claim's own dispose and by the
-     * {@link unregisterPlugin}/{@link destroyAllPlugins} backstops — so there is
-     * no second release for a claimant to forget, and a departed plugin cannot
-     * leave core painting a canvas nothing owns.
-     */
     setCompanionPhase(canvasId: string, pluginId: string, phase: CompanionPhase): void;
-    /**
-     * Whether a claimed canvas is currently asking core to paint a companion —
-     * the boolean a host's own chrome needs to tell a recording with a picture
-     * from one without.
-     */
     isPaintingCompanion(canvasId: string): boolean;
-    /**
-     * Which companion a claimed canvas is asking core to paint, or `undefined`
-     * where its claimant has never said.
-     *
-     * The renderer's read, and the reason it is not {@link isPaintingCompanion}:
-     * painting needs the phase's identity, not the boolean, and `undefined` is
-     * distinct from `'none'` — a claimant that never asked changes nothing about
-     * the canvas's descriptor, while an explicit `'none'` is a claimant that
-     * asked for the companion to stop being painted and keeps the rect it had.
-     *
-     * @internal
-     */
     companionPhaseFor(canvasId: string): CompanionPhase | undefined;
-    /** Zoom in one step, about the viewport centre. The toolbar's `+`. */
     zoomIn(): void;
-    /** Zoom out one step, about the viewport centre. The toolbar's `−`. */
     zoomOut(): void;
-    /**
-     * Zoom smoothly for as long as a control is held — `1` in, `-1` out, `0` to
-     * stop — about the viewport centre.
-     *
-     * The continuous counterpart to {@link zoomIn} / {@link zoomOut}: a press
-     * that is held covers real distance without the reader tapping for it, and
-     * a press that is released immediately leaves the step to the click. Every
-     * hold MUST be ended with `holdZoom(0)`, including on `pointercancel` — the
-     * renderer has no other way to learn the control came up.
-     */
-    holdZoom(direction: number): void;
-    /**
-     * Zoom to an absolute scale — screen pixels per canvas-space unit, the same
-     * units {@link viewportScale} reads. Clamped by the renderer to the zoom
-     * range it derives from the layout; a caller cannot escape those limits.
-     */
-    zoomTo(scale: number): void;
-    /** Centre the viewport on a canvas-space point. */
-    panTo(centre: ViewportPoint, canvasId?: string): void;
-    /**
-     * Fit a canvas-space box into the viewport.
-     *
-     * A degenerate or non-finite box is refused rather than obeyed, the same
-     * way {@link zoomTo} refuses a scale that is not usable: a zero-width box
-     * has no scale that frames it, and the arithmetic below would otherwise
-     * fall through to a nominal one and teleport the viewport. The resulting
-     * scale is clamped to the renderer's zoom range like every other one, so
-     * this cannot be used to escape the limits {@link zoomTo} documents.
-     */
-    fitBounds(bounds: ViewportBox, canvasId?: string): void;
-    /**
-     * Fit a whole canvas — the current one unless named. What canvas navigation
-     * does in continuous mode: naming a canvas is a request to travel to it.
-     */
-    fitCanvas(canvasId?: string): void;
-    /**
-     * Fit what the reader is looking at — the laid-out world, or in continuous
-     * mode the canvas their viewport is over. The `0`/`Home` path, and what the
-     * chrome's fit control issues.
-     *
-     * Named nothing, because naming a canvas is what makes {@link fitCanvas} a
-     * request to TRAVEL. Refitting is the opposite request: it re-frames what is
-     * already on screen and never moves the reader off it.
-     */
+    holdZoom(d: number): void;
+    zoomTo(s: number): void;
+    panTo(c: ViewportPoint, cid?: string): void;
+    fitBounds(b: ViewportBox, cid?: string): void;
+    fitCanvas(cid?: string): void;
     fitView(): void;
-    /**
-     * Apply image adjustments, merging over the current set. Members left out
-     * keep their current value; {@link resetImageAdjustments} returns to
-     * neutral.
-     */
-    setImageAdjustments(adjustments: Partial<ImageAdjustments>): void;
-    /**
-     * Reserve edges of the surface for a plugin's own UI, merging over the
-     * current inset. Edges left out keep their current value;
-     * {@link resetViewportInset} returns them all to zero.
-     *
-     * **Fit targets only.** `fitCanvas`, `fitBounds`, and canvas navigation
-     * frame their box into what is left of the surface; nothing else moves. Pan,
-     * zoom, the coordinate helpers, and the viewport queries are about the whole
-     * surface and stay that way — an overlay layer spans the full surface, so an
-     * inset that changed the coordinate mapping would misplace every plugin's
-     * markers.
-     *
-     * **This does not re-frame the current view**, deliberately: the next fit
-     * uses the inset, and a plugin that wants to be re-framed now issues a fit
-     * itself. Core animating the viewport because a panel opened would be
-     * surprising, and wrong whenever the reader has deliberately zoomed in.
-     *
-     * A negative or non-finite edge is refused whole and logged — an author
-     * error at any surface size, refused the way {@link zoomTo} refuses an
-     * unusable scale. An inset that leaves no room on an axis is a different
-     * matter: the window shrank, and that axis silently falls back to the full
-     * surface at fit time, so a reader can always zoom out to a whole canvas.
-     *
-     * An edge given explicitly as `undefined` means the same as an omitted one.
-     * `exactOptionalPropertyTypes` is off across this package, so
-     * `setViewportInset({ bottom: open ? 200 : undefined })` type-checks and is
-     * the first thing an author writes for a panel that toggles; spreading that
-     * `undefined` over the stored edge would fail the finiteness check and
-     * refuse the whole set, with a warning naming a problem the author does not
-     * have.
-     */
+    setImageAdjustments(adj: Partial<ImageAdjustments>): void;
     setViewportInset(inset: Partial<ViewportInset>): void;
-    /**
-     * Turn the view to `rotation` degrees clockwise. Any multiple of 90 is
-     * taken and normalised, so `setViewportRotation(viewportRotation + 90)`
-     * steps a quarter turn; anything else is refused and logged.
-     *
-     * The centre stays put and the zoom keeps its ratio to the fit, so a
-     * fitted view is still fitted after the turn.
-     */
-    setViewportRotation(rotation: number): void;
-    /** Return every edge to zero — fits frame into the whole surface again. */
+    setViewportRotation(rot: number): void;
     resetViewportInset(): void;
-    /** Return the image to exactly how it was decoded. */
     resetImageAdjustments(): void;
-    /**
-     * Screen pixels per canvas-space unit — the single number relating the two
-     * spaces. `0` before a renderer has a sized surface.
-     */
     get viewportScale(): number;
-    /**
-     * The canvas-space point at the middle of the viewport, or `null` before a
-     * renderer has a sized surface.
-     */
     get viewportCentre(): ViewportPoint | null;
-    /**
-     * The canvas-space box the viewport currently shows, or `null` before a
-     * renderer has a sized surface. Extends past the canvas's own bounds when
-     * the canvas is zoomed out far enough to sit inside the viewport.
-     */
     get viewportBounds(): ViewportBox | null;
-    /**
-     * The extent of a canvas's own coordinate space — the box a canvas-space
-     * point runs from `(0, 0)` to — for the current canvas unless named, or
-     * `null` when the mounted renderer does not lay that canvas out.
-     *
-     * Usually the manifest's declared size, and the reason it is asked rather
-     * than read is the case where there is none. A Canvas may declare no
-     * `width`/`height` — a duration-only audio canvas does not — and is still
-     * laid out, from its siblings' median. Its rect is then its canvas space,
-     * and this reports it, so a plugin placing DOM over such a canvas projects
-     * the box the viewer is actually drawing instead of inventing dimensions
-     * the coordinate helpers would then disagree with.
-     */
-    canvasSize(canvasId?: string): CanvasSize | null;
-    /**
-     * The viewer surface's size in CSS pixels — what an export path asks in
-     * order to request an image sized to what the reader is looking at. Zeroes
-     * before the surface is measured.
-     */
+    canvasSize(cid?: string): CanvasSize | null;
     get containerSize(): ContainerSize;
-    /**
-     * Canvas space → screen space, for the current canvas unless named.
-     *
-     * `null` when there is no renderer, or when the named canvas is not one the
-     * mounted renderer can place — never a point answered for a different
-     * canvas.
-     */
-    canvasToScreen(point: ViewportPoint, canvasId?: string): ViewportPoint | null;
-    /** Screen space → canvas space, for the current canvas unless named. */
-    screenToCanvas(point: ViewportPoint, canvasId?: string): ViewportPoint | null;
-    /** The configured multiplicative zoom step, with the shipped default. */
-    private get zoomPerClick();
-    setSearchProvider(searchProvider: SearchProvider | null): void;
-    setManifestRequestConfig(requestConfig?: RequestConfig): void;
+    canvasToScreen(p: ViewportPoint, cid?: string): ViewportPoint | null;
+    screenToCanvas(p: ViewportPoint, cid?: string): ViewportPoint | null;
+    setSearchProvider(sp: SearchProvider | null): void;
+    setManifestRequestConfig(rc?: RequestConfig): void;
     setManifestData(manifestId: string, manifestJson: any, options?: {
         canvasId?: string;
     }): Promise<void>;
-    /**
-     * The canvas ID specified by the manifest's `start` property (IIIF
-     * Presentation 3.0) or its sequence's `startCanvas` (IIIF Presentation 2.x).
-     * Used during auto-selection to navigate to the correct initial canvas.
-     * Only set once per manifest load; cleared when a new manifest is set.
-     */
-    startCanvasId: string | null;
-    /**
-     * The media time the manifest's `start` named, held between parsing it and
-     * the auto-selection that navigates to {@link startCanvasId}. Rewritten by
-     * every manifest load, so it never outlives the start canvas it belongs to.
-     */
-    private startTemporalOffset;
     setManifest(manifestId: string, options?: {
         requestConfig?: RequestConfig;
         canvasId?: string;
     }): Promise<void>;
-    /**
-     * Load a manifest by ID within the current collection context,
-     * or directly if no collection is active.
-     */
     loadCollectionManifest(manifestId: string): Promise<void>;
     private ensureInitialCanvasSelection;
-    /**
-     * Navigate to a canvas, optionally at the media time and the region the
-     * navigation carried — the temporal and spatial halves of a target, which
-     * are peers and never exclusive.
-     */
     setCanvas(canvasId: string, temporalOffset?: IiifTemporalFragment | null, region?: CanvasRegion | null): void;
-    /**
-     * Show `choiceId` on `canvasId`. A `fallback` stands in for a default that
-     * cannot play; it is not the reader's pick, so `selectedChoices` and
-     * content states leave it out.
-     */
     selectChoice(canvasId: string, choiceId: string, options?: {
         fallback?: boolean;
     }): void;
-    /** Return every canvas to its default alternative, or its fallback. */
     resetChoices(): void;
     getSelectedChoice(canvasId: string): string | undefined;
-    updateConfig(newConfig: ViewerConfig): void;
+    updateConfig(c: ViewerConfig): void;
     toggleAnnotations(): void;
     toggleToolbar(): void;
-    /** Open one of the control bar's flyout menus, or `null` to close it. */
-    setOpenMenu(menu: BarMenu | null): void;
-    /** Open this menu, or close it if it is the one already open. */
-    toggleMenu(menu: BarMenu): void;
-    toggleThumbnailGallery(): void;
-    /**
-     * Reference to the main viewer DOM element.
-     * Used for fullscreen toggling.
-     */
-    private viewerElement;
-    setViewerElement(element: HTMLElement): void;
-    /**
-     * Resolve the viewer's style root — where a plugin's global CSS must be
-     * installed. For a light-DOM (Svelte)
-     * viewer this is the owning `Document`; for the Web Component it is the
-     * shadow root, so plugin styles reach the shadow-scoped tree. Derived from
-     * the mount element captured by {@link setViewerElement} via `getRootNode()`;
-     * `null` before the element is mounted.
-     */
-    getStyleRoot(): Document | ShadowRoot | null;
-    toggleFullScreen(): void;
     toggleMetadataPanel(): void;
-    toggleCanvasInfo(): void;
-    setSequenceIndex(index: number): void;
-    setInitialCanvasRegion(region: CanvasRegion | null): void;
-    /**
-     * Take the region a navigation to `canvasId` carried, spending it. Answers
-     * `null` when the last navigation carried none, or carried one for a
-     * different canvas — a fit of the canvas it named is the only thing the
-     * region has to say.
-     */
-    takeNavigationRegion(canvasId: string): CanvasRegion | null;
     toggleStructuresPanel(): void;
     toggleCollectionPanel(): void;
-    /** Whether the viewer is currently showing a collection */
+    toggleSearchPanel(): void;
+    setOpenMenu(menu: BarMenu | null): void;
+    toggleMenu(menu: BarMenu): void;
+    toggleThumbnailGallery(): void;
+    setViewerElement(el: HTMLElement): void;
+    getStyleRoot(): Document | ShadowRoot | null;
+    toggleFullScreen(): void;
+    toggleCanvasInfo(): void;
+    setSequenceIndex(index: number): void;
+    setInitialCanvasRegion(r: CanvasRegion | null): void;
+    takeNavigationRegion(cid: string): CanvasRegion | null;
     get hasCollection(): boolean;
-    /**
-     * Parsed IIIF structures (ranges / table of contents) from the current manifest.
-     * Returns an empty array if no structures exist.
-     */
     get structures(): StructureNode[];
-    /**
-     * The top-level ranges marked `behavior: sequence` — the manifest's own
-     * sequences, which the sequence picker names and the table of contents must
-     * leave out.
-     */
     get sequenceStructures(): StructureNode[];
-    /** The ranges that are a table of contents rather than a sequence. */
     get nonSequenceStructures(): StructureNode[];
-    /**
-     * Every language this manifest's descriptive properties are authored in,
-     * sorted. Empty or single-entry for the overwhelming majority of manifests,
-     * which is what lets the language picker hide itself.
-     */
     get availableLocales(): string[];
-    /**
-     * Choose the locale this viewer renders in — its chrome and its resolution
-     * of IIIF language maps alike. `null` hands the choice back to the host's
-     * `config.locale`, or to the page locale when it sets none.
-     */
     setLocale(locale: string | null): void;
     setViewingMode(mode: 'individuals' | 'paged' | 'continuous'): void;
     togglePagedOffset(): void;
-    searchQuery: string;
-    pendingSearchQuery: string | null;
-    searchResults: SearchResultGroup[];
-    isSearching: boolean;
-    showSearchPanel: boolean;
-    toggleSearchPanel(): void;
-    searchAnnotations: any[];
     search(query: string): Promise<void>;
-    /** Set (or clear, with null) the currently hovered annotation id. */
-    setHoveredAnnotationId(annotationId: string | null): void;
-    /**
-     * Select an annotation, or clear the selection with `null`.
-     *
-     * Selecting one that is already selected clears it, so the same tap that
-     * picks a shape also puts it down again.
-     */
-    setActiveAnnotationId(annotationId: string | null): void;
-    /**
-     * Show or hide a single annotation in the read-only overlay, marking
-     * visibility as user-touched so the panel keeps the manual selection.
-     */
-    setAnnotationVisible(annotationId: string, visible: boolean): void;
-    /**
-     * Show or hide every toggleable annotation at once, marking visibility as
-     * user-touched. The annotation panel's "toggle all".
-     *
-     * The set is every annotation the reader is looking at — one canvas in
-     * `individuals`, the whole spread in `paged`, the folios the viewport meets
-     * in `continuous` — minus search hits, which are always drawn and never
-     * toggled. Reading only the current canvas, as this once did, left a facing
-     * page's annotations untouched by a control that says "all".
-     */
+    setHoveredAnnotationId(id: string | null): void;
+    setActiveAnnotationId(id: string | null): void;
+    setAnnotationVisible(id: string, visible: boolean): void;
     setAllAnnotationsVisible(visible: boolean): void;
-    /**
-     * Expand the gallery to fill the viewer's center column as a thumbnail
-     * grid, or collapse it back to its docked strip / floating window.
-     *
-     * Expanding implies opening: an expanded-but-hidden gallery is not a state
-     * the UI can reach, so maintaining that invariant is why this is a command
-     * rather than a field write. Collapsing leaves the gallery open.
-     */
     setGalleryExpanded(expanded: boolean): void;
-    /** Flip the gallery between expanded and collapsed (see {@link setGalleryExpanded}). */
     toggleGalleryExpanded(): void;
-    /**
-     * Dock the thumbnail gallery to a side ('top' | 'bottom' | 'left' |
-     * 'right'). {@link isGalleryDockedBottom} and {@link isGalleryDockedRight}
-     * follow from it.
-     */
     setDockSide(side: string): void;
-    pluginMenuButtons: PluginMenuButton[];
-    pluginPanels: PluginPanel[];
-    pluginFlyouts: PluginFlyout[];
-    /**
-     * Per-viewer annotation-edit channel shared by the annotation shape overlay
-     * and the annotation-editor plugin. Keeping this on ViewerState scopes edit requests and the
-     * active edit id to one viewer instance instead of using global listeners.
-     */
-    annotationEditBus: {
-        requestEdit: (annotationId: string) => void;
-        activeEditAnnotationId: string | null;
-    };
-    /**
-     * Internal plugin UI state keyed by plugin ID.
-     * Keeps panel open state, toolbar visibility, the effective render
-     * target, and the effective panel position in one reactive place.
-     * `target` and `position` start at the plugin's authored values and can
-     * be overridden reactively after mount (via `config.plugins[id].target` /
-     * `.position`, or {@link setPluginTarget} / {@link setPluginPosition});
-     * the render sites read them through {@link getPluginTarget} and
-     * {@link getPluginPosition}, so a plugin moves between chrome and dock
-     * position without re-registering.
-     */
-    private pluginUiState;
-    /**
-     * Seed a plugin's UI state from its authored defaults plus any
-     * `config.plugins[pluginId]` override, or re-apply the config to an existing
-     * entry. Idempotent.
-     *
-     * Public because the SDK activation path needs the entry to EXIST before the
-     * plugin mounts: core runs `view.mount` before {@link registerSdkChrome} (to
-     * fail closed — a failed mount renders no button), and the plugin's
-     * `PluginSurface` reads open/target during mount. Host-facing, not
-     * plugin-facing: plugins go through {@link isPluginOpen} /
-     * {@link setPluginOpen} and friends.
-     */
-    ensurePluginUiState(pluginId: string, defaultTarget?: PluginUiTarget, defaultPosition?: 'left' | 'right' | 'bottom' | 'overlay'): void;
-    /**
-     * The effective render target for a plugin — the authored default unless a
-     * config override (`config.plugins[id].target`) or {@link setPluginTarget}
-     * changed it. Read reactively by the toolbar (flyout vs plain button) and by
-     * each plugin panel's `isVisible`. Defaults to `'panel'` for an unknown id.
-     */
-    getPluginTarget(pluginId: string): PluginUiTarget;
-    /**
-     * Move a plugin between its panel and flyout chrome after mount — the
-     * imperative sibling of {@link setPluginOpen}, and the same effect as setting
-     * `config.plugins[id].target`. A no-op if the plugin is unknown or already on
-     * `target`. Switching remounts the plugin's UI in the new container (see
-     * {@link PluginUiConfig.target}).
-     */
-    setPluginTarget(pluginId: string, target: PluginUiTarget): void;
-    /**
-     * The effective panel dock position for a plugin — the authored default
-     * unless a config override (`config.plugins[id].position`) or
-     * {@link setPluginPosition} changed it. Read reactively by each of the
-     * left/right/bottom/overlay panel render sites. Meaningful only while the
-     * plugin's effective {@link getPluginTarget} is `'panel'`; a flyout ignores
-     * it. Defaults to `'left'` for an unknown id.
-     */
-    getPluginPosition(pluginId: string): 'left' | 'right' | 'bottom' | 'overlay';
-    /**
-     * Move a plugin's panel to a new dock position after mount — the
-     * imperative sibling of {@link setPluginTarget}, and the same effect as
-     * setting `config.plugins[id].position`. A no-op if the plugin is unknown
-     * or already at `position`. Has no visible effect while the plugin's
-     * effective target is `'flyout'` (see {@link PluginUiConfig.position}).
-     */
-    setPluginPosition(pluginId: string, position: 'left' | 'right' | 'bottom' | 'overlay'): void;
-    /**
-     * Declare whether a plugin has anything to show on the current canvas. Its
-     * toolbar button is hidden while it has not, so a plugin whose content is a
-     * fact about the canvas — captions, timed annotations — gets the gating
-     * core's own annotations and structures buttons have, instead of a live
-     * button over an empty panel.
-     *
-     * Becoming unavailable CLOSES an open surface, rather than leaving it open
-     * and unrendered: hiding the button alone would strand a panel with nothing
-     * left to close it, and closing is a transition every render site already
-     * handles — it is what the toolbar button does. It also has to be closed
-     * rather than hidden, because a panel that stops rendering while core still
-     * holds it open orphans the plugin's content element (an open plugin's
-     * chrome is mounted once and re-parented, never re-mounted).
-     *
-     * Availability RETURNING re-honors `config.plugins[id].open`, and only
-     * that: a consumer's configured open is a standing declaration rather than
-     * a one-time event, so a plugin that goes briefly unavailable while the
-     * next canvas's material settles — a caption track still parsing, a
-     * manifest still loading — must not leave a configured panel shut. What a
-     * reader opened themselves stays theirs to reopen, because there is no
-     * declaration to restore.
-     *
-     * Plugin-facing (`PluginSurface.setAvailable`) and independent of the
-     * consumer's `config.plugins[id].visible`, which stays the hard off-switch:
-     * both must agree for the button to render. No-op (and no notification) if
-     * the plugin is unknown or already in that state.
-     */
-    setPluginAvailable(pluginId: string, available: boolean): void;
-    /**
-     * Is a plugin's panel/flyout currently open? The read half of
-     * {@link setPluginOpen}, and the state a plugin's `PluginSurface.isOpen`
-     * projects. Reflects every open-state write source alike: the toolbar button
-     * ({@link togglePluginOpen}), flyout light-dismiss
-     * ({@link closePluginFlyouts}), and `config.plugins[id].open`. Returns
-     * `false` for an unknown id.
-     */
-    isPluginOpen(pluginId: string): boolean;
-    /**
-     * Open or close a plugin's panel/flyout. A no-op (and no notification) if the
-     * plugin is unknown or already in that state, matching
-     * {@link setPluginTarget} / {@link setPluginPosition} — a redundant call must
-     * not wake every plugin's subscription for a change that did not happen.
-     */
-    setPluginOpen(pluginId: string, open: boolean): void;
-    /**
-     * Flip a plugin's open state. This is what the plugin's toolbar button does,
-     * so it must notify exactly like {@link setPluginOpen} — a plugin observing
-     * its own `PluginSurface.isOpen` reacts to a button press and to a
-     * programmatic open identically.
-     */
-    togglePluginOpen(pluginId: string): void;
-    /**
-     * Close every open plugin flyout. Used by the toolbar to light-dismiss
-     * flyouts on outside click / Escape. No-op (and no event) if none are open.
-     *
-     * Flyouts declaring `dismiss: 'explicit'` are skipped:
-     * they close only via their toolbar button, so a live-editing surface is not
-     * dismissed by an outside pointer-down. Built-in toolbar dropdowns are
-     * unaffected (they are core-owned and light-dismiss elsewhere).
-     */
+    ensurePluginUiState(id: string, target?: PluginUiTarget, position?: 'left' | 'right' | 'bottom' | 'overlay'): void;
+    getPluginTarget(id: string): PluginUiTarget;
+    setPluginTarget(id: string, target: PluginUiTarget): void;
+    getPluginPosition(id: string): 'left' | 'right' | 'bottom' | 'overlay';
+    setPluginPosition(id: string, position: 'left' | 'right' | 'bottom' | 'overlay'): void;
+    setPluginAvailable(id: string, available: boolean): void;
+    isPluginOpen(id: string): boolean;
+    setPluginOpen(id: string, open: boolean): void;
+    togglePluginOpen(id: string): void;
     closePluginFlyouts(): void;
-    /**
-     * Register the toolbar chrome for an SDK plugin on the core-owned-chrome path.
-     * Core renders the button
-     * from the plugin's {@link IconDescriptor} and {@link PluginUiTarget}, and the
-     * anchored flyout / docked panel container hosts the plugin content via the
-     * DOM-mount `mount` thunk. `pluginMenuButtons` +
-     * `pluginFlyouts`/`pluginPanels` are the one plugin-chrome rendering path.
-     *
-     * `id` is the caller-owned plugin id (used for open-state + unregister); it
-     * must be passed to {@link unregisterPlugin} on deactivation.
-     *
-     * `name` is the plugin's package-qualified IDENTITY, kept on the records for
-     * diagnostics and as the fallback. `label` — when the caller supplies
-     * it — is the DISPLAY COPY: a thunk the render sites call so the label
-     * re-resolves on an active-locale change. Chrome with no `label` renders
-     * `name` exactly as it did before `label` existed.
-     */
-    registerSdkChrome(config: {
+    registerSdkChrome(c: {
         id: string;
         name: string;
         label?: () => string;
@@ -4944,124 +3984,11 @@ export declare class ViewerState {
         fills?: boolean;
         position?: 'left' | 'right' | 'bottom' | 'overlay';
     }): void;
-    /**
-     * Unregister a plugin's UI components by ID prefix.
-     * Note: This cleans up the menu button, panel, and flyout records, but does
-     * not run the plugin's own teardown — the plugin's `PluginActivation`
-     * (`deactivate()`) owns that.
-     *
-     * Its **overlay layers**, its **canvas claims** and its **published state**
-     * are the exception, and are released here: a layer is DOM on the image, so
-     * a plugin whose cleanup misses its dispose would leave orphaned markers
-     * sitting over the picture with nothing left to remove them; a claim left
-     * behind would suppress a canvas's unsupported presentation for the rest of
-     * the session with nothing rendering in its place; and a published state
-     * left behind would hand hosts a live command surface addressing a
-     * torn-down plugin. All three name their plugin
-     * ({@link registerOverlayLayer}, {@link claimCanvas},
-     * {@link publishPluginState}), which is what makes that possible.
-     *
-     * This is the backstop, not the documented path — a plugin releases its own
-     * layers, claims and publication from its `view.mount` cleanup — and it is
-     * where the claim's and the publication's "released when the activation
-     * ends" contract is honoured,
-     * because the viewer takes this path on deactivation, on retry, and on a
-     * failed setup or mount alike. Doing both is safe: every dispose is
-     * idempotent.
-     */
-    unregisterPlugin(pluginId: string): void;
-    /**
-     * Cleanup everything.
-     *
-     * Including every overlay layer, every canvas claim and every published
-     * state, for the reason {@link unregisterPlugin} gives.
-     */
+    unregisterPlugin(id: string): void;
     destroyAllPlugins(): void;
-    /**
-     * Published state by plugin id. A reactive map so publish and retire wake
-     * the batched watcher: the set of published ids is what a wrapper observes
-     * to decide whether to render a plugin's controls at all.
-     */
-    private publishedPluginStates;
-    /**
-     * Publish this activation's state object under the plugin id this viewer
-     * knows it by (the same `<pluginId>` its chrome and overlay-layer ids carry).
-     *
-     * At most one per plugin, and the id is FIRST COME: publishing over an id
-     * that already holds someone else's object is refused, registers nothing,
-     * and returns a no-op handle, so a caller never has to branch on whether it
-     * worked. Retiring is what frees the id — which is why the SDK's own
-     * `context.publishState` retires before it publishes, and so gets the
-     * documented "publishing again replaces the previous object" for free.
-     * Without the refusal a second publication would silently orphan the first:
-     * its retire handle, being identity-based, would no-op forever and its
-     * object would stay reachable under an id it no longer owns. A refusal is
-     * reported to the host on the structured `viewererror` channel with code
-     * `plugin-state-refused` and scope `plugin`, the same way a refused overlay
-     * layer is (see {@link registerOverlayLayer}) — it is an author error whose
-     * only other symptom is a host commanding the wrong object.
-     *
-     * The returned retire handle is idempotent and identity-checked, so a plugin
-     * that re-published and later runs its original cleanup does not retire its
-     * own successor. {@link unregisterPlugin} and {@link destroyAllPlugins}
-     * retire whatever is still published, the same backstop overlay layers get —
-     * but the activation's own cleanup is the documented path, because that is
-     * what makes the state absent the moment the activation is.
-     */
-    publishPluginState(pluginId: string, published: unknown): () => void;
-    /**
-     * The state a plugin has published, or `null` when it has published none —
-     * which is the answer whenever its activation is absent, failed, or
-     * retrying, since a publication lives exactly as long as its activation.
-     *
-     * Deliberately `unknown`: the concrete interface (`AVState`, say) and a
-     * typed accessor ship in the plugin package a host commanding that plugin
-     * already depends on. Core never grows a union of every plugin's state type.
-     */
-    getPluginState(pluginId: string): unknown;
-    /**
-     * Inventoried members whose changes wake subscribers: `command` and
-     * `observable` members notify; `internal` and `query-only` members never do.
-     *
-     * The list is GENERATED from `state-inventory.ts` at build time rather than
-     * derived from it here, because that derivation pulled the inventory's
-     * review prose — classifications, mutator lists, and 72 explanatory notes —
-     * into the shipped bundle for the sake of ~49 strings. Generating it means
-     * the inventory is the single source: adding or reclassifying a member is
-     * one edit, and drift is not expressible rather than merely tested for.
-     */
-    private static readonly WATCHED_MEMBERS;
-    /**
-     * Subscribe to viewer-state changes. The listener is called — with no
-     * arguments — on the flush after any inventoried `command`/`observable`
-     * member changes, regardless of write source. Notifications are batched
-     * (many changes in one tick collapse to one call) and payload-free: read the
-     * state you need, do not reconstruct transitions. Listeners fire in
-     * registration order. Returns an unsubscribe function.
-     *
-     * SSR-safe: calling this on the server registers the listener but starts no
-     * effect and delivers no notifications (state reads stay synchronously
-     * current everywhere).
-     *
-     * `onError` is called with the thrown value if this listener
-     * throws during delivery; the throw never stops other listeners or core's
-     * own reactions. The SDK passes one per activation so a throwing listener is
-     * attributed to its owning plugin (`pluginerror` phase `subscription`).
-     */
+    publishPluginState(id: string, published: unknown): () => void;
+    getPluginState(id: string): unknown;
     subscribe(listener: () => void, onError?: (error: unknown) => void): () => void;
-    /**
-     * Read every watched member so the watcher effect depends on all of them.
-     * Reading a plain member registers an identity dependency; reactive
-     * collections additionally need their mutation version read (via `keys()`,
-     * which also covers `.size` changes) so adds, deletes, clears, and same-size
-     * content swaps all notify.
-     */
-    private trackWatchedMembers;
-    /**
-     * Tear down this viewer state: dispose the subscription watcher's effect
-     * root, drop all listeners, and release plugin registrations. After destroy
-     * no further notifications are delivered. Idempotent.
-     */
     destroy(): void;
 }
 export declare const VIEWER_STATE_KEY = "triiiceratops:viewerState";
@@ -5071,13 +3998,30 @@ export declare const VIEWER_STATE_KEY = "triiiceratops:viewerState";
 // ======================================================================
 /**
  * `triiiceratops/svelte` — the Svelte 5 entry point. A superset of the
- * framework-neutral `.` entry, plus the component and constructible state that
- * need Svelte installed. Without Svelte, use `triiiceratops/testing`.
+ * framework-neutral `.` entry, plus the component. Without Svelte, use
+ * `triiiceratops/testing`.
  */
-export * from './index';
+import { ManifestsState as ManifestsStateClass } from './state/manifests.js';
+import { VIEWER_STATE_KEY as VIEWER_STATE_KEY_VALUE, ViewerState as ViewerStateClass } from './state/viewer.js';
+export * from './index.js';
 export { default as TriiiceratopsViewer } from './components/TriiiceratopsViewer.svelte';
-export { ViewerState, VIEWER_STATE_KEY } from './state/viewer.svelte';
-export { ManifestsState, manifestsState } from './state/manifests.svelte';
+/**
+ * @deprecated A copy separate from the viewer's own state; reach a viewer's
+ * state through `bind:viewerState`. Removed in the next major version.
+ */
+export declare const ViewerState: typeof ViewerStateClass;
+export type ViewerState = ViewerStateClass;
+/** @deprecated The viewer sets no Svelte context. Removed in the next major version. */
+export declare const VIEWER_STATE_KEY: typeof VIEWER_STATE_KEY_VALUE;
+/** @deprecated See {@link manifestsState}. Removed in the next major version. */
+export declare const ManifestsState: typeof ManifestsStateClass;
+export type ManifestsState = ManifestsStateClass;
+/**
+ * @deprecated A cache separate from the viewer's own: pass a manifest you
+ * already have as `manifestJson`, and read what the viewer loaded through
+ * `bind:viewerState`. Removed in the next major version.
+ */
+export declare const manifestsState: ManifestsStateClass;
 
 // ======================================================================
 // FILE: dist/testing/index.d.ts
@@ -5099,10 +4043,7 @@ export { ManifestsState, manifestsState } from './state/manifests.svelte';
  *
  * Neither React, Vue, nor a DOM is required to import this module.
  *
- * `ViewerState` is authored as a Svelte runes module (`viewer.svelte.ts`), so a
- * React/Vue/Lit plugin author with no Svelte compiler cannot import it from the
- * source distribution. This entry is therefore VITE-BUILT with Svelte compiled
- * away and Svelte's runtime bundled in, so the published chunk imports and
+ * This entry is VITE-BUILT into one self-contained chunk, so it imports and
  * operates from a plain vitest project that has installed only the tarball
  * (see `vite.config.testing.ts`).
  *
@@ -5120,13 +4061,13 @@ export { ManifestsState, manifestsState } from './state/manifests.svelte';
  */
 import type { ViewerHandleSlot } from '../framework/handle.js';
 import type { TriiiceratopsViewerElement, ViewerHandle } from '../framework/types.js';
-import { ViewerState } from '../state/viewer.svelte.js';
+import { ViewerState } from '../state/viewer.js';
 import type { ViewerConfig } from '../types/config.js';
 import { createPluginLocaleService } from '../plugin/localeService.js';
 import type { ActiveLocaleSource } from '../plugin/localeService.js';
 import { type RendererStub, type RendererStubOptions } from './rendererStub.js';
-export { ViewerState } from '../state/viewer.svelte.js';
-export type { ViewerStateSnapshot } from '../state/viewer.svelte.js';
+export { ViewerState } from '../state/viewer.js';
+export type { ViewerStateSnapshot } from '../state/viewer.js';
 export { CORE_VERSION, pluginApiVersion, capabilities } from '../plugin/api.js';
 export { createPluginLocaleService } from '../plugin/localeService.js';
 export type { ActiveLocaleSource } from '../plugin/localeService.js';
@@ -5185,7 +4126,7 @@ export declare function createHeadlessLocaleService(state: ViewerState, catalog?
  * (the flush timing rule above). `await flush()` after any command (or
  * unsupported direct assignment) before asserting that a subscriber reacted.
  *
- * Wraps Svelte's synchronous `flushSync` and yields a microtask so a
+ * Wraps the engine's synchronous `flushSync` and yields a microtask so a
  * `queueMicrotask`-scheduled follow-up also settles. Tolerates being called
  * while a flush is already in progress.
  */
@@ -5436,7 +4377,7 @@ export declare function normalizeColor(color: string): string;
 /**
  * Theme manager for applying built-in themes and custom theme configurations.
  */
-import type { ThemeConfig, BuiltInTheme } from './types';
+import type { ThemeConfig, BuiltInTheme } from './types.js';
 /**
  * Check if a string is a valid built-in theme name
  */
@@ -5462,6 +4403,7 @@ export declare function clearThemeConfig(element: HTMLElement): void;
  * Parse a theme config from a JSON string (for HTML attribute usage)
  */
 export declare function parseThemeConfig(json: string): ThemeConfig | null;
+export declare function suppressTransitionsForOneFrame(element: HTMLElement): void;
 /**
  * Apply theme to an element.
  *
@@ -5631,14 +4573,14 @@ export interface ThemeConfig {
 // ======================================================================
 // FILE: dist/types/config.d.ts
 // ======================================================================
-export type { RequestConfig } from './config/requests';
-export type { AnnotationsConfig, ClosablePanelConfig, CollectionConfig, InformationConfig, PluginUiConfig, SearchConfig, SidebarPanelConfig, StructuresConfig, } from './config/panels';
-export type { GalleryConfig } from './config/gallery';
-export type { SearchHit, SearchProvider, SearchProviderContext, SearchResultGroup, } from './config/search';
-export type { ToolbarConfig, ToolbarSide, ToolbarAnchor, } from './config/toolbar';
-export { TOOLBAR_SIDES, TOOLBAR_ANCHORS, DEFAULT_TOOLBAR_SIDE, DEFAULT_TOOLBAR_ANCHOR, } from './config/toolbar';
-export type { BarMenu, ControlsMode, NavStyle, NavEdge, NavAlign, NavConfig, RendererConfig, ViewerConfig, } from './config/viewer';
-export { CONTROLS_MODES, NAV_STYLES, NAV_EDGES, NAV_ALIGNS, DEFAULT_CONTROLS, DEFAULT_NAV_STYLE, DEFAULT_NAV_EDGE, DEFAULT_NAV_ALIGN, } from './config/viewer';
+export type { RequestConfig } from './config/requests.js';
+export type { AnnotationsConfig, ClosablePanelConfig, CollectionConfig, InformationConfig, PluginUiConfig, SearchConfig, SidebarPanelConfig, StructuresConfig, } from './config/panels.js';
+export type { GalleryConfig } from './config/gallery.js';
+export type { SearchHit, SearchProvider, SearchProviderContext, SearchResultGroup, } from './config/search.js';
+export type { ToolbarConfig, ToolbarSide, ToolbarAnchor, } from './config/toolbar.js';
+export { TOOLBAR_SIDES, TOOLBAR_ANCHORS, DEFAULT_TOOLBAR_SIDE, DEFAULT_TOOLBAR_ANCHOR, } from './config/toolbar.js';
+export type { BarMenu, ControlsMode, NavStyle, NavEdge, NavAlign, NavConfig, RendererConfig, ViewerConfig, } from './config/viewer.js';
+export { CONTROLS_MODES, NAV_STYLES, NAV_EDGES, NAV_ALIGNS, DEFAULT_CONTROLS, DEFAULT_NAV_STYLE, DEFAULT_NAV_EDGE, DEFAULT_NAV_ALIGN, } from './config/viewer.js';
 
 // ======================================================================
 // FILE: dist/types/config/gallery.d.ts
@@ -5688,7 +4630,7 @@ export interface GalleryConfig {
 // ======================================================================
 // FILE: dist/types/config/panels.d.ts
 // ======================================================================
-import type { PluginUiTarget } from '../plugin';
+import type { PluginUiTarget } from '../plugin.js';
 export interface ClosablePanelConfig {
     /**
      * Whether to show the close button.
@@ -5808,7 +4750,7 @@ export interface RequestConfig {
 // ======================================================================
 // FILE: dist/types/config/search.d.ts
 // ======================================================================
-import type { SearchConfig } from './panels';
+import type { SearchConfig } from './panels.js';
 /**
  * One search result inside a {@link SearchResultGroup}.
  *
@@ -5932,11 +4874,11 @@ export interface ToolbarConfig {
 // ======================================================================
 // FILE: dist/types/config/viewer.d.ts
 // ======================================================================
-import type { GalleryConfig } from './gallery';
-import type { AnnotationsConfig, CollectionConfig, InformationConfig, PluginUiConfig, SearchConfig, StructuresConfig } from './panels';
-import type { LocaleCatalog } from '../plugin';
-import type { RequestConfig } from './requests';
-import type { ToolbarConfig } from './toolbar';
+import type { GalleryConfig } from './gallery.js';
+import type { AnnotationsConfig, CollectionConfig, InformationConfig, PluginUiConfig, SearchConfig, StructuresConfig } from './panels.js';
+import type { LocaleCatalog } from '../plugin.js';
+import type { RequestConfig } from './requests.js';
+import type { ToolbarConfig } from './toolbar.js';
 /**
  * The viewer chrome layout is configured by a few independent knobs, each of
  * which answers exactly one question — all layout-only; colors and border-radii
@@ -5951,7 +4893,7 @@ import type { ToolbarConfig } from './toolbar';
  * The toolbar rail and the nav bar both compete for the top edge. Rather than
  * try to fit both, the toolbar owns the top: if the rail is top-anchored
  * (`toolbar.anchor === 'top'`) while `nav.edge === 'top'`, the nav yields to the
- * bottom edge (see the resolver in `TriiiceratopsViewer.svelte`).
+ * bottom edge (see `navEdge` in `views/Viewer.ts`).
  */
 /**
  * How the toolbar relates to the canvas nav.
@@ -6327,8 +5269,8 @@ export interface ViewerConfig {
 // ======================================================================
 // FILE: dist/types/plugin.d.ts
 // ======================================================================
-import type { SelectorSource, SourceSelectors } from '../state/selectors/runtime';
-import type { ViewerState } from '../state/viewer.svelte';
+import type { SelectorSource, SourceSelectors } from '../state/selectors/runtime.js';
+import type { ViewerState } from '../state/viewer.js';
 /**
  * Where a plugin renders its UI.
  * - `panel`: a docked side/bottom/overlay region (the default).
@@ -6575,9 +5517,8 @@ export interface PluginUiService {
  *
  * Core mounts an SDK plugin exactly once, into a content element it re-parents
  * into and out of the open surface, so `view.mount` is NOT re-run on open/close
- * (deliberate: Activation state survives close→reopen). This is the replacement
- * for the open/close signal a Svelte component's mount/destroy lifecycle used
- * to provide: a plugin observes {@link isOpen} to start and pause work that
+ * (deliberate: Activation state survives close→reopen). A plugin observes
+ * {@link isOpen} to start and pause work that
  * only matters while the user can see it.
  *
  * Every member reads through the live `ViewerState`, so `isOpen`/`target` are
@@ -6907,8 +5848,8 @@ export declare function isSdkPlugin(value: unknown): value is SdkPlugin;
  * This module is deliberately free of any Svelte runtime import so it can be
  * consumed from plain TypeScript.
  */
-import type { ViewerState } from '../state/viewer.svelte';
-import type { SearchProvider } from './config';
+import type { ViewerState } from '../state/viewer.js';
+import type { SearchProvider } from './config.js';
 /**
  * Fired by `<triiiceratops-viewer>` once for each mounted `ViewerState`
  * instance, bubbling and composed like the other viewer channels so it escapes
@@ -6929,6 +5870,8 @@ import type { SearchProvider } from './config';
  * is caught exactly one of the two ways.
  */
 export declare const VIEWER_STATE_AVAILABLE_EVENT = "viewerstateavailable";
+/** Static key on the element class that installs a host framework's read hook on its engine. */
+export declare const VIEWER_READ_HOOK: unique symbol;
 /**
  * The supported bridge surface of the `<triiiceratops-viewer>` element.
  *
@@ -7133,6 +6076,20 @@ export declare function isNeutralImageAdjustments(adjustments: ImageAdjustments)
 export declare function imageAdjustmentsToCssFilter(adjustments: ImageAdjustments): string;
 
 // ======================================================================
+// FILE: dist/ui.d.ts
+// ======================================================================
+/**
+ * `triiiceratops/ui` — the reactive DOM toolkit core renders its own views
+ * with, for plugin UI. Element builds publish this same object as
+ * `window.Triiiceratops.ui`.
+ *
+ * Every export is one core already ships, so adding a name costs core nothing;
+ * a widget only plugins use belongs in the plugin, not here.
+ */
+export { computed, effect, flushSync, onCleanup, signal, untrack, TrackedMap, type Computed, type Signal, } from './reactive.js';
+export { cx, h, list, mountView, pluginIcon, show, svg, uiButton, uiNativeSelect, uiRange, uiTextInput, type ButtonOpts, type Child, type MaybeFn, type NativeSelectOption, type Props, type UiSize, type UiVariant, } from './dom.js';
+
+// ======================================================================
 // FILE: dist/utils/annotationAdapter.d.ts
 // ======================================================================
 /**
@@ -7309,8 +6266,8 @@ export declare function sortCollectionItems(items: CollectionItem[]): Collection
  * `{ manifestId, canvasId?, region?, time?, choices? }` view target the viewer
  * is driven by. Never throws, never fetches (ADR 0006).
  */
-import type { ViewerState } from '../state/viewer.svelte';
-import type { IiifTemporalFragment } from './iiifTime';
+import type { ViewerState } from '../state/viewer.js';
+import type { IiifTemporalFragment } from './iiifTime.js';
 export type CanvasRegion = {
     x: number;
     y: number;
@@ -7684,7 +6641,7 @@ export declare function formatMediaTime(seconds: number | null, total?: number |
 // ======================================================================
 // FILE: dist/utils/imageExport.d.ts
 // ======================================================================
-import { type ResolvedCanvasImage } from './resolveCanvasImage';
+import { type ResolvedCanvasImage } from './resolveCanvasImage.js';
 export type ExportSizeOption = {
     width: number;
     height: number;
@@ -8103,8 +7060,8 @@ export declare function observePointDiameter(scope: HTMLElement, onChange: (diam
 // ======================================================================
 // FILE: dist/utils/resolveCanvasImage.d.ts
 // ======================================================================
-import { getCanvasLabel } from './canvasLabels';
-import { getCanvasId } from './iiifIds';
+import { getCanvasLabel } from './canvasLabels.js';
+import { getCanvasId } from './iiifIds.js';
 /**
  * Where a canvas's pixels come from.
  *
@@ -8275,8 +7232,8 @@ export declare function getVisibleViewerCanvases({ canvases, currentCanvasIndex,
  * contents. IIIF v3 Ranges nest via `items`; IIIF v2 Ranges use `@type:
  * "sc:Range"` with `canvases` / `ranges` arrays.
  */
-import type { CanvasRegion } from './contentState';
-import type { IiifTemporalFragment } from './iiifTime';
+import type { CanvasRegion } from './contentState.js';
+import type { IiifTemporalFragment } from './iiifTime.js';
 export interface StructureNode {
     /** Range id */
     id: string;
@@ -8375,7 +7332,7 @@ export declare function getSequenceNodeIndexById(nodes: StructureNode[], nodeId:
 export { provideViewer, TriiiceratopsViewer, useViewer, useViewerSelector, ViewerProvider, type TriiiceratopsViewerInstance, type TriiiceratopsViewerProps, type ViewerEmits, type ViewerHandleRef, type ViewerProjection, type ViewerProviderProps, type ViewerSelectorOptions, } from './vue/index.js';
 export { TriiiceratopsCoreConflictError, TriiiceratopsElementRegistrationError, TriiiceratopsElementVersionError, TriiiceratopsHandleConflictError, VIEWER_ELEMENT_TAG, VIEWER_EVENT_CHANNELS, VIEWER_STATE_AVAILABLE_EVENT, type ReadonlyViewerState, type TriiiceratopsViewerElement, type ViewerEventChannel, type ViewerEventDetail, type ViewerEventDetailMap, type ViewerHandle, type ViewerHandleSlot, } from './framework/index.js';
 export type { SelectorCadence } from './state/selectors/index.js';
-export type { ViewerStateSnapshot } from './state/viewer.svelte.js';
+export type { ViewerStateSnapshot } from './state/viewer.js';
 export type { SearchHit, SearchProvider, SearchProviderContext, SearchResultGroup, ViewerConfig, } from './types/config.js';
 export type { IconDescriptor, PluginError, PluginMountThunk, PluginSurface, PluginUiTarget, SdkPlugin, } from './types/plugin.js';
 export type { ViewerError } from './types/viewerError.js';
@@ -8616,8 +7573,7 @@ export declare function useViewerSelector<T>(projection: ViewerProjection<T>, op
  * It hosts the existing `<triiiceratops-viewer>` custom element and translates
  * its lifecycle, properties, events, and viewer state into Vue idioms. It does
  * not implement or own a second viewer, and it renders exactly ONE element: no
- * layout wrapper, no slot content, nothing projected into light or shadow DOM.
- * Adopting the wrapper therefore changes no sizing or CSS.
+ * layout wrapper or consumer-supplied slot content.
  *
  * Authored as a plain `.ts` render function with `h()` and `defineComponent` —
  * no single-file component, no `.vue` file, and no extra build step.
@@ -8671,7 +7627,7 @@ import type { SearchProvider, ViewerConfig } from '../types/config.js';
 import type { SdkPlugin } from '../types/plugin.js';
 import type { PluginError } from '../types/plugin.js';
 import type { ThemeConfig } from '../theme/types.js';
-import type { ViewerStateSnapshot } from '../state/viewer.svelte.js';
+import type { ViewerStateSnapshot } from '../state/viewer.js';
 import type { ViewerError } from '../types/viewerError.js';
 import type { CanvasRegion } from '../utils/contentState.js';
 /**

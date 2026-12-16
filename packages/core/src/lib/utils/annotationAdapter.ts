@@ -2,12 +2,12 @@ import {
     extractIiifTargetId,
     getIiifCanvasId,
     normalizeIiifTargets,
-} from './iiifTargets';
-import { getAnnotationId, getReferenceId } from './iiifIds';
-import { resolveLanguageValue } from './languageMap';
-import { isHttpUrl } from './sanitizeHtml';
-import { asArray, getChoiceAlternatives, isChoiceBody } from './iiifParsing';
-import { logger } from '../logging/logger';
+} from './iiifTargets.js';
+import { getAnnotationId, getReferenceId } from './iiifIds.js';
+import { resolveLanguageValue } from './languageMap.js';
+import { isHttpUrl } from './sanitizeHtml.js';
+import { asArray, getChoiceAlternatives, isChoiceBody } from './iiifParsing.js';
+import { logger } from '../logging/logger.js';
 
 /**
  * One rendered annotation body.
@@ -104,13 +104,8 @@ function extractGeometries(
         }
 
         if (normalizedTarget.xywh) {
-            geometries.push({
-                type: 'RECTANGLE',
-                x: normalizedTarget.xywh[0],
-                y: normalizedTarget.xywh[1],
-                w: normalizedTarget.xywh[2],
-                h: normalizedTarget.xywh[3],
-            });
+            const [x, y, w, h] = normalizedTarget.xywh;
+            geometries.push({ type: 'RECTANGLE', x, y, w, h });
         }
     }
 
@@ -119,11 +114,7 @@ function extractGeometries(
     }
 
     const canvasRect = extractWholeCanvasGeometry(annotation);
-    if (canvasRect) {
-        return [canvasRect];
-    }
-
-    return [];
+    return canvasRect ? [canvasRect] : [];
 }
 
 function extractPointFromSelector(selector: any): PointGeometry | null {
@@ -146,11 +137,7 @@ function extractPointFromSelector(selector: any): PointGeometry | null {
 
 function getCanvasContext(annotation: any): CanvasContext | null {
     const canvas = annotation?.__triiiceratopsCanvas;
-    if (!canvas || typeof canvas !== 'object') {
-        return null;
-    }
-
-    return canvas;
+    return canvas && typeof canvas === 'object' ? canvas : null;
 }
 
 function getAnnotationTarget(annotation: any): any {
@@ -191,7 +178,7 @@ function extractWholeCanvasGeometry(annotation: any): RectangleGeometry | null {
         return null;
     }
 
-    const target = annotation.target || annotation.on;
+    const target = getAnnotationTarget(annotation);
     if (hasTargetSelector(target)) {
         return null;
     }
@@ -304,50 +291,39 @@ function convertSvgToPolygon(svgString: string): PolygonGeometry | null {
 
         const points: [number, number][] = [];
 
-        const polygons = doc.querySelectorAll('polygon');
-        for (const poly of polygons) {
+        for (const poly of doc.querySelectorAll('polygon')) {
             const pointsAttr = poly.getAttribute('points');
-            if (pointsAttr) {
-                const polyPoints = parsePolygonPoints(pointsAttr);
-                points.push(...polyPoints);
-            }
+            if (pointsAttr) points.push(...parsePolygonPoints(pointsAttr));
         }
 
-        const paths = doc.querySelectorAll('path');
-        for (const path of paths) {
+        for (const path of doc.querySelectorAll('path')) {
             const d = path.getAttribute('d');
-            if (d) {
-                const pathPoints = parsePathData(d);
-                points.push(...pathPoints);
-            }
+            if (d) points.push(...parsePathData(d));
         }
+
+        const numberAttribute = (element: Element, name: string) =>
+            parseFloat(element.getAttribute(name) || '0');
 
         // Circles/ellipses are approximated as polygons.
-        const circles = doc.querySelectorAll('circle');
-        for (const circle of circles) {
-            const cx = parseFloat(circle.getAttribute('cx') || '0');
-            const cy = parseFloat(circle.getAttribute('cy') || '0');
-            const r = parseFloat(circle.getAttribute('r') || '0');
-            points.push(...generateCirclePoints(cx, cy, r));
+        for (const circle of doc.querySelectorAll('circle')) {
+            points.push(
+                ...generateCirclePoints(
+                    numberAttribute(circle, 'cx'),
+                    numberAttribute(circle, 'cy'),
+                    numberAttribute(circle, 'r'),
+                ),
+            );
         }
 
-        const rects = doc.querySelectorAll('rect');
-        for (const rect of rects) {
-            const x = parseFloat(rect.getAttribute('x') || '0');
-            const y = parseFloat(rect.getAttribute('y') || '0');
-            const w = parseFloat(rect.getAttribute('width') || '0');
-            const h = parseFloat(rect.getAttribute('height') || '0');
+        for (const rect of doc.querySelectorAll('rect')) {
+            const x = numberAttribute(rect, 'x');
+            const y = numberAttribute(rect, 'y');
+            const w = numberAttribute(rect, 'width');
+            const h = numberAttribute(rect, 'height');
             points.push([x, y], [x + w, y], [x + w, y + h], [x, y + h]);
         }
 
-        if (points.length === 0) {
-            return null;
-        }
-
-        return {
-            type: 'POLYGON',
-            points,
-        };
+        return points.length ? { type: 'POLYGON', points } : null;
     } catch (e) {
         logger.warn('SVG to polygon failed:', e);
         return null;
@@ -360,7 +336,7 @@ function parsePolygonPoints(pointsStr: string): [number, number][] {
     const pairs = pointsStr.trim().split(/\s+/);
 
     for (const pair of pairs) {
-        const [x, y] = pair.split(',').map((v) => parseFloat(v));
+        const [x, y] = pair.split(',').map(parseFloat);
         if (!isNaN(x) && !isNaN(y)) {
             points.push([x, y]);
         }
@@ -372,10 +348,7 @@ function parsePolygonPoints(pointsStr: string): [number, number][] {
 /** Extracts only M (moveto) and L (lineto) commands; curves are not supported. */
 function parsePathData(d: string): [number, number][] {
     const points: [number, number][] = [];
-    const commandRegex = /[ML]\s*([\d.]+)[,\s]+([\d.]+)/g;
-    let match;
-
-    while ((match = commandRegex.exec(d)) !== null) {
+    for (const match of d.matchAll(/[ML]\s*([\d.]+)[,\s]+([\d.]+)/g)) {
         const x = parseFloat(match[1]);
         const y = parseFloat(match[2]);
         if (!isNaN(x) && !isNaN(y)) {
@@ -517,24 +490,14 @@ export function extractBody(
         }
     };
 
-    if (annotation.resource) {
-        asArray(annotation.resource).forEach(processResource);
-    } else if (annotation.body) {
-        asArray(annotation.body).forEach(processResource);
-    }
+    asArray(annotation.resource || annotation.body).forEach(processResource);
 
     if (bodies.length === 0) {
         // The annotation's own label, which a v3 manifest writes as a language
         // map and a v2 one as a string or a JSON-LD value object.
-        const value = resolveLanguageValue(annotation.label, locale);
-        if (value) {
-            bodies.push({ value, isHtml: false, purpose: 'commenting' });
-        }
-    }
-
-    if (bodies.length === 0) {
         bodies.push({
-            value: 'Annotation',
+            value:
+                resolveLanguageValue(annotation.label, locale) || 'Annotation',
             isHtml: false,
             purpose: 'commenting',
         });

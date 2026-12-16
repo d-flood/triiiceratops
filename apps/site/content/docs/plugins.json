@@ -360,7 +360,7 @@
 								},
 								{
 									"type": "text",
-									"text": "svelte",
+									"text": "triiiceratops",
 									"marks": [
 										{
 											"type": "code"
@@ -369,7 +369,20 @@
 								},
 								{
 									"type": "text",
-									"text": " external as an ordinary peer, so your bundler dedupes it against core's copy the way it dedupes any other shared dependency."
+									"text": " and "
+								},
+								{
+									"type": "text",
+									"text": "@triiiceratops/plugin-sdk",
+									"marks": [
+										{
+											"type": "code"
+										}
+									]
+								},
+								{
+									"type": "text",
+									"text": " external as ordinary peers, so your bundler dedupes them across plugins. What the viewer already ships comes from it at runtime: each plugin reads core's UI toolkit from window.Triiiceratops.ui and core's IIIF helpers from window.Triiiceratops.core rather than bundling copies."
 								}
 							],
 							"attrs": {
@@ -437,32 +450,7 @@
 								},
 								{
 									"type": "text",
-									"text": " activate the plugin; activation is explicit and per-viewer. Scripts may load in any order, "
-								},
-								{
-									"type": "text",
-									"text": "except ",
-									"marks": [
-										{
-											"type": "bold"
-										}
-									]
-								},
-								{
-									"type": "text",
-									"text": "@triiiceratops/plugin-av",
-									"marks": [
-										{
-											"type": "code"
-										},
-										{
-											"type": "bold"
-										}
-									]
-								},
-								{
-									"type": "text",
-									"text": " (see below)."
+									"text": " activate the plugin; activation is explicit and per-viewer. Scripts may load in any order."
 								}
 							],
 							"attrs": {
@@ -483,26 +471,13 @@
 			"type": "heading",
 			"attrs": {
 				"level": 3,
-				"slug": "script-order-triiiceratops-plugin-av-loads-after-core",
+				"slug": "script-order",
 				"id": "2eeb53a4-b44c-4281-8f13-7dc30b3ae29a"
 			},
 			"content": [
 				{
 					"type": "text",
-					"text": "Script order: "
-				},
-				{
-					"type": "text",
-					"text": "@triiiceratops/plugin-av",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " loads after core"
+					"text": "Script order"
 				}
 			]
 		},
@@ -511,11 +486,11 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "Every plugin IIFE but one bundles its own Svelte runtime, and may therefore load before or after the core script. "
+					"text": "All five first-party plugin IIFEs read core's UI toolkit from "
 				},
 				{
 					"type": "text",
-					"text": "@triiiceratops/plugin-av",
+					"text": "window.Triiiceratops.ui",
 					"marks": [
 						{
 							"type": "code"
@@ -524,11 +499,11 @@
 				},
 				{
 					"type": "text",
-					"text": " is the exception: it reads core's Svelte runtime off "
+					"text": " and core's IIIF helpers from "
 				},
 				{
 					"type": "text",
-					"text": "window.Triiiceratops",
+					"text": "window.Triiiceratops.core",
 					"marks": [
 						{
 							"type": "code"
@@ -537,36 +512,11 @@
 				},
 				{
 					"type": "text",
-					"text": " instead of shipping a second copy of it, which keeps roughly 12 KB gzip off every page that loads it. So core's script must run first:"
-				}
-			],
-			"attrs": {
-				"id": "96a2088f-7368-483e-a8e0-37cfe35a7004"
-			}
-		},
-		{
-			"type": "codeBlock",
-			"attrs": {
-				"language": "html",
-				"id": "7eba18d8-948e-4249-ab02-1ee7d727124e"
-			},
-			"content": [
-				{
-					"type": "text",
-					"text": "<script src=\"triiiceratops-element.iife.js\"></script>\n<script src=\"triiiceratops-plugin-av.iife.js\"></script>"
-				}
-			]
-		},
-		{
-			"type": "paragraph",
-			"content": [
-				{
-					"type": "text",
-					"text": "If the order is wrong, the plugin reports it instead of breaking the page. Its bundle checks the namespace before it evaluates anything, logs one "
+					"text": " lazily on first use, so every plugin script may load before or after the core script; core only needs to be on the page by the time the plugin activates. A core without those members is refused at activation through the "
 				},
 				{
 					"type": "text",
-					"text": "console.error",
+					"text": "shared-ui",
 					"marks": [
 						{
 							"type": "code"
@@ -575,11 +525,11 @@
 				},
 				{
 					"type": "text",
-					"text": " saying which part is missing, and does not register, so "
+					"text": " and "
 				},
 				{
 					"type": "text",
-					"text": "window.Triiiceratops.plugins.get('@triiiceratops/plugin-av')",
+					"text": "shared-core-utils",
 					"marks": [
 						{
 							"type": "code"
@@ -588,33 +538,7 @@
 				},
 				{
 					"type": "text",
-					"text": " returns "
-				},
-				{
-					"type": "text",
-					"text": "undefined",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ". A core too old to share a runtime is refused the same way, and a core that shares a runtime but does not declare the "
-				},
-				{
-					"type": "text",
-					"text": "shared-svelte-runtime",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " capability is refused at activation with a "
+					"text": " capabilities (a "
 				},
 				{
 					"type": "text",
@@ -627,11 +551,11 @@
 				},
 				{
 					"type": "text",
-					"text": "."
+					"text": ")."
 				}
 			],
 			"attrs": {
-				"id": "58af7504-d032-4127-b928-a7c876c2b5eb"
+				"id": "96a2088f-7368-483e-a8e0-37cfe35a7004"
 			}
 		},
 		{
@@ -639,7 +563,16 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "This is a "
+					"text": "window.Triiiceratops.core",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " is "
 				},
 				{
 					"type": "text",
@@ -652,46 +585,7 @@
 				},
 				{
 					"type": "text",
-					"text": " arrangement. "
-				},
-				{
-					"type": "text",
-					"text": "svelte/internal",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " is private, unversioned API, and the guarantee behind sharing it is that core and the plugin are built and released from one repository at one Svelte version. That is why the plugin pins "
-				},
-				{
-					"type": "text",
-					"text": "coreRange",
-					"marks": [
-						{
-							"type": "code"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": " to core's 1.x line. A third-party plugin is released on its own schedule, so it must "
-				},
-				{
-					"type": "text",
-					"text": "bundle its own Svelte runtime",
-					"marks": [
-						{
-							"type": "bold"
-						}
-					]
-				},
-				{
-					"type": "text",
-					"text": ", as "
+					"text": ": its curated utility list is not a public contract and can change with any core release, so third-party plugins bundle their own copies (see "
 				},
 				{
 					"type": "text",
@@ -707,7 +601,7 @@
 				},
 				{
 					"type": "text",
-					"text": " describes."
+					"text": ")."
 				}
 			],
 			"attrs": {
@@ -1043,7 +937,7 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "Plugins are plain objects, so they cannot go through an HTML attribute; the web component always receives them as a JavaScript property. (The React and Vue wrappers do that assignment for you, and do it correctly whether or not the element has upgraded yet.) Registering a plugin package does not activate it. Activation is per-viewer and happens when the list is assigned."
+					"text": "Plugins are plain objects, so they cannot go through an HTML attribute; the web component always receives them as a JavaScript property. (The React, Vue and Svelte wrappers do that assignment for you, and do it correctly whether or not the element has upgraded yet.) Registering a plugin package does not activate it. Activation is per-viewer and happens when the list is assigned."
 				}
 			],
 			"attrs": {
@@ -1170,20 +1064,7 @@
 								},
 								{
 									"type": "text",
-									"text": " registry. Apart from "
-								},
-								{
-									"type": "text",
-									"text": "@triiiceratops/plugin-av",
-									"marks": [
-										{
-											"type": "code"
-										}
-									]
-								},
-								{
-									"type": "text",
-									"text": ", which needs core's script first, the scripts may load in any order:"
+									"text": " registry. The scripts may load in any order:"
 								}
 							],
 							"attrs": {
@@ -1398,7 +1279,7 @@
 							"content": [
 								{
 									"type": "text",
-									"text": "<script>\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n    import 'triiiceratops/style.css';\n    import { ImageManipulationPlugin } from '@triiiceratops/plugin-image-manipulation';\n</script>\n\n<TriiiceratopsViewer\n    manifestId=\"https://example.org/manifest.json\"\n    plugins={[ImageManipulationPlugin]}\n/>"
+									"text": "<script>\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n    import { ImageManipulationPlugin } from '@triiiceratops/plugin-image-manipulation';\n</script>\n\n<TriiiceratopsViewer\n    manifestId=\"https://example.org/manifest.json\"\n    plugins={[ImageManipulationPlugin]}\n/>"
 								}
 							]
 						}
@@ -3490,7 +3371,7 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Core Svelte component and utilities"
+											"text": "Framework-neutral types, utilities and plugin contracts"
 										}
 									],
 									"attrs": {
@@ -3543,7 +3424,7 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Core stylesheet (Svelte usage)"
+											"text": "Deprecated and empty: every viewer styles its own shadow root. Removed in the next major version."
 										}
 									],
 									"attrs": {
@@ -3661,7 +3542,7 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Svelte 5 component",
+											"text": "Svelte 5 wrapper",
 											"marks": [
 												{
 													"type": "link",
@@ -4422,7 +4303,7 @@
 										},
 										{
 											"type": "text",
-											"text": " directory, and load it after core)"
+											"text": " directory)"
 										}
 									],
 									"attrs": {

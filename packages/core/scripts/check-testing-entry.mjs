@@ -3,15 +3,13 @@
  *
  * The consumer testing helper's whole point is that a React or Vue application
  * can unit-test its own viewer-reading components in whatever runner it already
- * has. That promise is about the published artifact, not the source: the source
- * legitimately imports `svelte` (`flushSync`), and `vite.config.testing.ts`
- * compiles Svelte away and bundles its runtime so the shipped chunk does not.
+ * has. That promise is about the published artifact, not the source.
  *
  * So this walks `dist/testing/index.js` — the real artifact `build:testing`
  * just produced — and fails if any bare specifier in its graph is React, Vue,
  * or Svelte. Run at the END of `build:testing`, because nothing earlier in the
- * pipeline has produced the compiled chunk yet (`svelte-package` leaves an
- * UNCOMPILED copy there that this check would rightly reject).
+ * pipeline has produced the bundled chunk yet (`svelte-package` leaves an
+ * unbundled copy there first).
  *
  * It also guards the one module the entry must NOT bundle. `createTestViewerHandle()`
  * publishes its selector runtime into the module-level `WeakMap` in

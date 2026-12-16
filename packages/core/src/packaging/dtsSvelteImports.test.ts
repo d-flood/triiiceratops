@@ -56,8 +56,8 @@ describe('published declaration graph', () => {
     it('accepts a graph that needs no Svelte types', () => {
         writePackage(singleEntry, {
             'index.d.ts':
-                "export type { ViewerState } from './state/viewer.svelte.js';\n",
-            'state/viewer.svelte.d.ts':
+                "export type { ViewerState } from './state/viewer.js';\n",
+            'state/viewer.d.ts':
                 'export declare class ViewerState {\n' +
                 '    visibleAnnotationIds: Set<string>;\n' +
                 '    selectedChoices: Map<string, string>;\n' +
@@ -77,8 +77,8 @@ describe('published declaration graph', () => {
     it('fails on a planted svelte/reactivity import and names the chain', () => {
         writePackage(singleEntry, {
             'index.d.ts':
-                "export type { ViewerState } from './state/viewer.svelte.js';\n",
-            'state/viewer.svelte.d.ts':
+                "export type { ViewerState } from './state/viewer.js';\n",
+            'state/viewer.d.ts':
                 "import { SvelteSet } from 'svelte/reactivity';\n" +
                 'export declare class ViewerState {\n' +
                 '    visibleAnnotationIds: SvelteSet<string>;\n' +
@@ -89,12 +89,12 @@ describe('published declaration graph', () => {
 
         expect(report.violations).toEqual([
             {
-                chain: ['index.d.ts', 'state/viewer.svelte.d.ts'],
+                chain: ['index.d.ts', 'state/viewer.d.ts'],
                 specifier: 'svelte/reactivity',
             },
         ]);
         expect(formatDeclarationGraphProblems(report)).toContain(
-            'index.d.ts -> state/viewer.svelte.d.ts imports svelte/reactivity',
+            'index.d.ts -> state/viewer.d.ts imports svelte/reactivity',
         );
     });
 
@@ -143,16 +143,16 @@ describe('published declaration graph', () => {
 
     // A `.svelte.ts` rune module emits `<name>.svelte.d.ts` too, so an
     // extension-based allowance would let it import `svelte` — and
-    // `state/viewer.svelte.d.ts` is a rune module reachable from the
+    // `state/viewer.d.ts` is a rune module reachable from the
     // Svelte-free `./selectors` and framework subpaths. Only a compiled
     // component has its `.svelte` SOURCE copied alongside; a rune module has
     // just the emitted `.js`.
     it('fails on a svelte type import in a .svelte.ts rune module declaration', () => {
         writePackage(singleEntry, {
             'index.d.ts':
-                "export type { ViewerState } from './state/viewer.svelte.js';\n",
-            'state/viewer.svelte.js': 'export class ViewerState {}\n',
-            'state/viewer.svelte.d.ts':
+                "export type { ViewerState } from './state/viewer.js';\n",
+            'state/viewer.js': 'export class ViewerState {}\n',
+            'state/viewer.d.ts':
                 "import type { Component } from 'svelte';\n" +
                 'export declare class ViewerState {\n' +
                 '    chrome: Component<any>[];\n' +
@@ -163,7 +163,7 @@ describe('published declaration graph', () => {
 
         expect(report.violations).toEqual([
             {
-                chain: ['index.d.ts', 'state/viewer.svelte.d.ts'],
+                chain: ['index.d.ts', 'state/viewer.d.ts'],
                 specifier: 'svelte',
             },
         ]);

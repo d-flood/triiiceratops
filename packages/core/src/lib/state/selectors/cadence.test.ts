@@ -14,15 +14,15 @@
 // injectable renderer stub (`testing/rendererStub`), and the `ViewerState` and
 // its notifications are real.
 
-import { tick } from 'svelte';
+import { tick } from '../../test/utils/tick';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { configureLogging, type LogLevel } from '../../logging/logger';
 import { createRendererStub } from '../../testing/rendererStub';
-import { ViewerState } from '../viewer.svelte';
+import { ViewerState } from '../viewer';
 import { createSelectorRuntime, type SelectorRuntime } from './runtime';
 
-vi.mock('../manifests.svelte', () => ({
+vi.mock('../manifests', () => ({
     manifestsState: {
         fetchManifest: vi.fn(),
         fetchResource: vi.fn(),

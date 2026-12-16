@@ -3,12 +3,14 @@ import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { sveltekit } from '@sveltejs/kit/vite';
-import { bundledCss } from '@triiiceratops/ui/vite';
 import { createLocalVitePlugin } from 'uncial-cms/local';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-import { workspaceSourceAliases } from './scripts/workspace-source-aliases.mjs';
+import {
+    workspaceSourceAliases,
+    workspaceSourceDirs,
+} from './scripts/workspace-source-aliases.mjs';
 
 const CONTENT_DIR = fileURLToPath(new URL('./content', import.meta.url));
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -16,19 +18,28 @@ const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const CONTENT_DIR_FROM_ROOT = relative(REPO_ROOT, CONTENT_DIR);
 const CORE_PACKAGE_JSON = 'packages/core/package.json';
 
-/** Serve only: in a build the same plugin strips standalone `.css` assets. */
-function pluginBundledCss(): Plugin {
-    return { ...bundledCss(), apply: 'serve' };
-}
-
 /** Serve-only aliases to workspace source; dev never exercises package exports. */
 function workspaceSource(): Plugin {
+    const elementSource = fileURLToPath(
+        new URL('../../packages/core/src/lib/element.ts', import.meta.url),
+    );
     return {
         name: 'triiiceratops:workspace-source',
         apply: 'serve',
         config: () => ({
             resolve: { alias: workspaceSourceAliases(REPO_ROOT) },
         }),
+        // Vite watches out-of-root files singly; replacing one (git, atomic saves) drops its watch.
+        configureServer(server) {
+            server.watcher.add(workspaceSourceDirs(REPO_ROOT));
+        },
+        // The wrappers lazy-load the built element bundle, which source has no copy of.
+        resolveId(source, importer) {
+            return source === '../triiiceratops-element.js' &&
+                importer?.includes('/packages/core/src/lib/framework/')
+                ? elementSource
+                : null;
+        },
     };
 }
 
@@ -91,7 +102,6 @@ export default defineConfig({
     plugins: [
         workspaceSource(),
         assertPublishedResolution(),
-        pluginBundledCss(),
         /* Serve-only loopback write endpoint, confined to the content dir. */
         createLocalVitePlugin({
             root: REPO_ROOT,

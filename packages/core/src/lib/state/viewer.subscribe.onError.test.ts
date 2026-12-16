@@ -6,12 +6,12 @@
 // attribute the failure to the owning plugin as `pluginerror` phase
 // `subscription`); otherwise it falls back to a console error.
 
-import { tick } from 'svelte';
+import { tick } from '../test/utils/tick';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ViewerState } from './viewer.svelte';
+import { ViewerState } from './viewer';
 
-vi.mock('./manifests.svelte', () => ({
+vi.mock('./manifests', () => ({
     manifestsState: {
         fetchManifest: vi.fn(),
         fetchResource: vi.fn(),

@@ -4,8 +4,7 @@
  * It hosts the existing `<triiiceratops-viewer>` custom element and translates
  * its lifecycle, properties, events, and viewer state into React idioms. It
  * does not implement or own a second viewer, and it renders exactly ONE
- * element: no layout wrapper, no children, nothing projected into light or
- * shadow DOM. Adopting the wrapper therefore changes no sizing or CSS.
+ * element: no layout wrapper or consumer-supplied children.
  *
  * Authored as plain TypeScript with `createElement` — no JSX, no `.tsx`, and no
  * extra build step. `build:lib`'s `svelte-package` step copies unknown file
@@ -19,7 +18,7 @@
  *   the client's first render, so hydration reuses and upgrades the same host.
  * - **Property tier** (`manifestJson`, `themeConfig`, `config`,
  *   `initialCanvasRegion`, `plugins`, `searchProvider`) goes through the shared
- *   applier in a LAYOUT effect. Layout, not passive: Svelte's
+ *   applier in a LAYOUT effect. Layout, not passive: the element's
  *   `connectedCallback` awaits a microtask before mounting the inner viewer,
  *   and React's layout phase runs inside the commit's own task, so the values
  *   are in place before the viewer first mounts.
@@ -43,6 +42,7 @@ import {
 } from 'react';
 import type { HTMLAttributes, ReactElement, Ref } from 'react';
 
+import { viewerShell } from '../framework/shell.js';
 import { useBrowserLayoutEffect } from './effects.js';
 import {
     createViewerBinding,
@@ -60,7 +60,7 @@ import {
     type ViewerPropApplier,
 } from '../framework/index.js';
 import type { PluginError } from '../types/plugin.js';
-import type { ViewerStateSnapshot } from '../state/viewer.svelte.js';
+import type { ViewerStateSnapshot } from '../state/viewer.js';
 import type { ViewerError } from '../types/viewerError.js';
 
 /**
@@ -249,5 +249,9 @@ export function TriiiceratopsViewer(
         ...hostElementProps(props),
         ...viewerElementAttributes(props),
         ref: elementRef,
+        // Empty text also matches an inert shadow template inserted via innerHTML.
+        ...(typeof document === 'undefined'
+            ? { dangerouslySetInnerHTML: { __html: viewerShell(props.theme) } }
+            : { children: '' }),
     });
 }

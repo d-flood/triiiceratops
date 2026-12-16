@@ -12,10 +12,6 @@
  * - **A dead media URL costs one canvas, not the session**: the localized
  *   "can't play" treatment appears inside that stage, with no unsupported
  *   presentation and no viewer error.
- * - **The shared Svelte runtime is core's, not a second copy.** The plugin
- *   bundles no Svelte; it reads core's off `window.Triiiceratops`, and the
- *   namespace is asserted to hold a curated handful of helpers rather than the
- *   whole `svelte/internal/client` surface.
  * - **A host can command playback through the published state**, driven by a
  *   page script that never imports the plugin: play, seek, mute, and a
  *   currentTime that moves on the finer cadence while playing.
@@ -283,32 +279,6 @@ test.describe('av video — a claimed canvas plays its video', () => {
         // the canvas is supported, this one stream is not.
         await expect(page.locator(UNSUPPORTED)).toHaveCount(0);
         await expect(page.locator(STAGE)).toHaveCount(1);
-    });
-});
-
-test.describe('av video — the shared Svelte runtime', () => {
-    test('exposes core’s runtime on the namespace and bundles none of its own', async ({
-        page,
-    }) => {
-        await openViewer(page, AV_MANIFESTS.video);
-
-        const runtime = await page.evaluate(
-            () =>
-                (
-                    window as unknown as {
-                        __avRuntime: {
-                            hasSvelte: boolean;
-                            internalKeys: string[];
-                        };
-                    }
-                ).__avRuntime,
-        );
-
-        expect(runtime.hasSvelte).toBe(true);
-        // Curated, never `export *`: the whole namespace is ~200 exports and
-        // costs core 8.8 KB gzip.
-        expect(runtime.internalKeys.length).toBeGreaterThan(0);
-        expect(runtime.internalKeys.length).toBeLessThan(60);
     });
 });
 

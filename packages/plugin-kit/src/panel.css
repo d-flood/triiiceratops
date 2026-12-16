@@ -1,0 +1,99 @@
+/*
+ * The layout first-party plugin panels share. Core owns the panel chrome
+ * (header, surface, docking), so these rules style only the content inside it;
+ * controls take core's own `.btn` / `.native-select` styling.
+ */
+.tri-kit-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    width: 100%;
+    color: var(--panel-fg, var(--tri-panel-content, currentColor));
+}
+
+.tri-kit-body {
+    width: 100%;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.tri-kit-desc {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+.tri-kit-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+}
+
+.tri-kit-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-bottom: 0.25rem;
+    white-space: nowrap;
+    font-size: 0.75rem;
+}
+
+.tri-kit-field .native-select {
+    width: 100%;
+}
+
+.tri-kit-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--tri-radius-panels, 0.75rem);
+    border: 1px solid var(--tri-surface-border, rgb(0 0 0 / 0.15));
+    background-color: var(--tri-input-bg, transparent);
+    color: var(--tri-content, currentColor);
+}
+
+.tri-kit-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem;
+    font-size: 0.875rem;
+}
+
+.tri-kit-alert {
+    --alert-color: var(--panel-fg, currentColor);
+    display: grid;
+    grid-auto-flow: column;
+    justify-content: start;
+    place-items: center start;
+    gap: 1rem;
+    text-align: start;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    border: 1px solid var(--alert-color);
+    border-radius: var(--tri-radius-panels, 0.75rem);
+}
+.tri-kit-alert.is-info {
+    --alert-color: var(--tri-color-primary, #2563eb);
+}
+.tri-kit-alert.is-success {
+    --alert-color: var(--tri-color-success, #16a34a);
+}
+.tri-kit-alert.is-error {
+    --alert-color: var(--tri-color-error, #dc2626);
+}
+
+.tri-kit-footer {
+    width: 100%;
+    padding: 1rem;
+    border-top: 1px solid var(--tri-surface-border, rgb(0 0 0 / 0.15));
+}
+.tri-kit-footer .btn {
+    width: 100%;
+}
+.tri-kit-footer .btn svg {
+    width: 1.125rem;
+    height: 1.125rem;
+}

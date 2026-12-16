@@ -5,7 +5,7 @@
  * A control can be destroyed by the very state change it triggers: activating a
  * panel toggle docks the toolbar as a screen-edge rail, which unmounts the
  * floating toolbar the reader was standing in (see the `dockRailLeft` comment
- * in `TriiiceratopsViewer.svelte`). By then `activeElement` is `<body>`, so an
+ * in `views/Viewer.ts`). By then `activeElement` is `<body>`, so an
  * overlay mounting in that same flush cannot see who opened it. Keeping the node
  * lets a mount ask both "was focus orphaned?" and "by which control?", and then
  * re-resolve that control by identity in the toolbar that replaced it.
@@ -17,7 +17,7 @@
  * dropped focus this exists to fix.
  */
 
-/** Svelte context key for the viewer's {@link FocusMemory}. */
+/** Context key for the viewer's {@link FocusMemory}. */
 export const FOCUS_MEMORY_KEY = Symbol('triiiceratops-focus-memory');
 
 export type FocusMemory = {

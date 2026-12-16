@@ -15,10 +15,10 @@
  *   - `compress: { passes: 3 }`. More passes stop paying.
  *   - `pure_getters` is deliberately OFF, and this one is a CORRECTNESS
  *     setting rather than a measurement. It tells terser that reading a
- *     property has no side effects, which is false for every Svelte 5 signal:
- *     a `$derived` is subscribed to BY READING IT. An effect that names its
- *     dependency as a bare read — `void renderer.paintedGeometry;` in
- *     `CanvasHost.svelte` is the pattern — then has that statement deleted as
+ *     property has no side effects, which is false for every signal: a
+ *     `computed` is subscribed to BY READING IT. An effect that names its
+ *     dependency as a bare read — `void r.paintedGeometry;` in
+ *     `views/CanvasHost.ts` is the pattern — then has that statement deleted as
  *     dead, and the effect silently loses a dependency it still needs. What
  *     that costs, concretely: a claimed audiovisual canvas whose companion
  *     geometry arrives after its world does never gets its opening fit, and the
@@ -32,7 +32,7 @@
  *   - `unsafe*` compression is OFF for the same class of reason. It was
  *     measured and gains 468 further bytes over a ~122 KB artifact, which does
  *     not buy the risk of terser assuming things about coercion and prototypes
- *     in Svelte's compiled signal plumbing.
+ *     in the signal engine.
  *   - Default mangling, meaning identifiers only. Property mangling is what
  *     would break this artifact quietly: the element's `ELEMENT_PROPS` table
  *     is a plain object whose `attribute` keys and `'manifest-id'`

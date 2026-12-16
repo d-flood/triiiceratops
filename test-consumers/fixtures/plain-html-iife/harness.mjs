@@ -17,6 +17,26 @@ export default {
             page.locator('#triiiceratops-viewer canvas').first(),
         ).toBeVisible({ timeout: 30_000 });
 
+        const staticContext = await page
+            .context()
+            .browser()
+            .newContext({ javaScriptEnabled: false });
+        try {
+            const staticPage = await staticContext.newPage();
+            await staticPage.goto(`${baseURL}/prerender.html`);
+            await expect(staticPage.getByText('Loading viewer…')).toBeVisible();
+        } finally {
+            await staticContext.close();
+        }
+
+        await page.goto(`${baseURL}/prerender.html`, { waitUntil: 'load' });
+        await expect(
+            page.locator('#triiiceratops-viewer canvas').first(),
+        ).toBeVisible({
+            timeout: 30_000,
+        });
+        await expect(page.getByText('Loading viewer…')).toHaveCount(0);
+
         expect(
             pageErrors.map((e) => e.message),
             'no uncaught page errors',

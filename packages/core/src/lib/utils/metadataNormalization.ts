@@ -1,6 +1,9 @@
-import { getResourceId } from './iiifIds';
-import { asArray } from './iiifParsing';
-import { resolveAllLanguageValues, resolveLanguageValue } from './languageMap';
+import { getResourceId } from './iiifIds.js';
+import { asArray } from './iiifParsing.js';
+import {
+    resolveAllLanguageValues,
+    resolveLanguageValue,
+} from './languageMap.js';
 
 export type NormalizedLink = {
     id: string;
@@ -33,10 +36,6 @@ export function normalizeIiifLinks(
     raw: any,
     locale?: string,
 ): NormalizedLink[] {
-    if (!raw) {
-        return [];
-    }
-
     return asArray(raw)
         .map((item: any) => {
             if (typeof item === 'string') {
@@ -104,21 +103,7 @@ export function normalizeDescriptiveMetadata(
     json: any,
     locale?: string,
 ): DescriptiveMetadata {
-    if (!json) {
-        return {
-            title: '',
-            summary: '',
-            metadata: [],
-            attributionLabel: '',
-            attribution: '',
-            license: '',
-            providers: [],
-            homepages: [],
-            rendering: [],
-            seeAlso: [],
-        };
-    }
-
+    json ||= {};
     const rawLicense = json.rights || json.license;
     const license = Array.isArray(rawLicense) ? rawLicense[0] : rawLicense;
     const statement = json.requiredStatement;
@@ -127,15 +112,14 @@ export function normalizeDescriptiveMetadata(
         title: resolveTextValues(json.label, locale),
         summary: resolveHtmlValues(json.summary ?? json.description, locale),
         metadata: normalizeMetadataEntries(json.metadata, locale),
-        attributionLabel: statement?.label
-            ? resolveTextValues(statement.label, locale)
-            : '',
-        attribution: statement?.value
-            ? resolveHtmlValues(statement.value, locale)
-            : resolveHtmlValues(json.attribution, locale),
+        attributionLabel: resolveTextValues(statement?.label, locale),
+        attribution: resolveHtmlValues(
+            statement?.value || json.attribution,
+            locale,
+        ),
         license: typeof license === 'string' ? license : '',
         providers: asArray(json.provider).map((p: any) => ({
-            label: resolveLanguageValue(p.label, locale) || '',
+            label: resolveLanguageValue(p.label, locale),
             links: [
                 ...normalizeIiifLinks(p.homepage, locale),
                 ...normalizeIiifLinks(p.seeAlso, locale),
@@ -168,17 +152,14 @@ export function normalizeMetadataEntries(
     rawMetadata: any,
     locale?: string,
 ): NormalizedMetadataEntry[] {
-    if (!rawMetadata || !Array.isArray(rawMetadata)) {
+    if (!Array.isArray(rawMetadata)) {
         return [];
     }
 
-    return rawMetadata.map((item: any) => {
-        // `metadata` entries are `{label, value}` in both IIIF v2 and v3, so
-        // these two raw reads cover both versions.
-        const label = item.label ? resolveTextValues(item.label, locale) : '';
-
-        const value = item.value ? resolveHtmlValues(item.value, locale) : '';
-
-        return { label, value };
-    });
+    // `metadata` entries are `{label, value}` in both IIIF v2 and v3, so these
+    // two raw reads cover both versions.
+    return rawMetadata.map((item: any) => ({
+        label: resolveTextValues(item.label, locale),
+        value: resolveHtmlValues(item.value, locale),
+    }));
 }

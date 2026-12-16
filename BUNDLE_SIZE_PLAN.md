@@ -1,26 +1,42 @@
 # Core bundle size plan
 
-**Keep Svelte and the Canvas2D renderer. Take about 15% as a single file, with no public API change.**
+**Vanilla TypeScript rewrite complete.** Core (`triiiceratops`) and all five first-party plugins are plain TypeScript and render with core's `triiiceratops/ui` toolkit instead of Svelte, keeping the Canvas2D renderer and public viewer API intact.
 
-Target for `triiiceratops-element.iife.js`: from 115.5 KB gzip to 96–102 KB gzip.
+Measured result for `triiiceratops-element.iife.js`: from 115.5 KB gzip at the start of this plan (111.9 KB gzip on the main release) to **88.6 KB gzip** — well past the original 96–102 KB Svelte-diet target.
 
-## Baseline
+## Current baseline
 
-`triiiceratops-element.iife.js`: 377,357 B raw, 115,457 B gzip, 98,134 B brotli (`size-baseline.json`).
+`triiiceratops-element.iife.js`: **290,425 B raw, 90,688 B gzip (88.6 KB), 78,042 B brotli** (`size-baseline.json`), down from 377,357 B raw / 115,457 B gzip / 98,134 B brotli before the rewrite.
 
-| Slice                                       | ≈ gzip  | Share | Depends on Svelte? |
-| ------------------------------------------- | ------- | ----- | ------------------ |
-| Compiled components + `@triiiceratops/ui`   | 35.7 KB | 31%   | partly             |
-| Svelte runtime                              | 20.4 KB | 18%   | yes                |
-| Renderer                                    | 17.5 KB | 15%   | no                 |
-| Utils (IIIF parsing, content state, search) | 14.4 KB | 12%   | no                 |
-| Stylesheet (one 65.8 KB string)             | 12.7 KB | 11%   | no                 |
-| State                                       | 8.2 KB  | 7%    | slightly           |
-| Icons, messages, other                      | 6.5 KB  | 6%    | no                 |
+### Main release → this release (gzip, 1 KB = 1024 B)
 
-The stylesheet figure is measured. The JavaScript slices are per-module shares scaled to the remaining bytes.
+| Bundle / scenario                         | Main release | This release |
+| ----------------------------------------- | -----------: | -----------: |
+| Core element IIFE                         |     111.9 KB |      88.6 KB |
+| `plugin-image-manipulation` IIFE          |      21.6 KB |       6.9 KB |
+| `plugin-image-export` IIFE                |      33.4 KB |      14.1 KB |
+| `plugin-pdf-export` IIFE                  |      36.8 KB |      17.2 KB |
+| `plugin-annotation-editor` IIFE           |      45.0 KB |      21.4 KB |
+| `plugin-av` IIFE                          |      15.7 KB |      15.3 KB |
+| Script-tag page (core + all five plugins) |     264.3 KB |     163.5 KB |
+| All five plugins bundled (non-Svelte app) |     145.8 KB |      46.9 KB |
+| All five plugins bundled (Svelte app)     |      68.5 KB |      46.9 KB |
 
-### Measured ceilings
+### Core element slice breakdown
+
+| Slice                                                | ≈ gzip  | Share | Notes                                            |
+| ---------------------------------------------------- | ------- | ----- | ------------------------------------------------ |
+| Plain-TS views (`views/` + `components/`)            | 27.6 KB | 31%   | Replaces Svelte components + `@triiiceratops/ui` |
+| Renderer                                             | 17.3 KB | 20%   | Canvas2D tile renderer                           |
+| Utils (IIIF parsing, content state, search)          | 12.4 KB | 14%   | Pure TS utilities                                |
+| Stylesheet (one 57.2 KB raw string)                  | 11.4 KB | 13%   | Measured directly                                |
+| State                                                | 10.3 KB | 12%   | Plain TS + `TrackedMap`/`TrackedSet`             |
+| Toolkit, icons, messages, theming, runtime (`other`) | 9.5 KB  | 11%   | Includes `dom.ts` and `reactive.ts`              |
+| Svelte runtime                                       | 0 KB    | 0%    | Retired (was 20.4 KB / 18%)                      |
+
+The stylesheet figure is measured. The JavaScript slices are per-module shares scaled to the remaining bytes (`size-attribution.json`).
+
+### Pre-rewrite measured ceilings
 
 Each is a whole-artifact gzip difference against a matched control, from deleting the feature. They overlap, and a behavior-complete replacement saves less.
 
@@ -34,16 +50,16 @@ Each is a whole-artifact gzip difference against a matched control, from deletin
 
 ## Plan
 
-Do the steps in order. Re-measure and re-baseline after each. Savings are estimates.
+Steps 0 and 1 below were superseded once the vanilla TypeScript rewrite eliminated the Svelte runtime and `@triiiceratops/ui` altogether; steps 2–5 remain the menu for further reductions on the plain-TS codebase. Savings below are the original pre-rewrite estimates.
 
-| Step                        | Est. gzip saving | Risk   |
-| --------------------------- | ---------------- | ------ |
-| 0. Attribution in CI        | none             | low    |
-| 1. Svelte runtime diet      | 5–7 KB           | low    |
-| 2. Stylesheet and icons     | 2–4 KB           | low    |
-| 3. Scoped property mangling | 3–4 KB           | medium |
-| 4. Largest-module audit     | 2–4 KB           | low    |
-| 5. Runtime performance      | none             | low    |
+| Step                        | Est. gzip saving | Risk   | Status                                         |
+| --------------------------- | ---------------- | ------ | ---------------------------------------------- |
+| 0. Attribution in CI        | none             | low    | Done (`size-attribution.json`)                 |
+| 1. Svelte runtime diet      | 5–7 KB           | low    | Superseded by the vanilla TS rewrite (-23 KB)  |
+| 2. Stylesheet and icons     | 2–4 KB           | low    | Partially done (stylesheet 65.8 → 57.2 KB raw) |
+| 3. Scoped property mangling | 3–4 KB           | medium | Open                                           |
+| 4. Largest-module audit     | 2–4 KB           | low    | Open                                           |
+| 5. Runtime performance      | none             | low    | Shared `adoptedStyleSheets` done; rest open    |
 
 ### 0. Attribution in CI
 
@@ -111,13 +127,13 @@ Gate it with `check-element-artifact.mjs`, `distributions.test.ts` and the e2e s
 
 ### 4. Largest-module audit
 
-| Module                                  | Min bytes |
-| --------------------------------------- | --------- |
-| `state/viewer.svelte.ts`                | 33.9 KB   |
-| `components/TriiiceratopsViewer.svelte` | 21.1 KB   |
-| `renderer/canvasRenderer.svelte.ts`     | 18.8 KB   |
-| `components/Toolbar.svelte`             | 17.2 KB   |
-| `renderer/planScene.ts`                 | 10.5 KB   |
+| Module                       | Min bytes |
+| ---------------------------- | --------- |
+| `state/viewer.ts`            | 25.7 KB   |
+| `renderer/canvasRenderer.ts` | 17.9 KB   |
+| `views/Viewer.ts`            | 15.8 KB   |
+| `views/Toolbar.ts`           | 11.1 KB   |
+| `renderer/planScene.ts`      | 8.8 KB    |
 
 - The state layer runs signals plus a parallel `NOTIFYING_MEMBERS` path through `trackWatchedMembers()`; look there first.
 - In `Toolbar`, consolidate repeated button and flyout markup around its existing keyed action descriptors.
@@ -139,7 +155,7 @@ Every step passes all of these before it lands.
 - **Size.** Compare gzip and brotli for both element builds, `core:svelte-consumer`, and core plus AV.
 - **Speed.** Equal or better cold navigation-to-first-painted-tile time, p95 pan/zoom frame time, and decoded-image memory, on matched runs.
 - **Behavior.** Public API reports unchanged; Svelte reactive reads, server rendering and hydration intact; keyboard and mobile behavior identical.
-- **Compatibility.** A previously published AV plugin still works against the shared Svelte runtime.
+- **Compatibility.** First-party plugin IIFEs work against core's `window.Triiiceratops.ui` (`shared-ui`) and AV against `window.Triiiceratops.core` (`shared-core-utils`).
 
 ```sh
 pnpm build:all
@@ -153,7 +169,7 @@ pnpm size:check:pair
 
 Then run `pnpm size:baseline` and update `perf-budgets.json` in a reviewed commit.
 
-## Out of scope
+## Out of scope / completed beyond plan
 
 - **Chunking the element.** It cuts initial load, not total bytes, and it ends single-file delivery of the IIFE. Treat it as a separate product decision.
-- **A vanilla rewrite.** It cannot keep the API identical: `window.Triiiceratops.svelte`, `svelteInternal` and the `shared-svelte-runtime` capability would have to be retired. Decide it separately, after steps 1–4, against optimized Svelte. The `Toolbar` and `ViewerControls` slice is the natural pilot.
+- **Vanilla TypeScript rewrite (done).** Core and all five first-party plugins are now plain TypeScript, rendering with core's public `triiiceratops/ui` toolkit (published on `window.Triiiceratops.ui` behind `shared-ui`). As anticipated, `window.Triiiceratops.svelte`, `window.Triiiceratops.svelteInternal`, core's Svelte-helper shim, the internal `@triiiceratops/ui` Svelte package, the `shared-svelte-runtime` capability, and every plugin's `dist/svelte/` export-condition build were retired. `triiiceratops/svelte` remains supported as a thin Svelte 5 wrapper over the custom element.

@@ -513,7 +513,7 @@
 							"content": [
 								{
 									"type": "text",
-									"text": "<script lang=\"ts\">\n    import { TriiiceratopsViewer, type ViewerState } from 'triiiceratops/svelte';\n    import 'triiiceratops/style.css';\n\n    let viewerState = $state<ViewerState | undefined>();\n</script>\n\n<button onclick={() => viewerState?.nextCanvas()}>Next canvas</button>\n\n<div style=\"height: 600px;\">\n    <TriiiceratopsViewer\n        bind:viewerState\n        manifestId=\"https://example.org/manifest.json\"\n    />\n</div>"
+									"text": "<script lang=\"ts\">\n    import { TriiiceratopsViewer, type ViewerState } from 'triiiceratops/svelte';\n\n    let viewerState = $state<ViewerState | undefined>();\n</script>\n\n<button onclick={() => viewerState?.nextCanvas()}>Next canvas</button>\n\n<div style=\"height: 600px;\">\n    <TriiiceratopsViewer\n        bind:viewerState\n        manifestId=\"https://example.org/manifest.json\"\n    />\n</div>"
 								}
 							]
 						},
@@ -525,20 +525,20 @@
 							"content": [
 								{
 									"type": "text",
-									"text": "Inside a descendant component, "
+									"text": "To reach it from a descendant component, pass the bound "
 								},
 								{
 									"type": "text",
-									"text": "getContext(VIEWER_STATE_KEY)",
 									"marks": [
 										{
 											"type": "code"
 										}
-									]
+									],
+									"text": "viewerState"
 								},
 								{
 									"type": "text",
-									"text": " returns the same instance; see "
+									"text": " down as a prop or through your own context; see "
 								},
 								{
 									"type": "text",

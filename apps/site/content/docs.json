@@ -23,7 +23,7 @@
 				},
 				{
 					"type": "text",
-					"text": " IIIF viewer. Use the typed React or Vue component, drop the standards-based web component into plain HTML or any other frontend, or use the native Svelte component."
+					"text": " IIIF viewer. Use the typed React or Vue component, drop the standards-based web component into plain HTML or any other frontend, or use the thin Svelte wrapper."
 				}
 			]
 		},
@@ -302,7 +302,7 @@
 							"content": [
 								{
 									"type": "text",
-									"text": "<script lang=\"ts\">\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n    import 'triiiceratops/style.css'; // once, anywhere in your app\n</script>\n\n<!-- Container must have height -->\n<div style=\"height: 600px;\">\n    <TriiiceratopsViewer manifestId=\"https://example.org/manifest.json\" />\n</div>"
+									"text": "<script lang=\"ts\">\n    import { TriiiceratopsViewer } from 'triiiceratops/svelte';\n</script>\n\n<!-- Container must have height -->\n<div style=\"height: 600px;\">\n    <TriiiceratopsViewer manifestId=\"https://example.org/manifest.json\" />\n</div>"
 								}
 							]
 						},
@@ -314,7 +314,20 @@
 							"content": [
 								{
 									"type": "text",
-									"text": "A native Svelte 5 component, with no custom element in between."
+									"text": "A thin Svelte 5 wrapper around the same custom element, with a reactive "
+								},
+								{
+									"type": "text",
+									"marks": [
+										{
+											"type": "code"
+										}
+									],
+									"text": "bind:viewerState"
+								},
+								{
+									"type": "text",
+									"text": "."
 								}
 							]
 						},
@@ -362,7 +375,7 @@
 					"content": [
 						{
 							"type": "text",
-							"text": "The framework wrappers host the same custom element every other integration uses, so Svelte and its runtime stay behind that boundary. You add no Svelte dependency, no Svelte Vite plugin, and no custom-element tag configuration, and the published type declarations for "
+							"text": "The React and Vue wrappers host the same custom element every other integration uses, with no Svelte involved. You add no Svelte dependency, no Svelte Vite plugin, and no custom-element tag configuration, and the published type declarations for "
 						},
 						{
 							"type": "text",
@@ -1276,7 +1289,7 @@
 				},
 				{
 					"type": "text",
-					"text": ", and "
+					"text": " and "
 				},
 				{
 					"type": "text",
@@ -1289,7 +1302,33 @@
 				},
 				{
 					"type": "text",
-					"text": " provides one that needs no Svelte."
+					"text": ". The class needs no Svelte; only the "
+				},
+				{
+					"type": "text",
+					"marks": [
+						{
+							"type": "code"
+						}
+					],
+					"text": "triiiceratops/svelte"
+				},
+				{
+					"type": "text",
+					"text": " entry needs the "
+				},
+				{
+					"type": "text",
+					"marks": [
+						{
+							"type": "code"
+						}
+					],
+					"text": "svelte"
+				},
+				{
+					"type": "text",
+					"text": " peer, for its wrapper component."
 				}
 			]
 		},

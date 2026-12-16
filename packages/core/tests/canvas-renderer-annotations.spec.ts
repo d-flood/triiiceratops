@@ -404,7 +404,7 @@ test('a drag over a shape pans instead of selecting it', async ({ page }) => {
  * The two `settled` assertions above compare the shape with the model AT REST,
  * which a one-frame-late overlay passes unchanged: give it a frame and it catches
  * up. The same-frame property — the frame listener runs inside the renderer's
- * `requestAnimationFrame` callback and Svelte flushes on the microtask after it,
+ * `requestAnimationFrame` callback and effects flush on the microtask after it,
  * before the browser composites — is only observable while the viewport is
  * moving, and only if the view and the DOM box are read in the same tick. Two
  * Playwright round-trips cannot do that; one `evaluate` in the page can.

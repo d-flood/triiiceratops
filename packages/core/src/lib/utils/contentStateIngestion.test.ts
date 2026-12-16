@@ -11,7 +11,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { manifestsState } from '../state/manifests.svelte';
+import { manifestsState } from '../state/manifests';
 import { resolveContentState } from './contentStateIngestion';
 
 const FETCHED = 'https://docuver.se/iiif/p3tgsk8jqt/manifest.json';

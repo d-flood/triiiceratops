@@ -25,6 +25,8 @@ export const catalog: LocaleCatalog = {
         annotation_editor_link_placeholder: 'https://...',
         annotation_editor_text_placeholder: 'Enter text...',
         annotation_editor_add_content: 'Add Content',
+        annotation_editor_body_purpose: 'Content purpose',
+        annotation_editor_body_remove: 'Remove content',
         annotation_editor_unknown_body_note:
             'This structured body is shown read-only and will be preserved when you save.',
         annotation_editor_hydrating: 'Loading the full annotation text...',
@@ -102,6 +104,8 @@ export const catalog: LocaleCatalog = {
         annotation_editor_link_placeholder: 'https://...',
         annotation_editor_text_placeholder: 'Text eingeben...',
         annotation_editor_add_content: 'Inhalt hinzufügen',
+        annotation_editor_body_purpose: 'Zweck des Inhalts',
+        annotation_editor_body_remove: 'Inhalt entfernen',
         annotation_editor_unknown_body_note:
             'Dieser strukturierte Inhalt wird schreibgeschützt angezeigt und beim Speichern beibehalten.',
         annotation_editor_hydrating:

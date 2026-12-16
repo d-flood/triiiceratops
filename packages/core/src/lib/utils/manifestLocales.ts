@@ -17,13 +17,12 @@
 function collectLanguageTags(value: unknown, into: Set<string>): void {
     if (!value || typeof value !== 'object') return;
 
+    const add = (tag: unknown) => {
+        if (typeof tag === 'string' && tag !== 'none') into.add(tag);
+    };
+
     if (Array.isArray(value)) {
-        for (const entry of value) {
-            if (entry && typeof entry === 'object') {
-                const tag = (entry as Record<string, unknown>)['@language'];
-                if (typeof tag === 'string' && tag !== 'none') into.add(tag);
-            }
-        }
+        for (const entry of value) add(entry?.['@language']);
         return;
     }
 
@@ -31,14 +30,11 @@ function collectLanguageTags(value: unknown, into: Set<string>): void {
 
     // v2 JSON-LD value object, not a language map: its one tag is `@language`.
     if ('@value' in map) {
-        const tag = map['@language'];
-        if (typeof tag === 'string' && tag !== 'none') into.add(tag);
+        add(map['@language']);
         return;
     }
 
-    for (const key of Object.keys(map)) {
-        if (key !== 'none') into.add(key);
-    }
+    for (const key of Object.keys(map)) add(key);
 }
 
 /** Range labels, to any depth. */
@@ -77,20 +73,13 @@ export function collectManifestLocales(manifestJson: unknown): string[] {
         collectLanguageTags(record[key], locales);
     }
 
-    const requiredStatement = record.requiredStatement;
-    if (requiredStatement && typeof requiredStatement === 'object') {
-        const statement = requiredStatement as Record<string, unknown>;
-        collectLanguageTags(statement.label, locales);
-        collectLanguageTags(statement.value, locales);
-    }
-
-    if (Array.isArray(record.metadata)) {
-        for (const entry of record.metadata) {
-            if (!entry || typeof entry !== 'object') continue;
-            const pair = entry as Record<string, unknown>;
-            collectLanguageTags(pair.label, locales);
-            collectLanguageTags(pair.value, locales);
-        }
+    const pairs: any[] = [
+        record.requiredStatement,
+        ...(Array.isArray(record.metadata) ? record.metadata : []),
+    ];
+    for (const pair of pairs) {
+        collectLanguageTags(pair?.label, locales);
+        collectLanguageTags(pair?.value, locales);
     }
 
     collectStructureLocales(record.structures, locales);

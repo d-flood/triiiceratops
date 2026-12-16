@@ -4,28 +4,29 @@
  * budgets, it returns a scene plan for `paintScene` to draw.
  */
 
-import { layoutCanvasGeometry, median } from '../components/canvasLayout';
-import { isPositiveFinite } from '../utils/numbers';
+import { layoutCanvasGeometry, median } from '../components/canvasLayout.js';
+import { isPositiveFinite } from '../utils/numbers.js';
 import {
     DURATION_ONLY_CANVAS_ASPECT,
     DURATION_ONLY_CANVAS_WIDTH,
     UNSIZED_CANVAS_PLACEHOLDER,
-} from './rendererDefaults';
-import { viewportBox } from './viewportMath';
+} from './rendererDefaults.js';
+import { viewportBox } from './viewportMath.js';
 import {
     boxContains,
     distanceToBox,
+    intersects,
     nearestRect,
     worldBounds,
-} from './layoutQueries';
-import { buildSizeLadder, isLevel0Profile } from './sizeLadder';
+} from './layoutQueries.js';
+import { buildSizeLadder, isLevel0Profile } from './sizeLadder.js';
 import {
     quantizeRung,
     resolveThumbnail,
     THUMBNAIL_BASE_RUNG,
     THUMBNAIL_RUNGS,
     type ThumbnailSource,
-} from './thumbnailLadder';
+} from './thumbnailLadder.js';
 import {
     buildPyramid,
     chooseLevel,
@@ -36,7 +37,7 @@ import {
     tilesIntersecting,
     type Box,
     type TilePyramid,
-} from './tilePyramid';
+} from './tilePyramid.js';
 import type {
     ImageServiceFacts,
     LayoutRect,
@@ -54,7 +55,7 @@ import type {
     PlannedWorld,
     TileRequest,
     Viewport,
-} from './types';
+} from './types.js';
 
 /**
  * Whether a canvas can be planned at all: it can be named.
@@ -103,13 +104,6 @@ export function effectiveSize(
     return Math.sqrt(width * scale * height * scale);
 }
 
-/** The aspect ratio of a box, or null when it has none. */
-function aspectOf(box: { width: number; height: number } | null) {
-    return box && isPositiveFinite(box.width) && isPositiveFinite(box.height)
-        ? box.height / box.width
-        : null;
-}
-
 /**
  * The box a canvas takes when neither the manifest, a service, nor a sibling
  * offers one — the geometry of last resort, chosen on the only thing known about
@@ -139,12 +133,9 @@ function placeholderBox(
     // `rendererDefaults.DURATION_ONLY_CANVAS_WIDTH`. An unmeasured surface has
     // no ratio to take, and a degenerate one (a collapsed container) would give
     // a rect of no height at all, so both fall back to the strip.
-    const aspect =
-        surfaceAspect !== undefined &&
-        Number.isFinite(surfaceAspect) &&
-        surfaceAspect > 0
-            ? surfaceAspect
-            : DURATION_ONLY_CANVAS_ASPECT;
+    const aspect = isPositiveFinite(surfaceAspect)
+        ? surfaceAspect
+        : DURATION_ONLY_CANVAS_ASPECT;
 
     return {
         width: DURATION_ONLY_CANVAS_WIDTH,
@@ -324,7 +315,7 @@ function resolveGeometry(
         // Whichever axes the manifest stated, kept; the rest taken from the
         // fallback box, and shaped by its aspect ratio so a canvas that stated
         // one axis is not silently reshaped into a sibling's proportions.
-        const aspect = aspectOf(fallback) ?? 1;
+        const aspect = fallback.height / fallback.width;
         const width = isPositiveFinite(canvas.width)
             ? canvas.width
             : isPositiveFinite(canvas.height)
@@ -596,8 +587,6 @@ function deriveSourceResolution(
     rects: Map<string, LayoutRect>,
     knownMetadata: Record<string, ImageServiceFacts>,
 ): number {
-    if (sized.length === 0) return 0;
-
     let deepest = 0;
 
     for (const entry of sized) {
@@ -638,16 +627,20 @@ function inflate(box: Box, factor: number): Box {
     };
 }
 
-/** Contains nothing, so an empty world reaches no fallback. */
-const EMPTY_BOX: Box = { x: 0, y: 0, width: -1, height: -1 };
-
-function intersects(a: Box, b: Box): boolean {
-    return (
-        a.x < b.x + b.width &&
-        b.x < a.x + a.width &&
-        a.y < b.y + b.height &&
-        b.y < a.y + a.height
-    );
+function requestEntry(
+    key: TileKey,
+    canvasId: string,
+    level: number,
+    {
+        url,
+        fallback,
+    }: { url: string; fallback?: TileRequest['fallback'] | null },
+    priority: number,
+    visible: boolean,
+): TileRequest {
+    const entry: TileRequest = { key, canvasId, level, url, priority, visible };
+    if (fallback) entry.fallback = fallback;
+    return entry;
 }
 
 /**
@@ -724,7 +717,8 @@ function residencyWindow(
     const inWorld =
         visible.width > 0 &&
         visible.height > 0 &&
-        boxContains(index.bounds ?? EMPTY_BOX, viewport.centre);
+        !!index.bounds &&
+        boxContains(index.bounds, viewport.centre);
 
     if (resident.size === 0 && inWorld) {
         // Nothing intersected, and the centre is inside the world: the
@@ -891,18 +885,18 @@ function planPyramid(
                 row,
             );
             const tileBox = tileCanvasRect(pyramid, level, column, row, box);
-            const { url, fallback } = tileRequest(pyramid, level, column, row);
             const onScreen = intersects(tileBox, visible);
 
-            requests.push({
-                key,
-                canvasId,
-                level: level.level,
-                url,
-                priority: distanceToBox(viewport.centre, tileBox),
-                visible: onScreen,
-                ...(fallback ? { fallback } : {}),
-            });
+            requests.push(
+                requestEntry(
+                    key,
+                    canvasId,
+                    level.level,
+                    tileRequest(pyramid, level, column, row),
+                    distanceToBox(viewport.centre, tileBox),
+                    onScreen,
+                ),
+            );
 
             // Drawn only if held AND actually on screen: the margin exists to
             // prefetch, not to paint.
@@ -1175,16 +1169,17 @@ function planThumbnail(
         // is asked for until the motion stops.
         if (viewStable || residentTiles.has(key)) {
             requests.push({
-                key,
-                canvasId,
-                // The base rung paints under the chosen one, exactly as a
-                // pyramid's coarse chain paints under its current level.
-                level: index,
-                url: resolved.url,
-                priority,
-                visible: onScreen,
+                ...requestEntry(
+                    key,
+                    canvasId,
+                    // The base rung paints under the chosen one, exactly as a
+                    // pyramid's coarse chain paints under its current level.
+                    index,
+                    resolved,
+                    priority,
+                    onScreen,
+                ),
                 rung,
-                ...(resolved.fallback ? { fallback: resolved.fallback } : {}),
             });
         }
 
@@ -1310,17 +1305,17 @@ function carryBaseLevel(
         const key = tileKey(canvasId, pyramid.serviceId, 0, column, row);
         if (!residentTiles.has(key)) continue;
 
-        const { url, fallback } = tileRequest(pyramid, level, column, row);
         const tileBox = tileCanvasRect(pyramid, level, column, row, box);
-        requests.push({
-            key,
-            canvasId,
-            level: 0,
-            url,
-            priority: 0,
-            visible: intersects(tileBox, viewportBox(viewport)),
-            ...(fallback ? { fallback } : {}),
-        });
+        requests.push(
+            requestEntry(
+                key,
+                canvasId,
+                0,
+                tileRequest(pyramid, level, column, row),
+                0,
+                intersects(tileBox, viewportBox(viewport)),
+            ),
+        );
         draws.push({
             key,
             canvasId,
@@ -1382,17 +1377,14 @@ function baseLevelTile(
     if (level.columns !== 1 || level.rows !== 1) return null;
     if (level.width * level.height > maxDecodedPixels) return null;
 
-    const { url, fallback } = tileRequest(pyramid, level, 0, 0);
-
-    return {
-        key: tileKey(canvasId, baseUri(source, facts), 0, 0, 0),
+    return requestEntry(
+        tileKey(canvasId, baseUri(source, facts), 0, 0, 0),
         canvasId,
-        level: 0,
-        url,
+        0,
+        tileRequest(pyramid, level, 0, 0),
         priority,
-        visible: false,
-        ...(fallback ? { fallback } : {}),
-    };
+        false,
+    );
 }
 
 /**
@@ -1622,14 +1614,15 @@ export function planScene(input: PlanSceneInput, cached = true): ScenePlan {
             if (resolved.kind !== 'url') continue;
 
             thumbnailRequests.push({
-                key: thumbnailKey(canvas.id, resolved.url),
-                canvasId: canvas.id,
-                level: 0,
-                url: resolved.url,
-                priority,
-                visible: false,
+                ...requestEntry(
+                    thumbnailKey(canvas.id, resolved.url),
+                    canvas.id,
+                    0,
+                    resolved,
+                    priority,
+                    false,
+                ),
                 rung: THUMBNAIL_BASE_RUNG,
-                ...(resolved.fallback ? { fallback: resolved.fallback } : {}),
             });
         }
 

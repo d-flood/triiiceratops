@@ -1,8 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { tick } from 'svelte';
+import { tick } from '../test/utils/tick';
 
 import { configureLogging, type LogLevel } from '../logging/logger.js';
-import { ViewerState } from '../state/viewer.svelte.js';
+import { ViewerState } from '../state/viewer.js';
 import { VIEWER_STATE_AVAILABLE_EVENT } from '../types/viewerElement.js';
 import { createViewerBinding } from './binding.js';
 import { createViewerHandleSlot } from './handle.js';
@@ -27,7 +27,7 @@ import type { TriiiceratopsViewerElement } from './types.js';
  * `registration.test.ts`).
  */
 
-const { defineRealViewerElement, installInertAnimations, settle, VIEWER_TAG } =
+const { defineRealViewerElement, settle, VIEWER_TAG } =
     await import('../test/utils/realViewerElement.js');
 
 type Element = TriiiceratopsViewerElement & { id: string };
@@ -36,7 +36,6 @@ const mounted: HTMLElement[] = [];
 const disposables: Array<() => void> = [];
 
 beforeAll(() => {
-    installInertAnimations();
     defineRealViewerElement();
     vi.stubGlobal(
         'fetch',
@@ -280,7 +279,7 @@ describe('repeatable availability', () => {
         const firstHandle = slot.get();
 
         // What Vue's <KeepAlive> does on every deactivation: detach long enough
-        // for Svelte to destroy the inner component and its ViewerState.
+        // for the element to destroy the inner viewer and its ViewerState.
         element.remove();
         await settle();
         expect(element.viewerState).toBeUndefined();

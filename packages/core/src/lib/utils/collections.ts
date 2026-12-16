@@ -8,9 +8,9 @@
  * and/or `collections` arrays.
  */
 
-import { getResourceId } from './iiifIds';
-import { resolveLanguageValue } from './languageMap';
-import { resolveThumbnailResourceSrc } from './getThumbnailSrc';
+import { getResourceId } from './iiifIds.js';
+import { resolveLanguageValue } from './languageMap.js';
+import { resolveThumbnailResourceSrc } from './getThumbnailSrc.js';
 
 export interface CollectionItem {
     /** The manifest or collection id (URI) */
@@ -41,8 +41,6 @@ function v2MemberId(item: any): string | null {
  * Extract a thumbnail URL from an item's thumbnail property.
  */
 function extractThumbnail(item: any): string | undefined {
-    if (!item.thumbnail) return undefined;
-
     return resolveThumbnailResourceSrc(item.thumbnail) || undefined;
 }
 
@@ -55,9 +53,7 @@ function extractNavDate(item: any): string | undefined {
  * Determine if a JSON resource is a IIIF Collection.
  */
 export function isCollection(json: any): boolean {
-    if (!json) return false;
-    const type = json.type || json['@type'];
-    return type === 'Collection' || type === 'sc:Collection';
+    return resolveItemType(json) === 'Collection';
 }
 
 /**

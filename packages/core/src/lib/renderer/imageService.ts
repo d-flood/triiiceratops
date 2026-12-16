@@ -32,16 +32,16 @@
  * says it needs it.
  */
 
-import { logger } from '../logging/logger';
+import { logger } from '../logging/logger.js';
 import {
     iiifImageRequestUrl,
     iiifSizeParameter,
-} from '../utils/iiifImageRequest';
-import { getResourceId } from '../utils/iiifIds';
-import { isPositiveFinite } from '../utils/numbers';
-import { METADATA_IN_FLIGHT_LIMIT } from './rendererDefaults';
-import { isLevel0Profile } from './sizeLadder';
-import type { ImageServiceFacts } from './types';
+} from '../utils/iiifImageRequest.js';
+import { getResourceId } from '../utils/iiifIds.js';
+import { isPositiveFinite } from '../utils/numbers.js';
+import { METADATA_IN_FLIGHT_LIMIT } from './rendererDefaults.js';
+import { isLevel0Profile } from './sizeLadder.js';
+import type { ImageServiceFacts } from './types.js';
 
 function firstString(value: unknown): string | null {
     if (typeof value === 'string') return value;
@@ -353,14 +353,6 @@ const MAX_ATTEMPTS = 2;
  */
 const MAX_ENTRIES = 512;
 
-async function fetchInfoJson(
-    url: string,
-): Promise<{ status: number; json: unknown }> {
-    const response = await fetch(url);
-    if (!response.ok) return { status: response.status, json: null };
-    return { status: response.status, json: await response.json() };
-}
-
 /**
  * A recorded failure.
  *
@@ -416,9 +408,8 @@ export function createImageServiceCache(): ImageServiceCache {
         declared: { width: number; height: number } | undefined,
     ): Promise<ImageServiceFacts | null> {
         try {
-            const { status, json } = await fetchInfoJson(
-                `${serviceId}/info.json`,
-            );
+            const response = await fetch(`${serviceId}/info.json`);
+            const { status } = response;
             // The authentication/load distinction is preserved from the
             // previous renderer: knowing whether logging in would help is the
             // difference between a useful error and a shrug. It is also an
@@ -434,7 +425,9 @@ export function createImageServiceCache(): ImageServiceCache {
                 return fail(serviceId, 'load', false);
             }
 
-            const parsed = parseImageService(json);
+            const parsed = parseImageService(
+                response.ok ? await response.json() : null,
+            );
             // The document arrived and is not an image service. Asking again
             // gets the same document.
             if (!parsed) return fail(serviceId, 'load', true);
@@ -511,7 +504,7 @@ export function createImageServiceCache(): ImageServiceCache {
             const queued = new Promise<ImageServiceFacts | null>((resolve) => {
                 waiting.push({
                     serviceId,
-                    ...(declared ? { declared } : {}),
+                    declared,
                     settle: resolve,
                 });
             });

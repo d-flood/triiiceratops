@@ -1,7 +1,7 @@
 // Shared canvas/image-export utilities consumed from core's public,
 // framework-neutral seam (the `triiiceratops/image-export` barrel) — not
-// duplicated into this package. Externalized in the ESM build; bundled (Svelte-
-// free) into the self-contained IIFE.
+// duplicated into this package. Externalized in the ESM build; bundled into the
+// IIFE.
 import {
     buildIiifImageRequestUrl,
     clampCompositeSize,
@@ -589,12 +589,10 @@ function wrapText(
     size: number,
     maxWidth: number,
 ): WrappedLine[] {
-    // Force text to plain string to avoid Svelte proxy issues
     const plainText = String(text);
     const paragraphs = plainText.split(/\r?\n/);
     const lines: WrappedLine[] = [];
 
-    // Ensure paragraphs is a plain array (might be Svelte proxy)
     for (const paragraph of Array.from(paragraphs)) {
         const words = paragraph
             .split(/\s+/)
@@ -953,7 +951,6 @@ async function addCoverSheetPage(
     });
     y -= 28;
 
-    // Ensure buildCoverSheetFields result is a plain array (might be Svelte proxy)
     const fields: PdfCoverSheetField[] = Array.from(
         buildCoverSheetFields(coverSheet, runtimeValues),
     );
@@ -1024,7 +1021,6 @@ async function addSelectableTextLayer(
     const scaleX = pageWidth / canvasDimensions.width;
     const scaleY = pageHeight / canvasDimensions.height;
 
-    // Ensure overlays is a plain array (might be Svelte proxy)
     for (const overlay of Array.from(overlays)) {
         // When image-space overlays arrive without source image dimensions we
         // fall back to legacy canvas-space placement (best effort, silent).
@@ -1285,8 +1281,6 @@ export async function exportCanvasRangeAsPdf({
         );
     }
 
-    // Ensure indices is a plain array (might be Svelte proxy or reactive wrapper)
-    //
     // Canvases core cannot paint any of — the **unsupported presentation** —
     // are dropped from the range here rather than failing inside the loop:
     // there was never an image to fetch, so they are not a partial export, and

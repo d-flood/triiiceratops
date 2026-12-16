@@ -87,9 +87,9 @@
  * comfortably low while the cache was the thing filling memory.
  */
 
-import { once } from '../utils/once';
-import { decodeImage } from './decodeImage';
-import type { TileKey, TileRequest } from './types';
+import { once } from '../utils/once.js';
+import { decodeImage } from './decodeImage.js';
+import type { TileKey, TileRequest } from './types.js';
 
 /**
  * A decoded tile. Structurally `ImageBitmap`, the normal result, and also the

@@ -49,9 +49,10 @@ function record(
 ): {
     columns: Column[];
     playheads: number[];
+    fills: { x: number; width: number; style: string }[];
 } {
     const columns: Column[] = [];
-    const playheads: number[] = [];
+    const fills: { x: number; width: number; style: string }[] = [];
     const ctx = {
         fillStyle: '',
         setTransform: () => {},
@@ -60,7 +61,8 @@ function record(
         fill: () => {},
         rect: (x: number, top: number, _w: number, height: number) =>
             void columns.push({ x, top, height }),
-        fillRect: (x: number) => void playheads.push(x),
+        fillRect: (x: number, _y: number, width: number) =>
+            void fills.push({ x, width, style: ctx.fillStyle as string }),
     } as unknown as CanvasRenderingContext2D;
 
     drawWaveform(ctx, peaks, {
@@ -72,9 +74,11 @@ function record(
         playhead: null,
         waveColor: '#fff',
         playheadColor: '#000',
+        casingColor: '#888',
         ...view,
     });
-    return { columns, playheads };
+    const playheads = fills.filter((f) => f.style === '#000').map((f) => f.x);
+    return { columns, playheads, fills };
 }
 
 /**
@@ -204,6 +208,13 @@ describe('waveform rendering', () => {
             record({ width: 100, startTime: 0.5, endTime: 1, playhead: 0.1 })
                 .playheads,
         ).toEqual([]);
+    });
+
+    it('cases the playhead so it reads over the waveform it crosses', () => {
+        expect(record({ width: 100, playhead: 0.5 }).fills).toEqual([
+            { x: 49, width: 3, style: '#888' },
+            { x: 50, width: 1, style: '#000' },
+        ]);
     });
 
     it('draws nothing into a surface with no area or no time', () => {

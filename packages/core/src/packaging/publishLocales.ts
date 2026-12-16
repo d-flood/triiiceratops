@@ -2,7 +2,7 @@
  * Publish the locale catalogs core maintains but does not ship inline
  * (build-time tooling — lives in src/packaging, never published).
  *
- * English is imported by `state/i18n.svelte.ts` and therefore has to stay where
+ * English is imported by `state/i18n.ts` and therefore has to stay where
  * that import resolves, `dist/messages/en.json`. Every other catalog is an
  * ASSET: nothing shipped imports it, and it reaches a host only through the
  * `triiiceratops/locales/*` subpath export, which a host passes to

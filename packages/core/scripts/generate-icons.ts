@@ -5,13 +5,13 @@
  * for each listed icon + weight from the dependency-free `@phosphor-icons/core`
  * devDependency, extracts the glyph's single `<path>`, and writes
  * `src/lib/generated/icons.ts` — a generated, gitignored module of path data
- * (`d`) strings. `src/lib/components/Icon.svelte` owns the `<svg>` and `<path>`
+ * (`d`) strings. `icon()` in `src/lib/dom.ts` owns the `<svg>` and `<path>`
  * elements (sizing, color, accessibility), so only the `d` value is stored here.
  *
  * The emitted table is SPARSE: every `CORE_ICONS` glyph is written under
  * `regular`, but only the glyphs that declare `bold`/`fill` are written under
  * those weights. That is why the emitted type keeps `regular` total while the
- * other weights are `Partial` — it is `Icon.svelte`'s `?? icons.regular[name]`
+ * other weights are `Partial` — it is `icon()`'s `?? icons.regular[name]`
  * fallback that makes an absent weight degrade to the regular glyph rather than
  * render nothing. `scripts/check-icon-coverage.mjs` guards the difference.
  *
@@ -115,8 +115,8 @@ function parsePath(d: string): { cmd: string; segments: number[][] }[] {
     return commands;
 }
 
-/** Units per side of the grid the icons are redrawn on; `Icon.svelte`'s viewBox. */
-const GRID = 128;
+/** Units per side of the grid the icons are redrawn on; `icon()`'s viewBox. */
+const GRID = 64;
 const SCALE = GRID / 256;
 
 /**
@@ -183,11 +183,28 @@ function roundPathData(d: string): string {
             if (lower === 'm' && index === 0) {
                 [startX, startY, rStartX, rStartY] = end;
             }
-            nums.forEach((n, i) => {
-                const text = String(n);
-                if ((i > 0 || index > 0) && !text.startsWith('-')) out += ',';
-                out += text;
-            });
+            if (lower === 'a') {
+                // SVG arc flags (indices 3 and 4) are 1-bit tokens that need no
+                // separator from each other or from the following coordinate.
+                nums.forEach((n, i) => {
+                    const text = String(n);
+                    if (i === 0) {
+                        if (index > 0 && !text.startsWith('-')) out += ',';
+                    } else if (i === 4 || i === 5) {
+                        // no separator needed after arc flag 0/1
+                    } else if (!text.startsWith('-')) {
+                        out += ',';
+                    }
+                    out += text;
+                });
+            } else {
+                nums.forEach((n, i) => {
+                    const text = String(n);
+                    if ((i > 0 || index > 0) && !text.startsWith('-'))
+                        out += ',';
+                    out += text;
+                });
+            }
         });
     }
     return out;
@@ -198,7 +215,7 @@ function pathData(inner: string, source: string): string {
     const match = inner.match(/^<path d="([^"]*)"\s*\/>$/);
     if (!match) {
         throw new Error(
-            `Icon.svelte renders exactly one <path d>, but ${source} contains: ${inner}`,
+            `icon() renders exactly one <path d>, but ${source} contains: ${inner}`,
         );
     }
     return match[1];

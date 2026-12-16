@@ -10,13 +10,13 @@
 // half — publishing from an activation and retiring on deactivation — is
 // asserted in the plugin SDK's own tests.
 
-import { tick } from 'svelte';
+import { tick } from '../test/utils/tick';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ViewerState } from './viewer.svelte';
+import { ViewerState } from './viewer';
 import type { ViewerError } from '../types/viewerError';
 
-vi.mock('./manifests.svelte', () => ({
+vi.mock('./manifests', () => ({
     manifestsState: {
         fetchManifest: vi.fn(),
         fetchResource: vi.fn(),

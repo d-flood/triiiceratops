@@ -38,7 +38,7 @@
 import { once } from '../../utils/once.js';
 import { isDebugEnabled, logger } from '../../logging/logger.js';
 import type { Selector } from '../../types/plugin.js';
-import type { ViewerState } from '../viewer.svelte.js';
+import type { ViewerState } from '../viewer.js';
 
 /**
  * Everything the runtime needs of the state it projects: a batched,

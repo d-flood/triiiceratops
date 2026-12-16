@@ -539,7 +539,7 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "Load the self-contained IIFE from a CDN or a copied file, with no install or build step. It bundles the element, the Svelte runtime, the image renderer, and all styles:"
+					"text": "Load the self-contained IIFE from a CDN or a copied file, with no install or build step. It bundles the element, the image renderer, and all styles:"
 				}
 			],
 			"attrs": {
@@ -816,6 +816,57 @@
 			"attrs": {
 				"id": "991c05f8-013f-4882-83ef-fe9895d8f481"
 			}
+		},
+		{
+			"type": "heading",
+			"attrs": {
+				"id": "6a2ddb18-70e1-4217-b7e5-5489812a77e4",
+				"level": 3,
+				"slug": "prerender-a-loading-shell"
+			},
+			"content": [
+				{
+					"type": "text",
+					"text": "Optional: prerender a loading shell"
+				}
+			]
+		},
+		{
+			"type": "paragraph",
+			"attrs": {
+				"id": "6d2aedcc-30fb-47ef-b98c-42a5ad3dc1f1"
+			},
+			"content": [
+				{
+					"type": "text",
+					"text": "Svelte, React and Vue wrappers automatically render a loading shell when server-rendered or prerendered. Style the wrapper shell with ::part(prerender) and ::part(prerender-status). With plain HTML, you can opt in by placing a declarative shadow root inside the viewer tag. The browser paints it without JavaScript; the viewer replaces it on upgrade. Load the element script with defer so the browser parses the shell before registering the element."
+				}
+			]
+		},
+		{
+			"type": "codeBlock",
+			"attrs": {
+				"id": "125604c2-67c5-4ce5-b793-47f3a321cbb2",
+				"language": "html"
+			},
+			"content": [
+				{
+					"type": "text",
+					"text": "<script defer src=\"https://unpkg.com/triiiceratops/dist/triiiceratops-element.iife.js\"></script>\n<triiiceratops-viewer manifest-id=\"https://example.org/manifest.json\"\n    style=\"display:block;width:100%;height:100vh\">\n    <template shadowrootmode=\"open\">\n        <style>\n            div {\n                height: 100%;\n                display: grid;\n                place-items: center;\n                background: var(--tri-viewer-bg, white);\n                color: var(--tri-content, #202024);\n            }\n        </style>\n        <div role=\"status\">Loading viewer…</div>\n    </template>\n</triiiceratops-viewer>"
+				}
+			]
+		},
+		{
+			"type": "paragraph",
+			"attrs": {
+				"id": "e6dd8377-3f02-4b94-be65-273f781d7188"
+			},
+			"content": [
+				{
+					"type": "text",
+					"text": "The shell is optional, not a second viewer. If your page uses a strict Content Security Policy, authorize the shell style according to that policy."
+				}
+			]
 		},
 		{
 			"type": "heading",
@@ -2395,7 +2446,7 @@
 								},
 								{
 									"type": "text",
-									"text": ", loaded from a second script tag in the required order and registered per viewer."
+									"text": ", loaded from a second script tag and registered per viewer."
 								}
 							],
 							"attrs": {
@@ -2483,11 +2534,11 @@
 				},
 				{
 					"type": "text",
-					"text": " script orders, which "
+					"text": " script orders; all first-party plugin IIFEs support either order because they read "
 				},
 				{
 					"type": "text",
-					"text": "@triiiceratops/plugin-image-manipulation",
+					"text": "window.Triiiceratops.ui",
 					"marks": [
 						{
 							"type": "code"
@@ -2496,11 +2547,11 @@
 				},
 				{
 					"type": "text",
-					"text": " supports because it bundles its own Svelte runtime; "
+					"text": " and "
 				},
 				{
 					"type": "text",
-					"text": "@triiiceratops/plugin-av",
+					"text": "window.Triiiceratops.core",
 					"marks": [
 						{
 							"type": "code"
@@ -2509,7 +2560,7 @@
 				},
 				{
 					"type": "text",
-					"text": " does not and must load after core; see "
+					"text": " lazily on first use—see "
 				},
 				{
 					"type": "text",
@@ -2518,7 +2569,7 @@
 						{
 							"type": "link",
 							"attrs": {
-								"href": "/docs/plugins/#script-order-triiiceratops-plugin-av-loads-after-core"
+								"href": "/docs/plugins/#script-order"
 							}
 						}
 					]

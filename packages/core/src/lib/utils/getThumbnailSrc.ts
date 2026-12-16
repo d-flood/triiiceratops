@@ -1,12 +1,12 @@
-import { isLevel0Profile } from '../renderer/sizeLadder';
-import { getResourceId } from './iiifIds';
-import { asArray, getPaintingAnnotations } from './iiifParsing';
-import { iiifImageRequestUrl } from './iiifImageRequest';
+import { isLevel0Profile } from '../renderer/sizeLadder.js';
+import { getResourceId } from './iiifIds.js';
+import { asArray, getPaintingAnnotations } from './iiifParsing.js';
+import { iiifImageRequestUrl } from './iiifImageRequest.js';
 import {
     findImageBody,
     getImageService,
     unwrapSpecificResource,
-} from './paintingBodies';
+} from './paintingBodies.js';
 
 /**
  * A width request against an image service, or `''` where one cannot be built.
@@ -29,8 +29,6 @@ export function resolveThumbnailResourceSrc(
     thumbnail: any,
     size = 200,
 ): string {
-    if (!thumbnail) return '';
-
     const resource = Array.isArray(thumbnail) ? thumbnail[0] : thumbnail;
     if (!resource) return '';
     if (typeof resource === 'string') return resource;

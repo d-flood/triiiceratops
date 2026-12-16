@@ -5,7 +5,7 @@
  * the runtime's only dependency on `ViewerState` is `subscribe` plus
  * synchronous property reads. This fake supplies exactly that with SYNCHRONOUS
  * notification, so an adapter test can drive a "command" and assert the reaction
- * without Svelte's batched flush timing. High-fidelity exercise against a real,
+ * without core's batched flush timing. High-fidelity exercise against a real,
  * batched `ViewerState` happens at the packed seam (the `plugin-*` fixtures).
  */
 

@@ -520,7 +520,7 @@ test.describe('Canvas2D renderer — gestures', () => {
     /**
      * A toolbar zoom button is a step AND a hold, and these two tests are the
      * boundary between them. The threshold itself lives in
-     * `ViewerControls.svelte`; what is asserted here is that each side of it
+     * `ViewerControls.ts`; what is asserted here is that each side of it
      * produces exactly one motion — the tap does not also get a hold's worth of
      * travel, and the hold does not get a step landed on top of it when the
      * button comes up.

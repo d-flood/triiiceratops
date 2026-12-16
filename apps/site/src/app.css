@@ -225,7 +225,6 @@ code {
     display: block;
     font-size: var(--t-small);
     font-weight: 600;
-    color: var(--link);
 }
 .search__results span {
     display: block;
@@ -749,7 +748,7 @@ code {
 .next:hover {
     background: var(--paper);
 }
-/* Non-italic: italicising it would make the 164 KB italic slice a load dependency of every route. */
+/* Keep the italic face off routes that use it only for this label. */
 .next .lbl {
     color: var(--ink-2);
     font-size: var(--t-small);
@@ -1018,7 +1017,6 @@ code {
     box-shadow: inset 0 0 0 1px var(--rule);
 }
 
-/* Non-italic for the 164 KB italic-slice trade, as above. */
 .ratios--roman thead th,
 .ratios--roman .nm {
     font-style: normal;
@@ -1451,119 +1449,23 @@ code {
     height: 100%;
 }
 
-/* ---- The chrome skeleton -------------------------------------------- */
-.vwc {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
+.vw__live::part(prerender) {
+    font-family: var(--face);
+}
+.vw__live:not([theme])::part(prerender),
+.recstage__viewer triiiceratops-viewer::part(prerender) {
+    background: var(--stage);
     color: var(--ink);
 }
-.vwc__handle {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 36px;
-    height: 36px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3.75px;
-    background: color-mix(in srgb, var(--paper) 70%, transparent);
-    border-radius: 0 0 2px 0;
+.vw--poster .vw__live::part(prerender) {
+    background: transparent;
+    align-items: end;
 }
-.vwc__handle span {
-    width: 13.75px;
-    height: 1.25px;
-    background: currentColor;
-}
-.vwc__bar {
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 33px;
-    padding: 1px 9px 0;
-    border-radius: 4px 4px 0 0;
-    background: color-mix(in srgb, var(--paper) 70%, transparent);
-    backdrop-filter: blur(8px);
-}
-.vwc__row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    height: 32px;
-}
-.vwc__btn {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-}
-.vwc__at {
-    width: calc(41.6px + var(--digits) * 8.4px);
-    text-align: center;
-    font-size: 15px;
-    line-height: 20px;
-    font-variant-numeric: tabular-nums;
-}
-.vwc__div {
-    width: 1px;
-    height: 18px;
-    background: currentColor;
-    opacity: 0.25;
-}
-.vwc__lens {
-    position: relative;
-    width: 13px;
-    height: 13px;
-    border: 1.6px solid currentColor;
-    border-radius: 50%;
-}
-.vwc__lens::after {
-    content: '';
-    position: absolute;
-    left: 9px;
-    top: 11px;
-    width: 6px;
-    height: 1.6px;
-    background: currentColor;
-    transform: rotate(45deg);
-    transform-origin: left center;
-}
-.vwc__lens::before {
-    content: '';
-    position: absolute;
-    left: 1.7px;
-    top: 4.1px;
-    width: 6px;
-    height: 1.6px;
-    background: currentColor;
-}
-.vwc__lens span {
-    position: absolute;
-    left: 4.5px;
-    top: 1.2px;
-    width: 1.6px;
-    height: 6px;
-    background: currentColor;
-}
-.vwc__chev {
-    width: 8px;
-    height: 8px;
-    border: 1.6px solid currentColor;
-    border-width: 1.6px 1.6px 0 0;
-}
-.vwc__chev--prev {
-    transform: rotate(-135deg);
-    margin-left: 3px;
-}
-.vwc__chev--next {
-    transform: rotate(45deg);
-    margin-right: 3px;
+.vw--poster .vw__live::part(prerender-status) {
+    background: var(--paper);
+    color: var(--ink);
+    padding: 0.25rem 0.75rem;
+    border-radius: 2px 2px 0 0;
 }
 
 /* ---- The front page: install ---------------------------------------- */
@@ -1575,7 +1477,6 @@ code {
 .install h2 {
     margin-bottom: var(--s3);
 }
-/* Non-italic: same 164 KB first-paint trade as above. */
 .install__note {
     margin-top: var(--s3);
     color: var(--ink-2);
@@ -1773,10 +1674,6 @@ code {
     min-height: 0;
     padding: var(--s5);
 }
-.recstage__wait {
-    place-self: center;
-    color: var(--ink-2);
-}
 .recstage__rail {
     display: flex;
     flex-direction: column;
@@ -1877,7 +1774,7 @@ code {
 
 @media (max-width: 900px) {
     .hero h1 {
-        font-size: clamp(2.2rem, 9vw, 3rem);
+        font-size: clamp(2.15rem, 8.9vw, 3rem);
     }
     .hp__opt {
         height: 44px;
@@ -2336,16 +2233,6 @@ code {
         aspect-ratio: auto;
         height: 100%;
     }
-}
-.bstage .pv__wait {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--s4);
-    color: var(--ink-2);
-    font-size: var(--t-small);
 }
 .bstage .pv__probe {
     position: absolute;

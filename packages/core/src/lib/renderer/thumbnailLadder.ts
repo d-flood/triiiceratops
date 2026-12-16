@@ -69,20 +69,20 @@ import {
     complianceLevel,
     isLevel0Profile,
     profileVersion,
-} from './sizeLadder';
+} from './sizeLadder.js';
 import {
     buildPyramid,
     chooseLevel,
     exceedsDecodedPixelCap,
     tileRequest,
     type TilePyramid,
-} from './tilePyramid';
+} from './tilePyramid.js';
 import {
     iiifSizeParameter,
     iiifWholeImageRequest,
-} from '../utils/iiifImageRequest';
-import { isPositiveFinite } from '../utils/numbers';
-import type { ImageServiceFacts, SourceDescriptor } from './types';
+} from '../utils/iiifImageRequest.js';
+import { isPositiveFinite } from '../utils/numbers.js';
+import type { ImageServiceFacts, SourceDescriptor } from './types.js';
 
 /**
  * The quantization ladder, in **device** pixels of requested width.
@@ -213,14 +213,14 @@ function fromConstruction(
 ): ThumbnailSource {
     const whole = isPositiveFinite(imageWidth) && rung >= imageWidth;
 
-    const { url, fallback } = iiifWholeImageRequest(
-        serviceId,
-        iiifSizeParameter(rung, whole, version),
-        format,
-        version,
+    return urlSource(
+        iiifWholeImageRequest(
+            serviceId,
+            iiifSizeParameter(rung, whole, version),
+            format,
+            version,
+        ),
     );
-
-    return { kind: 'url', url, ...(fallback ? { fallback } : {}) };
 }
 
 /**
@@ -279,7 +279,16 @@ function fromLadder(
         maxDecodedPixels,
     );
 
-    const { url, fallback } = tileRequest(ladder, level, 0, 0);
+    return urlSource(tileRequest(ladder, level, 0, 0));
+}
+
+function urlSource({
+    url,
+    fallback,
+}: {
+    url: string;
+    fallback?: { url: string; group: string } | null;
+}): ThumbnailSource {
     return { kind: 'url', url, ...(fallback ? { fallback } : {}) };
 }
 

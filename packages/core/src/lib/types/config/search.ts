@@ -1,4 +1,4 @@
-import type { SearchConfig } from './panels';
+import type { SearchConfig } from './panels.js';
 
 /**
  * One search result inside a {@link SearchResultGroup}.

@@ -9,8 +9,8 @@
  * model. A canvas is the Canvas JSON as the manifest authored it.
  */
 
-import { logger } from '../logging/logger';
-import { getResourceId } from './iiifIds';
+import { logger } from '../logging/logger.js';
+import { getResourceId } from './iiifIds.js';
 
 /**
  * Coerce a field that should be an array into one.
@@ -345,15 +345,7 @@ export function getChoiceAlternatives(body: any): any[] {
  * sibling in this module is public — importing it from `triiiceratops` fails.
  */
 export function getCanvasChoices(canvas: any) {
-    if (!canvas) return [];
-
-    const images = getPaintingAnnotations(canvas);
-
-    if (!images || !images.length) return [];
-
-    for (const paintingAnno of images) {
-        if (!paintingAnno) continue;
-
+    for (const paintingAnno of getPaintingAnnotations(canvas)) {
         // v3 spells the painting body `body`, v2 spells it `resource`, and the
         // Choice inside it is `Choice`/`items` in v3 and `oa:Choice`/`default`
         // + `item` in v2. Reading only the v3 half meant a v2 Choice canvas
@@ -421,10 +413,6 @@ export function getCanvasBehaviors(canvas: any): string[] {
     // converter emits on every canvas while leaving `viewingHint` in place. A
     // truthiness test there discards the only hint the document carries and
     // re-pairs the single-page plate this function exists to keep unpaired.
-    return (
-        [
-            toBehaviorList(canvas?.behavior),
-            toBehaviorList(canvas?.viewingHint),
-        ].find((list) => list.length > 0) ?? []
-    );
+    const behavior = toBehaviorList(canvas?.behavior);
+    return behavior.length ? behavior : toBehaviorList(canvas?.viewingHint);
 }

@@ -27,7 +27,7 @@
  * the host, which owns the transform.
  */
 
-import type { Point } from './types';
+import type { Point } from './types.js';
 
 /** Who owns the current gesture. */
 export type GestureOwner = 'none' | 'pan' | 'pinch';
@@ -179,12 +179,9 @@ export class GestureRecogniser {
         // two-pointer configurations either side of this sample.
         const before = this.#pinchFrame();
 
-        pointer.travelled += Math.hypot(
-            sample.x - pointer.x,
-            sample.y - pointer.y,
-        );
         const dx = sample.x - pointer.x;
         const dy = sample.y - pointer.y;
+        pointer.travelled += Math.hypot(dx, dy);
         pointer.x = sample.x;
         pointer.y = sample.y;
         pointer.trail.push({ ...sample });

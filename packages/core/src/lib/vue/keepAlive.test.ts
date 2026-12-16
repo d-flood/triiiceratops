@@ -1,8 +1,8 @@
 /**
  * A `<KeepAlive>` round trip, against the REAL custom element.
  *
- * Deactivation detaches the element long enough for Svelte to destroy the inner
- * component and its `ViewerState`; reactivation builds a new one and publishes
+ * Deactivation detaches the element long enough for it to destroy the inner
+ * viewer and its `ViewerState`; reactivation builds a new one and publishes
  * a SECOND `viewerstateavailable`. That is the one lifecycle where the wrapper
  * must rebind, every composable must rewire to the new runtime, and the
  * accompanying viewer-state loss must be warned about — because it is otherwise
@@ -34,21 +34,20 @@ import {
 } from 'vitest';
 
 import { configureLogging, type LogLevel } from '../logging/logger.js';
-import type { ViewerState } from '../state/viewer.svelte.js';
+import type { ViewerState } from '../state/viewer.js';
 import type { TriiiceratopsViewerElement } from '../framework/index.js';
 import { VIEWER_STATE_AVAILABLE_EVENT } from '../framework/index.js';
 import { provideViewer, type TriiiceratopsViewerInstance } from './handle.js';
 import { useViewerSelector } from './selector.js';
 import { TriiiceratopsViewer } from './viewer.js';
 
-const { defineRealViewerElement, installInertAnimations, settle, VIEWER_TAG } =
+const { defineRealViewerElement, settle, VIEWER_TAG } =
     await import('../test/utils/realViewerElement.js');
 
 let container: HTMLDivElement;
 let app: App | null = null;
 
 beforeAll(() => {
-    installInertAnimations();
     defineRealViewerElement();
     vi.stubGlobal(
         'fetch',
@@ -156,7 +155,7 @@ describe('a <KeepAlive> deactivate/reactivate cycle', () => {
         expect(text()).toBe('right');
 
         // Deactivate: KeepAlive moves the subtree into its hidden container, so
-        // the element disconnects and Svelte destroys the inner viewer.
+        // the element disconnects and destroys the inner viewer.
         await flush(() => {
             active.value = false;
         });

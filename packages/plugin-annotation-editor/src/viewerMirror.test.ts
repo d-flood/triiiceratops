@@ -6,7 +6,7 @@ import {
     flush,
 } from '@triiiceratops/plugin-sdk/testing';
 
-import { createViewerStateMirror } from './viewerMirror.svelte';
+import { createViewerStateMirror } from './viewerMirror';
 
 /**
  * The cross-realm bridge, against a REAL `ViewerState`. The controller's gates

@@ -22,7 +22,7 @@
  * Only bookkeeping: which layers exist, in what order they were registered, and
  * what happens when one is refused. It is DOM-free and therefore unit-testable.
  * The container, its box, and the mount lifecycle belong to the render site
- * (`components/TriiiceratopsViewer.svelte`, via `components/PluginMountHost.svelte`);
+ * (`views/Viewer.ts`);
  * the public registration surface belongs to `ViewerState.registerOverlayLayer`.
  *
  * ## Deliberately not the paint registry

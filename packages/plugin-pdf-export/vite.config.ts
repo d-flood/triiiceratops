@@ -11,18 +11,15 @@ import { pluginBuild } from '../core/src/packaging/pluginBuild';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 /**
- * Build the PDF-export plugin into a SELF-CONTAINED bundle for one format.
+ * Build the PDF-export plugin for one format.
  *
  * `BUILD_FORMAT=es`   → `dist/index.js` (the ESM entry consumers import).
- * `BUILD_FORMAT=svelte` → `dist/svelte/index.js` (the same, with the Svelte
- *                       runtime left external for the `svelte` condition).
  * `BUILD_FORMAT=iife` → `dist/iife.js`  (a `<script>`-loadable bundle that
  *                       registers into `window.Triiiceratops.plugins`) and
  *                       `dist/pdf-lib.js`, which it imports on first export.
  *
- * The terser pass, the global-CSS minification, the bundled Svelte runtime and
- * the peer externals are all `pluginBuild`'s; what is specific to this package
- * is `pdf-lib`.
+ * The terser pass, the global-CSS minification and the peer externals are all
+ * `pluginBuild`'s; what is specific to this package is `pdf-lib`.
  *
  * `pdf-lib` is declared in THIS package's `dependencies` — it left core's graph
  * — so it is installed alongside the plugin and the ESM entry leaves it external

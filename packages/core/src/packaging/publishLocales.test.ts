@@ -46,7 +46,7 @@ describe('publishLocales', () => {
                     false,
                 );
             }
-            // English stays where `state/i18n.svelte.ts` imports it from.
+            // English stays where `state/i18n.ts` imports it from.
             expect(existsSync(join(messages, 'en.json'))).toBe(true);
         } finally {
             rmSync(root, { recursive: true, force: true });

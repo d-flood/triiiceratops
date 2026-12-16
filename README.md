@@ -56,7 +56,6 @@ import { TriiiceratopsViewer } from 'triiiceratops/vue';
 ```svelte
 <script lang="ts">
     import { TriiiceratopsViewer } from 'triiiceratops/svelte';
-    import 'triiiceratops/style.css';
 </script>
 
 <div style="height: 600px;">
@@ -64,8 +63,8 @@ import { TriiiceratopsViewer } from 'triiiceratops/vue';
 </div>
 ```
 
-The React and Vue wrappers render the same custom element, so every host gets
-the same viewer. See the [React](https://triiiceratops.org/docs/react/),
+The React, Vue and Svelte wrappers render the same custom element, so every
+host gets the same viewer. See the [React](https://triiiceratops.org/docs/react/),
 [Vue](https://triiiceratops.org/docs/vue/) and
 [Svelte](https://triiiceratops.org/docs/svelte/) guides for state, events and
 controlled inputs.
@@ -167,10 +166,15 @@ pnpm install
 pnpm build:all     # Build the packages, the site and the example pages
 pnpm dev           # Serve the site, resolving packages to source
 pnpm site          # Build and serve the published site on one origin
+pnpm site:lighthouse # Audit the built landing page (desktop and mobile)
 pnpm cms           # Serve the site with an editor at each page's /edit/ route
 pnpm test          # Unit tests
 pnpm test:e2e      # End-to-end tests
 ```
+
+The production preview serves compressible assets with negotiated gzip, including
+when Lighthouse runs locally. Build first; the audit uses the published tree,
+not the dev server. Local HTTP does not reproduce GitHub Pages' CDN or TLS.
 
 ## License
 

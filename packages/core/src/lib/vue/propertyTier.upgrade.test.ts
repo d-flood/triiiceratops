@@ -30,7 +30,6 @@ import { TriiiceratopsViewer } from './viewer.js';
 
 const {
     defineRealViewerElement,
-    installInertAnimations,
     isRealViewerElementDefined,
     settle,
     VIEWER_TAG,
@@ -38,7 +37,6 @@ const {
 
 /** jsdom lacks the handful of browser APIs the viewer reads while mounting. */
 beforeAll(() => {
-    installInertAnimations();
     window.matchMedia = ((query: string) => ({
         matches: false,
         media: query,

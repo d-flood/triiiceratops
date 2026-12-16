@@ -17,18 +17,18 @@ import type { TriiiceratopsViewerElement } from './types.js';
 /**
  * The property-tier applier, driven against the REAL custom element.
  *
- * Every hazard here is a hazard of the real element's semantics — Svelte's
+ * Every hazard here is a hazard of the real element's semantics — the
  * asynchronous `connectedCallback`, the porting of pre-upgrade properties into
- * the component's props record, the inert observed attributes Svelte derives
- * from property-only inputs — so an idealized double would only confirm the
- * applier's own assumptions.
+ * the element's props record, the inert observed attributes `ELEMENT_PROPS`
+ * declares for property-only inputs — so an idealized double would only
+ * confirm the applier's own assumptions.
  *
  * The companion file `applier.preUpgrade.test.ts` covers the same applier
  * against an element whose tag is not yet registered; it has to be a separate
  * file because the custom-element registry is per test file.
  */
 
-const { defineRealViewerElement, installInertAnimations, settle, VIEWER_TAG } =
+const { defineRealViewerElement, settle, VIEWER_TAG } =
     await import('../test/utils/realViewerElement.js');
 
 type Element = TriiiceratopsViewerElement & Record<string, unknown>;
@@ -36,7 +36,6 @@ type Element = TriiiceratopsViewerElement & Record<string, unknown>;
 const mounted: HTMLElement[] = [];
 
 beforeAll(() => {
-    installInertAnimations();
     vi.stubGlobal(
         'fetch',
         vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) })),
@@ -107,7 +106,7 @@ describe('property tier after the element is registered', () => {
 
     it('assigns objects and functions as properties on an upgraded element', async () => {
         const element = createElement();
-        // Already upgraded: assignment now goes through Svelte's prototype
+        // Already upgraded: assignment now goes through the prototype
         // accessors instead of the pre-upgrade porting path.
         expect(customElements.get(VIEWER_TAG)).toBeDefined();
         expect(
@@ -144,7 +143,7 @@ describe('property tier after the element is registered', () => {
     it('activates an SDK plugin supplied through the plugins property', async () => {
         // `plugins` is a property-only input with no supported attribute, so
         // the property is the only channel a framework wrapper has for it. The
-        // whole path is exercised here — applier write, Svelte prototype
+        // whole path is exercised here — applier write, prototype
         // accessor, inner viewer, activation — because a silent break anywhere
         // along it would leave a wrapper's `plugins` prop doing nothing at all.
         const mounts: string[] = [];

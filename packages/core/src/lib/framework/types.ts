@@ -8,10 +8,7 @@
  */
 
 import type { PluginError } from '../types/plugin.js';
-import type {
-    ViewerState,
-    ViewerStateSnapshot,
-} from '../state/viewer.svelte.js';
+import type { ViewerState, ViewerStateSnapshot } from '../state/viewer.js';
 import type { TriiiceratopsViewerElement } from '../types/viewerElement.js';
 import type { ViewerError } from '../types/viewerError.js';
 

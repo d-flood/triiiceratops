@@ -1,9 +1,6 @@
 /**
  * What a throwing `mount` must not leave behind.
  *
- * Its own file because it mocks `svelte`, which every other suite here needs
- * real.
- *
  * The stage manager is built BEFORE the panel mounts — the stages exist whether
  * or not the panel is open — so a mount that throws never returns the cleanup
  * that would have destroyed it. The SDK and core release what they track
@@ -18,16 +15,9 @@ import {
 } from '@triiiceratops/plugin-sdk/testing';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-vi.mock('svelte', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('svelte')>()),
-    mount: () => {
-        throw new Error('mount blew up');
-    },
-}));
-
-const { AvPlugin } = await import('./plugin');
+import { AvPlugin } from './plugin';
 
 const VIDEO_MANIFEST = {
     id: 'https://iiif.io/api/cookbook/recipe/0003-mvm-video/manifest.json',
@@ -50,9 +40,13 @@ describe('a mount that throws', () => {
         });
         await flush();
 
-        expect(() =>
-            AvPlugin.view.mount(document.createElement('div'), tc.context),
-        ).toThrow('mount blew up');
+        const container = document.createElement('div');
+        container.append = () => {
+            throw new Error('mount blew up');
+        };
+        expect(() => AvPlugin.view.mount(container, tc.context)).toThrow(
+            'mount blew up',
+        );
         await flush();
 
         // Everything `stages.destroy()` owns, read back off the real state: the

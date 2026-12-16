@@ -20,8 +20,7 @@
     let viewerState;
     $: window.__componentViewerState = viewerState;
 
-    // Dynamically imported so the element artifact, with its own bundled
-    // Svelte, lands in a chunk of its own the harness can tell apart.
+    // Dynamically imported so the element artifact lands in a chunk of its own.
     onMount(async () => {
         await import('triiiceratops/element/register');
         element.plugins = plugins;

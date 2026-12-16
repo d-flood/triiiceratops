@@ -63,23 +63,118 @@ export type HeroSettings = {
     readonly config: ViewerConfig;
 };
 
-export const PRIMARIES: readonly string[] = [
-    THEME_SLOTS[SITE_THEME].primary,
-    THEME_SLOTS.light.primary,
-    THEME_SLOTS.teal.primary,
-    THEME_SLOTS.dracula.primary,
-    'oklch(60% 0.14 250)',
-    'oklch(62% 0.13 145)',
-];
+export const PRIMARY_CONTENT = new Map<string, string>([
+    [THEME_SLOTS[SITE_THEME].primary, 'var(--cta-ink)'],
+    [THEME_SLOTS.light.primary, 'oklch(28% 0.08 70)'],
+    [THEME_SLOTS.teal.primary, 'oklch(43% 0.078 188.216)'],
+    [THEME_SLOTS.dracula.primary, 'oklch(15.092% 0.036 346.812)'],
+    ['oklch(60% 0.14 250)', 'oklch(15% 0.04 250)'],
+    ['oklch(62% 0.13 145)', 'oklch(20% 0.05 145)'],
+]);
 
-export const VIEWER_BGS: readonly string[] = [
-    THEME_SLOTS[SITE_THEME].viewerBg,
-    THEME_SLOTS.light.viewerBg,
-    THEME_SLOTS.teal.viewerBg,
-    THEME_SLOTS.dark.viewerBg,
-    THEME_SLOTS.dracula.viewerBg,
-    'oklch(0% 0 0)',
-];
+export const PRIMARIES: readonly string[] = [...PRIMARY_CONTENT.keys()];
+
+type Chrome = Pick<
+    ThemeConfig,
+    | 'toolbarBg'
+    | 'panelBg'
+    | 'galleryBg'
+    | 'inputBg'
+    | 'surfaceBorder'
+    | 'content'
+>;
+
+function chrome(
+    ground: string,
+    surface: string,
+    surfaceBorder: string,
+    content: string,
+): Chrome {
+    return {
+        toolbarBg: surface,
+        panelBg: surface,
+        galleryBg: ground,
+        inputBg: ground,
+        surfaceBorder,
+        content,
+    };
+}
+
+const DARK_CHROME = [
+    'oklch(20% 0.014 253.1)',
+    'oklch(17.5% 0.012 254.09)',
+    'oklch(97.807% 0.029 256.847)',
+] as const;
+
+/** `dark: null` follows the page's scheme. */
+export const GROUNDS = new Map<
+    string,
+    { dark: boolean | null; chrome: Chrome }
+>([
+    [
+        THEME_SLOTS[SITE_THEME].viewerBg,
+        {
+            dark: null,
+            chrome: {
+                toolbarBg: SITE_VIEWER_THEME.toolbarBg,
+                panelBg: SITE_VIEWER_THEME.panelBg,
+                galleryBg: SITE_VIEWER_THEME.galleryBg,
+                inputBg: SITE_VIEWER_THEME.inputBg,
+                surfaceBorder: SITE_VIEWER_THEME.surfaceBorder,
+                content: SITE_VIEWER_THEME.content,
+            },
+        },
+    ],
+    [
+        THEME_SLOTS.light.viewerBg,
+        {
+            dark: false,
+            chrome: chrome(
+                THEME_SLOTS.light.viewerBg,
+                'oklch(98% 0 0)',
+                'oklch(95% 0 0)',
+                'oklch(21% 0.006 285.885)',
+            ),
+        },
+    ],
+    [
+        THEME_SLOTS.teal.viewerBg,
+        {
+            dark: false,
+            chrome: chrome(
+                THEME_SLOTS.teal.viewerBg,
+                'oklch(93.982% 0.007 61.449)',
+                'oklch(91.586% 0.006 53.44)',
+                'oklch(23.574% 0.066 313.189)',
+            ),
+        },
+    ],
+    [
+        THEME_SLOTS.dark.viewerBg,
+        {
+            dark: true,
+            chrome: chrome(THEME_SLOTS.dark.viewerBg, ...DARK_CHROME),
+        },
+    ],
+    [
+        THEME_SLOTS.dracula.viewerBg,
+        {
+            dark: true,
+            chrome: chrome(
+                THEME_SLOTS.dracula.viewerBg,
+                'oklch(23% 0.02 277.508)',
+                'oklch(20.5% 0.019 277.508)',
+                'oklch(97.747% 0.007 106.545)',
+            ),
+        },
+    ],
+    [
+        'oklch(0% 0 0)',
+        { dark: true, chrome: chrome('oklch(0% 0 0)', ...DARK_CHROME) },
+    ],
+]);
+
+export const VIEWER_BGS: readonly string[] = [...GROUNDS.keys()];
 
 export const RADII: readonly string[] = ['0', '2px', '0.5rem', '1rem'];
 
@@ -460,16 +555,33 @@ export function retreat(cycle: Cycle): {
     return { settings: HERO_SEQUENCE[at].settings, cycle: { at } };
 }
 
+function heroSlots(settings: HeroSettings): ThemeConfig {
+    const slots: ThemeConfig = {};
+    if (settings.primary !== null) {
+        slots.primary = settings.primary;
+        const partner = PRIMARY_CONTENT.get(settings.primary);
+        if (partner) slots.primaryContent = partner;
+    }
+    if (settings.viewerBg !== null) {
+        slots.viewerBg = settings.viewerBg;
+        const ground = GROUNDS.get(settings.viewerBg);
+        const dark = GROUNDS.get(own(settings).viewerBg)?.dark ?? null;
+        // Keep --tri-content readable: a ground of another scheme brings its own chrome.
+        if (ground && (dark === null || ground.dark !== dark)) {
+            Object.assign(slots, ground.chrome);
+        }
+    }
+    if (settings.radiusBox !== null) slots.radiusBox = settings.radiusBox;
+    if (settings.radiusButtons !== null)
+        slots.radiusButtons = settings.radiusButtons;
+    return slots;
+}
+
 export function heroTheme(settings: HeroSettings): {
     theme?: BuiltInTheme;
     themeConfig?: ThemeConfig;
 } {
-    const slots: ThemeConfig = {};
-    if (settings.primary !== null) slots.primary = settings.primary;
-    if (settings.viewerBg !== null) slots.viewerBg = settings.viewerBg;
-    if (settings.radiusBox !== null) slots.radiusBox = settings.radiusBox;
-    if (settings.radiusButtons !== null)
-        slots.radiusButtons = settings.radiusButtons;
+    const slots = heroSlots(settings);
 
     if (settings.theme === SITE_THEME) {
         return { themeConfig: { ...SITE_VIEWER_THEME, ...slots } };
@@ -508,28 +620,27 @@ export function heroSnippet(settings: HeroSettings): string {
     }
     lines.push('};');
 
-    const moved = [
-        settings.primary !== null && `primary: '${settings.primary}'`,
-        settings.viewerBg !== null && `viewerBg: '${settings.viewerBg}'`,
-        settings.radiusBox !== null && `radiusBox: '${settings.radiusBox}'`,
-        settings.radiusButtons !== null &&
-            `radiusButtons: '${settings.radiusButtons}'`,
-    ].filter((slot): slot is string => slot !== false);
+    const slots = heroSlots(settings);
+    const entries = (config: ThemeConfig) =>
+        Object.entries(config)
+            .map(([key, value]) => `${key}: '${value}'`)
+            .join(', ');
 
     if (settings.theme === SITE_THEME) {
+        const { viewerBg, content, ...moved } = slots;
         lines.push('');
         lines.push('// No built-in theme: uses this page’s CSS tokens.');
         lines.push(
-            `const themeConfig = { ${[
-                "viewerBg: 'var(--stage)'",
-                "content: 'var(--ink)'",
+            `const themeConfig = { ${entries({
+                viewerBg: viewerBg ?? SITE_VIEWER_THEME.viewerBg,
+                content: content ?? SITE_VIEWER_THEME.content,
                 ...moved,
-            ].join(', ')}, … };`,
+            })}, … };`,
         );
-    } else if (moved.length > 0) {
+    } else if (Object.keys(slots).length > 0) {
         lines.push('');
         lines.push('// Overrides on top of the preset theme.');
-        lines.push(`const themeConfig = { ${moved.join(', ')} };`);
+        lines.push(`const themeConfig = { ${entries(slots)} };`);
     }
 
     return lines.join('\n');

@@ -558,12 +558,17 @@ export async function assertFrameworkFixture(ctx, options) {
         (html.match(/<triiiceratops-viewer/g) ?? []).length,
         'the server emits exactly one viewer host',
     ).toBe(1);
-    const inner = /<div id="ssr-root">([\s\S]*?)<\/div>/.exec(html);
+    const inner =
+        /<div id="ssr-root">([\s\S]*?<\/triiiceratops-viewer>)<\/div>/.exec(
+            html,
+        );
     expect(inner, 'the server-rendered root is present').not.toBeNull();
     expect(
         inner[1].trim(),
-        'exactly one inert host, with no wrapper element and no children',
-    ).toMatch(/^<triiiceratops-viewer[^>]*><\/triiiceratops-viewer>$/);
+        'exactly one viewer host containing the declarative shell',
+    ).toMatch(
+        /^<triiiceratops-viewer[^>]*><template shadowrootmode="open">[\s\S]*<\/template><\/triiiceratops-viewer>$/,
+    );
     expect(html).toContain(`manifest-id="${MANIFEST_ID}"`);
     expect(html).toContain(`canvas-id="${C2}"`);
     expect(html).toContain('theme="dark"');
@@ -577,12 +582,28 @@ export async function assertFrameworkFixture(ctx, options) {
         'themeconfig',
         'initialcanvasregion',
         'viewer-root',
-        'shadowroot',
     ]) {
         expect(
             html.toLowerCase().includes(forbidden),
             `the server must not emit ${forbidden}`,
         ).toBe(false);
+    }
+
+    const staticContext = await page
+        .context()
+        .browser()
+        .newContext({ javaScriptEnabled: false });
+    try {
+        const staticPage = await staticContext.newPage();
+        await staticPage.goto(`${baseURL}/ssr.html`);
+        const shell = staticPage.locator('triiiceratops-viewer .tri-prerender');
+        await expect(shell).toBeVisible();
+        await expect(shell).toHaveCSS(
+            'background-color',
+            'oklch(0.2533 0.016 252.42)',
+        );
+    } finally {
+        await staticContext.close();
     }
 
     await page.goto(`${baseURL}/ssr.html`, { waitUntil: 'load' });
@@ -616,9 +637,50 @@ export async function assertFrameworkFixture(ctx, options) {
         await page.evaluate(() => window.__ssr.operate()),
         'the hydrated viewer is operable',
     ).toBe(C3);
+    await expect(page.locator('#ssr-viewer .tri-prerender')).toHaveCount(0);
     await expect(page.locator('#ssr-viewer canvas').first()).toBeVisible({
         timeout: 30_000,
     });
+
+    await page.addInitScript(() => {
+        window.__styleViolations = [];
+        document.addEventListener('securitypolicyviolation', (event) => {
+            if (event.effectiveDirective.startsWith('style-src')) {
+                window.__styleViolations.push(event.effectiveDirective);
+            }
+        });
+    });
+    await page.route('**/ssr-iife.html', (route) =>
+        route.fulfill({
+            contentType: 'text/html',
+            headers: {
+                'Content-Security-Policy':
+                    "style-src-elem 'self' 'nonce-test'; style-src-attr 'unsafe-inline'",
+            },
+            body: `<div id="ssr-mount">${inner[0]}</div><script src="/ssr-iife.js"></script>`,
+        }),
+    );
+    await page.goto(`${baseURL}/ssr-iife.html`);
+    await expect(page.locator('#ssr-viewer canvas').first()).toBeVisible({
+        timeout: 15_000,
+    });
+    expect(await page.evaluate(() => window.__ssr.recoverable)).toEqual([]);
+    expect(await page.evaluate(() => window.__styleViolations)).toEqual([]);
+
+    await page.route('**/ssr-inert.html', (route) =>
+        route.fulfill({
+            contentType: 'text/html',
+            body: '<div id="ssr-mount"></div>',
+        }),
+    );
+    await page.goto(`${baseURL}/ssr-inert.html`);
+    await page.evaluate((markup) => {
+        document.getElementById('ssr-mount').innerHTML = markup;
+    }, inner[0]);
+    await page.addScriptTag({ url: `${baseURL}/ssr-iife.js` });
+    await expect(page.locator('#ssr-viewer canvas').first()).toBeVisible();
+    expect(await page.evaluate(() => window.__ssr.hostReused())).toBe(true);
+    expect(await page.evaluate(() => window.__ssr.recoverable)).toEqual([]);
 
     // ── Conflict route ─────────────────────────────────────────────────────
     await page.goto(`${baseURL}/conflict.html`, { waitUntil: 'load' });

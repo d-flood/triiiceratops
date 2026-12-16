@@ -2,7 +2,7 @@
  * `<TriiiceratopsViewer>` driven by `createApp` against the REAL custom element.
  *
  * An idealized element double is deliberately not used: every hazard worth
- * testing here lives in the element's own semantics — Svelte's asynchronous
+ * testing here lives in the element's own semantics — the asynchronous
  * `connectedCallback`, the porting of properties assigned before upgrade, kebab
  * attribute mapping, the getter-only state bridge, and the destroy/re-mount
  * cycle a detach-then-reattach produces. A double would agree with whatever the
@@ -34,20 +34,19 @@ import { definePlugin } from '@triiiceratops/plugin-sdk';
 import { configureLogging } from '../logging/logger.js';
 import type { SearchProvider } from '../types/config.js';
 import type { PluginError, SdkPlugin } from '../types/plugin.js';
-import type { ViewerStateSnapshot } from '../state/viewer.svelte.js';
+import type { ViewerStateSnapshot } from '../state/viewer.js';
 import type { ViewerError } from '../types/viewerError.js';
 import type { TriiiceratopsViewerElement } from '../framework/index.js';
 import type { TriiiceratopsViewerInstance } from './handle.js';
 import { TriiiceratopsViewer } from './viewer.js';
 
-const { defineRealViewerElement, installInertAnimations, settle, VIEWER_TAG } =
+const { defineRealViewerElement, settle, VIEWER_TAG } =
     await import('../test/utils/realViewerElement.js');
 
 let container: HTMLDivElement;
 let app: App | null = null;
 
 beforeAll(() => {
-    installInertAnimations();
     defineRealViewerElement();
     vi.stubGlobal(
         'fetch',
@@ -68,7 +67,7 @@ afterEach(async () => {
     await settle(0);
 });
 
-/** Mount, then let Vue, Svelte, and the element's own microtasks settle. */
+/** Mount, then let Vue, the engine, and the element's own microtasks settle. */
 async function mount(component: Parameters<typeof createApp>[0]): Promise<App> {
     app = createApp(component);
     app.mount(container);

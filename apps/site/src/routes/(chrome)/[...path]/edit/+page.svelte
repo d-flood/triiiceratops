@@ -1,5 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import { page } from '$app/state';
+    import Hero from '$lib/Hero.svelte';
 
     import DocsNav from '$lib/DocsNav.svelte';
     import PageHead from '$lib/PageHead.svelte';
@@ -108,7 +110,11 @@
     </div>
 {/snippet}
 
-<PageHead />
+{#if page.data.path === '/' && page.data.current}
+    <Hero headline={page.data.current.title} lede={page.data.current.intro} />
+{:else}
+    <PageHead />
+{/if}
 
 {#if data.docs}
     <div class="band band--editing docspage">

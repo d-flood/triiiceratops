@@ -32,7 +32,7 @@
  * external list, and a search hit are all placed the same way.
  */
 
-import { getAnnotationId } from './iiifIds';
+import { getAnnotationId } from './iiifIds.js';
 
 /** One canvas's annotations, in the order the manifest gave them. */
 export interface CanvasAnnotations {

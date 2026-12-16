@@ -33,14 +33,14 @@
     "exports": {
         ".": {
             "types": "./dist/index.d.ts",
-            "style": "./dist/triiiceratops.css",
-            "import": "./dist/index.js"
+            "import": "./dist/index.js",
+            "style": "./dist/triiiceratops.css"
         },
         "./svelte": {
             "types": "./dist/svelte.d.ts",
-            "style": "./dist/triiiceratops.css",
             "svelte": "./dist/svelte.js",
-            "import": "./dist/svelte.js"
+            "import": "./dist/svelte.js",
+            "style": "./dist/triiiceratops.css"
         },
         "./react": {
             "types": "./dist/react.d.ts",
@@ -62,6 +62,10 @@
             "types": "./dist/image-export.d.ts",
             "svelte": "./dist/image-export.js",
             "import": "./dist/image-export.js"
+        },
+        "./ui": {
+            "types": "./dist/ui.d.ts",
+            "import": "./dist/ui.js"
         },
         "./locales/*": "./dist/locales/*",
         "./element": "./dist/triiiceratops-element.iife.js",
@@ -90,8 +94,7 @@
         "predev": "pnpm gen:icons && pnpm gen:state",
         "pretest": "pnpm gen:icons && pnpm gen:state",
         "precheck": "pnpm gen:icons && pnpm gen:state",
-        "gen:styles": "vite build --config vite.config.styles.ts && rm -f dist/triiiceratops-styles.js",
-        "build:lib": "pnpm gen:icons && pnpm gen:state && svelte-package --tsconfig ./tsconfig.app.json && node ./src/packaging/pruneDist.ts && node ./src/packaging/inlineUi.ts && node ./src/packaging/publishLocales.ts && vite build --config vite.config.lib.ts && pnpm gen:styles && pnpm check:dts-svelte-types",
+        "build:lib": "pnpm gen:icons && pnpm gen:state && svelte-package --tsconfig ./tsconfig.app.json && node ./src/packaging/pruneDist.ts && node ./src/packaging/publishLocales.ts && vite build --config vite.config.lib.ts && pnpm check:dts-svelte-types",
         "build:testing": "vite build --config vite.config.testing.ts && pnpm check:testing-entry",
         "check:testing-entry": "node ./scripts/check-testing-entry.mjs",
         "build:element": "pnpm gen:icons && pnpm gen:state && pnpm check:icon-coverage && pnpm check:message-coverage && vite build --config vite.config.element.ts && vite build --config vite.config.element-esm.ts && pnpm check:element-artifact && pnpm check:framework-entries && pnpm check:element-size",
@@ -128,7 +131,6 @@
         "@triiiceratops/plugin-image-manipulation": "workspace:*",
         "@triiiceratops/plugin-pdf-export": "workspace:*",
         "@triiiceratops/plugin-sdk": "workspace:*",
-        "@triiiceratops/ui": "workspace:*",
         "@tsconfig/svelte": "^5.0.6",
         "@types/node": "^24.10.1",
         "@types/react": "19.2.17",

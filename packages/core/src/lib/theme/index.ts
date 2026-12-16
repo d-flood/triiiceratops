@@ -46,8 +46,8 @@
  * ```
  */
 
-export type { ThemeConfig, BuiltInTheme } from './types';
-export { BUILTIN_THEMES } from './types';
+export type { ThemeConfig, BuiltInTheme } from './types.js';
+export { BUILTIN_THEMES } from './types.js';
 
 export {
     applyTheme,
@@ -56,8 +56,11 @@ export {
     clearThemeConfig,
     isBuiltInTheme,
     parseThemeConfig,
-} from './themeManager';
-export { getThemeCssVariables, getThemePropertyNames } from './introspection';
+} from './themeManager.js';
+export {
+    getThemeCssVariables,
+    getThemePropertyNames,
+} from './introspection.js';
 
 // Public CSS token registry (semver-governed customization surface)
 export {
@@ -65,8 +68,8 @@ export {
     PUBLIC_CSS_TOKENS,
     PUBLIC_TOKEN_PREFIX,
     isPublicToken,
-} from './publicTokens';
-export type { PublicToken, PublicTokenCategory } from './publicTokens';
+} from './publicTokens.js';
+export type { PublicToken, PublicTokenCategory } from './publicTokens.js';
 
 export {
     hexToOklch,
@@ -74,4 +77,4 @@ export {
     isOklch,
     isHex,
     isRgb,
-} from './colorUtils';
+} from './colorUtils.js';

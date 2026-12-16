@@ -172,7 +172,7 @@
         padding: 0.45rem 0.9rem;
         border-radius: 0.4rem;
         border: 1px solid #3a4658;
-        background: #2b6cff;
+        background: #2866f0;
         color: #fff;
         cursor: pointer;
         font: inherit;
@@ -210,7 +210,7 @@
         font-size: 0.78rem;
     }
     .chip:hover {
-        border-color: #2b6cff;
+        border-color: #2866f0;
         color: #fff;
     }
     .viewer-pane {
@@ -218,7 +218,7 @@
         min-height: 0;
         position: relative;
     }
-    .viewer-pane :global(.viewer-root) {
+    .viewer-pane :global(triiiceratops-viewer) {
         position: absolute;
         inset: 0;
     }

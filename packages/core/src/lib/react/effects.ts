@@ -2,7 +2,7 @@
  * The one browser/server effect seam the React wrapper needs.
  *
  * Property-tier assignment and binding setup must happen in the SAME
- * synchronous commit that inserted the host element. Svelte's
+ * synchronous commit that inserted the host element. The element's
  * `connectedCallback` awaits a microtask before mounting the inner viewer, and
  * React's layout phase runs inside the commit's own task — so a layout effect
  * always wins that race, while a passive effect (scheduled through the React

@@ -7,9 +7,12 @@
  * planner runnable in plain Node.
  */
 
-import type { ViewingDirection, ViewingMode } from '../components/canvasLayout';
-import type { ImageSource } from '../utils/resolveCanvasImage';
-import type { ViewportRotation } from '../types/viewport';
+import type {
+    ViewingDirection,
+    ViewingMode,
+} from '../components/canvasLayout.js';
+import type { ImageSource } from '../utils/resolveCanvasImage.js';
+import type { ViewportRotation } from '../types/viewport.js';
 
 export type { ViewingDirection, ViewingMode };
 

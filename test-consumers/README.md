@@ -21,11 +21,7 @@ manager.
 1. **Builds** core's publishable `dist/` (`build:lib`, `build:element`,
    `build:plugins-iife`).
 2. **Packs** a real `.tgz` — exactly what npm would publish.
-3. **Asserts tarball-level CSS** (`driver/assert-tarball-css.mjs`): design
-   tokens, all four built-in themes, `.viewer-root` scoping, zero unscoped
-   selectors, and no `a9s-`/`annotorious` CSS in core's stylesheet. This is the
-   `distributions.test.ts` contract re-pointed at the packed artifact.
-4. For each fixture × each package manager (**npm** and **pnpm**):
+3. For each fixture × each package manager (**npm** and **pnpm**):
     - copies the fixture **out of the workspace** into a temp dir,
     - vendors each freshly packed tarball the fixture declares (`harness.mjs`
       `tarballs`, default `['triiiceratops']`; the adapter fixtures also pull
@@ -43,7 +39,7 @@ network IIIF**.
 
 | Fixture           | What it proves                                                                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `svelte-vite`     | Vite + Svelte app importing `triiiceratops` + `triiiceratops/style.css`; first canvas renders.                      |
+| `svelte-vite`     | Vite + Svelte app importing `triiiceratops/svelte` + the empty stylesheet; canvas renders; shadow root is styled.   |
 | `sveltekit-ssr`   | SSR-safe build, stable server-rendered HTML, hydration with zero mismatch messages, viewer operates post-hydration. |
 | `wc-esm`          | Vite vanilla app registering the element through the packaged element entry (ESM import).                           |
 | `plain-html-iife` | No bundler; static page loads the element IIFE from the installed package path via `<script>`.                      |
@@ -112,8 +108,6 @@ Add to this harness rather than building a new one:
   packed tarballs it consumes via `harness.mjs` `tarballs`; the driver injects
   each via `injectTarball(dir, path, depName)`. New fixtures drop a directory
   under `fixtures/` with a `harness.mjs`.
-- **Theme identifier casing**: `assert-tarball-css.mjs` expects the lowercase
-  `teal` identifier and the `--tri-*` public CSS token namespace.
 
 ## Out of scope
 

@@ -41,7 +41,7 @@
 			"content": [
 				{
 					"type": "text",
-					"text": "Svelte stays behind that boundary. You do "
+					"text": "No Svelte is involved. You do "
 				},
 				{
 					"type": "text",
@@ -5155,7 +5155,7 @@
 				},
 				{
 					"type": "text",
-					"text": ") and your forwarded host attributes. It has no shadow-DOM internals, property-tier values, or renderer. The client's first render emits the identical attribute set, so hydration reuses and upgrades the same host with no mismatch, and viewer internals initialize only in the browser."
+					"text": ") and your forwarded host attributes, plus a static, themed loading shell in declarative shadow DOM. No property-tier values or renderer are server-rendered. The client's first render emits the identical attribute set, so hydration reuses and upgrades the same host with no mismatch, and viewer internals initialize only in the browser."
 				}
 			],
 			"attrs": {

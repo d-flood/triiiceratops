@@ -6,8 +6,8 @@
  * here (`gestureArbiter.ts`) is DOM-free.
  */
 
-import type { PointerSample } from './gestureArbiter';
-import type { Point } from './types';
+import type { PointerSample } from './gestureArbiter.js';
+import type { Point } from './types.js';
 
 /**
  * The part of a `PointerEvent` a sample is built from.

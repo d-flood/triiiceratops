@@ -114,3 +114,6 @@ storybook-static/
 # Advisory cookbook drift report (scripts/recipe-drift.mjs); posted as a GitHub
 # issue by .github/workflows/recipe-drift.yml, never committed.
 recipe-drift-report.md
+
+# Svelte components compiled by plugin tests
+.vitest-generated/

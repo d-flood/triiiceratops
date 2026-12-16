@@ -1,16 +1,13 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import type { SdkPlugin } from 'triiiceratops/svelte';
+    import { TriiiceratopsViewer, type SdkPlugin } from 'triiiceratops/svelte';
 
     import { SITE_VIEWER_THEME } from '../viewerTheme';
     import type { ViewerConfig } from '../viewerConfig';
     import RecipeList from './RecipeList.svelte';
     import { DEFAULT_MANIFEST_URL } from './manifestCatalog';
 
-    type ViewerComponent =
-        (typeof import('triiiceratops/svelte'))['TriiiceratopsViewer'];
-
-    let Viewer = $state<ViewerComponent | undefined>(undefined);
+    let ready = $state(false);
     let plugins = $state.raw<readonly SdkPlugin[]>([]);
     let manifestUrl = $state(DEFAULT_MANIFEST_URL);
 
@@ -18,14 +15,12 @@
 
     onMount(() => {
         const start = async () => {
-            await import('triiiceratops/style.css');
-            const [module, av, image] = await Promise.all([
-                import('triiiceratops/svelte'),
+            const [av, image] = await Promise.all([
                 import('@triiiceratops/plugin-av'),
                 import('@triiiceratops/plugin-image-manipulation'),
             ]);
             plugins = [av.AvPlugin, image.ImageManipulationPlugin];
-            Viewer = module.TriiiceratopsViewer;
+            ready = true;
         };
 
         if (document.readyState === 'complete') {
@@ -45,15 +40,12 @@
     />
 
     <div class="recstage__viewer">
-        {#if Viewer === undefined}
-            <p class="recstage__wait">Loading viewer…</p>
-        {:else}
-            <Viewer
-                manifestId={manifestUrl}
-                {config}
-                {plugins}
-                themeConfig={SITE_VIEWER_THEME}
-            />
-        {/if}
+        <TriiiceratopsViewer
+            autoRegister={ready}
+            manifestId={manifestUrl}
+            {config}
+            {plugins}
+            themeConfig={SITE_VIEWER_THEME}
+        />
     </div>
 </div>

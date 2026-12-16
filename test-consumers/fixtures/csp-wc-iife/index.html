@@ -5,18 +5,19 @@
         <!--
             Strict CSP for the self-contained Web Component. Scripts
             are same-origin only, with a nonce for the one inline activation
-            script — no unsafe-eval, no unsafe-inline for scripts. Styles use
-            `style-src 'self' 'unsafe-inline'`: Svelte injects each component's
-            scoped CSS as a `<style>` element into the shadow root at runtime
-            (`emitCss:false` custom-element build) with no nonce hook, so inline
-            styles must be permitted for the shadow root to be styled. The plugin
-            style service still takes its nonce-aware `<style>` fallback (the page
-            advertises a nonce via <meta property="csp-nonce">), and its element
-            carries the nonce — asserted by the harness.
+            script — no unsafe-eval, no unsafe-inline for scripts. Style
+            elements need the page nonce; inline style attributes, which the
+            viewer's layout sets, are allowed by `style-src-attr 'unsafe-inline'`.
+            The element styles its shadow
+            root by adopting a constructable stylesheet, or, because this page
+            advertises a nonce via <meta property="csp-nonce">, with a
+            nonce-stamped `<style>`. The plugin style service takes the same
+            nonce-aware `<style>` fallback, and its element carries the nonce —
+            asserted by the harness.
         -->
         <meta
             http-equiv="Content-Security-Policy"
-            content="default-src 'self'; script-src 'self' 'nonce-tri-csp-wc'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'"
+            content="default-src 'self'; script-src 'self' 'nonce-tri-csp-wc'; style-src 'self' 'nonce-tri-csp-wc'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'"
         />
         <meta property="csp-nonce" content="tri-csp-wc" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />

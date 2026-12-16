@@ -3,8 +3,8 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { manifestsState } from './manifests.svelte';
-import { ViewerState } from './viewer.svelte';
+import { manifestsState } from './manifests';
+import { ViewerState } from './viewer';
 import {
     searchResponseEmpty,
     searchResponseV2Empty,
@@ -18,7 +18,7 @@ import type { ViewerError } from '../types/viewerError';
  *
  * Same seam as `viewer.startCanvas.test.ts` and the behavioral baseline: raw
  * manifest JSON goes in through `setManifestData`, backed by the real manifest
- * cache, with no mocks of `manifests.svelte` and no hand-built canvases. That
+ * cache, with no mocks of `manifests` and no hand-built canvases. That
  * matters here specifically: `viewer.behavior.test.ts` (viewing direction and
  * mode) and `viewer.search.test.ts` (search discovery) both mock the manifest
  * cache and feed library-shaped doubles, so neither can show that these reads

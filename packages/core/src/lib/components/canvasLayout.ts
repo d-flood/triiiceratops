@@ -1,5 +1,5 @@
-import { clamp } from '../renderer/viewportMath';
-import { isPositiveFinite } from '../utils/numbers';
+import { clamp } from '../renderer/viewportMath.js';
+import { isPositiveFinite } from '../utils/numbers.js';
 
 // Gap (in normalized world units, where a canvas is one unit wide) inserted
 // between adjacent canvases in paged/continuous layouts. Deliberately *not*

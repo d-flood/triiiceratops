@@ -9,13 +9,13 @@
 // one `ViewerState.subscribe` registration fanning out to every projection, and
 // idempotent disposal.
 
-import { tick } from 'svelte';
+import { tick } from '../../test/utils/tick';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ViewerState } from '../viewer.svelte';
+import { ViewerState } from '../viewer';
 import { createSelectorRuntime, type SelectorRuntime } from './runtime';
 
-vi.mock('../manifests.svelte', () => ({
+vi.mock('../manifests', () => ({
     manifestsState: {
         fetchManifest: vi.fn(),
         fetchResource: vi.fn(),

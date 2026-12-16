@@ -12,7 +12,7 @@ export {
     resolveCanvasImage,
     type ImageApiRotation,
     type ResolvedCanvasImage,
-} from './utils/resolveCanvasImage';
+} from './utils/resolveCanvasImage.js';
 
 export {
     applyImageAdjustments,
@@ -33,7 +33,7 @@ export {
     sanitizeFilenamePart,
     type ComposeImageEntry,
     type ExportSizeOption,
-} from './utils/imageExport';
+} from './utils/imageExport.js';
 
 export {
     canvasPointToImagePoint,
@@ -41,32 +41,32 @@ export {
     transformAnnotationToCanvasSpace,
     transformAnnotationToImageSpace,
     type CanvasImageSpaceDimensions,
-} from './utils/canvasImageSpace';
+} from './utils/canvasImageSpace.js';
 
 export {
     DEFAULT_POINT_DIAMETER,
     POINT_SIZE_TOKEN,
     observePointDiameter,
-} from './utils/pointMarker';
+} from './utils/pointMarker.js';
 
 // Omitting the `gap` option gives the viewer's own spacing, which is why no
 // gap constant is exported alongside it.
-export { getCanvasDisplayLayouts } from './components/canvasLayout';
+export { getCanvasDisplayLayouts } from './components/canvasLayout.js';
 
-export { getVisibleCanvasEntries } from './components/viewerControls';
+export { getVisibleCanvasEntries } from './components/viewerControls.js';
 
-export { parseAnnotation } from './utils/annotationAdapter';
+export { parseAnnotation } from './utils/annotationAdapter.js';
 
-export { getThumbnailSrc } from './utils/getThumbnailSrc';
+export { getThumbnailSrc } from './utils/getThumbnailSrc.js';
 
 // Also exported from `triiiceratops` itself; here so a plugin can ask it
-// without importing the Svelte-bearing root entry into its IIFE.
-export type { ChoiceSelection } from './utils/paintingBodies';
+// without importing the root entry into its IIFE.
+export type { ChoiceSelection } from './utils/paintingBodies.js';
 export {
     isUnsupportedCanvas,
     isUnsupportedCanvasFor,
-} from './utils/paintingBodies';
+} from './utils/paintingBodies.js';
 
-export { getPaintingAnnotations } from './utils/iiifParsing';
+export { getPaintingAnnotations } from './utils/iiifParsing.js';
 
-export { resolveLanguageValue } from './utils/languageMap';
+export { resolveLanguageValue } from './utils/languageMap.js';

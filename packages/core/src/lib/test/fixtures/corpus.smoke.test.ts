@@ -3,8 +3,8 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { manifestsState } from '../../state/manifests.svelte';
-import { ViewerState } from '../../state/viewer.svelte';
+import { manifestsState } from '../../state/manifests';
+import { ViewerState } from '../../state/viewer';
 import { isCollection, parseCollection } from '../../utils/collections';
 import { parseStructures, type StructureNode } from '../../utils/structures';
 import { syntheticManifestCorpus } from './syntheticManifests';

@@ -206,11 +206,10 @@ jobs:
             # dist/ (served by the dev server), so build the library + element
             # before running the matrix. The dev server also serves Demo.svelte,
             # which imports the first-party plugin packages by name, so those
-            # (and their plugin-sdk/ui peers) must be built too or Vite's dep
+            # (and the plugin-sdk peer) must be built too or Vite's dep
             # scan fails to resolve them.
             - name: Build library + Web Component + plugins
               run: |
-                  pnpm --filter @triiiceratops/ui build
                   pnpm --filter triiiceratops build:lib
                   pnpm --filter triiiceratops build:element
                   pnpm --filter @triiiceratops/plugin-sdk build
@@ -304,11 +303,10 @@ jobs:
 
             # The a11y spec drives the dev server's Demo.svelte, which imports
             # the first-party plugin packages by name, so they (and their
-            # plugin-sdk/ui peers) must be built or Vite's dep scan fails to
+            # plugin-sdk peer) must be built or Vite's dep scan fails to
             # resolve them.
             - name: Build library + plugins
               run: |
-                  pnpm --filter @triiiceratops/ui build
                   pnpm --filter triiiceratops build:lib
                   pnpm --filter @triiiceratops/plugin-sdk build
                   pnpm --filter @triiiceratops/plugin-image-manipulation build
@@ -321,6 +319,47 @@ jobs:
             # scoped to the desktop chromium project.
             - name: Run accessibility E2E (axe + keyboard + reduced-motion)
               run: pnpm --filter triiiceratops exec playwright test a11y --project=chromium
+
+    # Axe over every published route and every viewer configuration the site
+    # offers, plus token contrast as the browser resolves it. Scans the built tree.
+    site-accessibility:
+        name: Site Accessibility (WCAG 2.2 AA)
+        if: github.head_ref != 'changeset-release/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: pnpm/action-setup@v6
+              with:
+                  version: 12.4.1
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: '24'
+                  cache: 'pnpm'
+
+            - name: Install dependencies
+              run: pnpm install
+
+            - name: Install Playwright Browser
+              run: pnpm --filter @triiiceratops/app-site exec playwright install --with-deps chromium
+
+            - name: Build the published tree
+              run: pnpm build:all
+
+            - name: Run the site's accessibility suite
+              run: pnpm --filter @triiiceratops/app-site test:a11y
+
+            - name: Upload Playwright report
+              if: failure()
+              uses: actions/upload-artifact@v7
+              with:
+                  name: site-accessibility-playwright-report
+                  path: apps/site/test-results/
+                  if-no-files-found: ignore
+                  retention-days: 7
 
     packed-consumers:
         # Install + build the packed tarballs on every supported Node

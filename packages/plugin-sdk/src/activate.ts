@@ -124,9 +124,9 @@ function trackPublishedState(
  * DOM-safe form (`@scope/plugin-foo` → `scope-plugin-foo`).
  *
  * Duplicated rather than value-imported for the reason `definePlugin`'s
- * `SDK_PLUGIN_KIND` is: a value import from `triiiceratops` would pull core —
- * and its Svelte runtime — into every plugin bundle. Publishing under the raw
- * name instead would tell authors the wrong `getPluginState` key.
+ * `SDK_PLUGIN_KIND` is: a value import from `triiiceratops` would pull core
+ * into every plugin bundle. Publishing under the raw name instead would tell
+ * authors the wrong `getPluginState` key.
  */
 export function sdkChromeId(meta: { uiId?: string; name: string }): string {
     if (meta.uiId) return meta.uiId;

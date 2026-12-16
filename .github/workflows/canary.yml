@@ -57,7 +57,6 @@ jobs:
             # compile against.
             - name: Build the SDK's workspace dependencies (pinned baseline)
               run: |
-                  pnpm --filter @triiiceratops/ui build
                   pnpm --filter triiiceratops build:lib
                   pnpm --filter triiiceratops build:testing
 

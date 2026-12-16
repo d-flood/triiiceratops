@@ -18,7 +18,7 @@ const KEY = (manifestId: string, canvasId: string) =>
     `${manifestId}::${canvasId}`;
 
 import type { Mock } from 'vitest';
-import { AnnotationStore } from './AnnotationStore.svelte';
+import { AnnotationStore } from './AnnotationStore';
 import type { AnnotationStorageAdapter } from './types';
 import type { W3CAnnotation } from './adapters/types';
 

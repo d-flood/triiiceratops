@@ -30,7 +30,7 @@
  * Only bookkeeping: which chrome is registered, and what happens when a
  * registration is refused. It is DOM-free and therefore unit-testable. The
  * controls, their layout and their keyboard behaviour belong to the render site
- * (`components/Transport.svelte`, inside `components/ViewerControls.svelte`);
+ * (`views/Transport.ts`, inside `views/ViewerControls.ts`);
  * the public registration surface belongs to
  * `ViewerState.registerTransportChrome`.
  *
@@ -95,7 +95,7 @@ export interface TransportChromeLabels {
  * held across a frame.
  *
  * A claimant must return a FRESH object from every `view()` read. Core holds
- * the result in `$state.raw`, which `===`-compares on assignment, so a claimant
+ * the result in a signal, which `Object.is`-compares on assignment, so a claimant
  * that mutates and hands back the same instance is silently ignored and the
  * chrome freezes with no error anywhere.
  */

@@ -13,14 +13,14 @@
         "exports": {
             ".": {
                 "types": "./dist/index.d.ts",
-                "style": "./dist/triiiceratops.css",
-                "import": "./dist/index.js"
+                "import": "./dist/index.js",
+                "style": "./dist/triiiceratops.css"
             },
             "./svelte": {
                 "types": "./dist/svelte.d.ts",
-                "style": "./dist/triiiceratops.css",
                 "svelte": "./dist/svelte.js",
-                "import": "./dist/svelte.js"
+                "import": "./dist/svelte.js",
+                "style": "./dist/triiiceratops.css"
             },
             "./react": {
                 "types": "./dist/react.d.ts",
@@ -42,6 +42,10 @@
                 "types": "./dist/image-export.d.ts",
                 "svelte": "./dist/image-export.js",
                 "import": "./dist/image-export.js"
+            },
+            "./ui": {
+                "types": "./dist/ui.d.ts",
+                "import": "./dist/ui.js"
             },
             "./locales/*": "./dist/locales/*",
             "./element": "./dist/triiiceratops-element.iife.js",
@@ -103,7 +107,6 @@
         "exports": {
             ".": {
                 "types": "./dist/index.d.ts",
-                "svelte": "./dist/svelte/index.js",
                 "import": "./dist/index.js"
             },
             "./iife": "./dist/iife.js"
@@ -121,7 +124,6 @@
         "exports": {
             ".": {
                 "types": "./dist/index.d.ts",
-                "svelte": "./dist/svelte/index.js",
                 "import": "./dist/index.js"
             },
             "./iife": "./dist/iife.js"
@@ -139,7 +141,6 @@
         "exports": {
             ".": {
                 "types": "./dist/index.d.ts",
-                "svelte": "./dist/svelte/index.js",
                 "import": "./dist/index.js"
             },
             "./iife": "./dist/iife.js"
@@ -157,7 +158,6 @@
         "exports": {
             ".": {
                 "types": "./dist/index.d.ts",
-                "svelte": "./dist/svelte/index.js",
                 "import": "./dist/index.js"
             },
             "./testing": {

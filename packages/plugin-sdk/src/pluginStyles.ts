@@ -4,10 +4,9 @@
  *
  * A plugin's global CSS is installed through the SDK style service
  * (`context.styles.install(STYLES, STYLE_ID)`) so it is root-aware: it reaches
- * the document head for a light-DOM viewer and the shadow root for the Web
- * Component. Plugin styling inherits the core public token contract (`--tri-*`)
- * because the plugin's DOM lives inside the viewer root; only plugin-specific
- * rules ship here.
+ * the viewer's shadow root. Plugin styling inherits the core public token
+ * contract (`--tri-*`) because the plugin's DOM lives inside the viewer root;
+ * only plugin-specific rules ship here.
  *
  * This helper carries only that shared shape — every plugin still owns its own
  * (namespaced, non-Svelte-scoped) CSS and its install id. `id` is the stable

@@ -1001,7 +1001,12 @@ test.describe('navigation while a tool is armed', () => {
          * so a pointer click is intercepted by the panel; the keyboard reaches
          * the same handler, and is a reader's path in its own right.
          */
-        await page.locator(EDITOR_TOGGLE).focus();
+        // The fixture's toolbar starts closed, which keeps its buttons out of reach.
+        await page.getByRole('button', { name: 'Open Menu' }).focus();
+        await page.keyboard.press('Enter');
+        const toggle = page.locator(EDITOR_TOGGLE);
+        await toggle.focus();
+        await expect(toggle).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(
             page.getByRole('button', { name: 'Create', exact: true }),
@@ -1861,10 +1866,7 @@ test.describe('point and whole-canvas tools', () => {
     });
 
     /**
-     * The computed values of `props`, once two consecutive reads agree. Core's
-     * marker transitions its colours over 0.15s
-     * (`AnnotationShapeOverlay.svelte`), so a single read taken just after a
-     * click can catch a colour mid-interpolation.
+     * The computed values of `props`, once two consecutive reads agree.
      */
     async function settledStyle(
         locator: Locator,
@@ -2700,7 +2702,7 @@ test.describe('keyboard cancel and delete', () => {
         // `showModal`, which is what the top layer is reached through.
         expect(
             await page
-                .locator('dialog.modal')
+                .locator('dialog.tri-ae-modal')
                 .evaluate((dialog) => dialog.matches(':modal')),
         ).toBe(true);
 

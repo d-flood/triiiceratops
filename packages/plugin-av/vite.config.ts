@@ -2,8 +2,6 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { bundledCss } from '@triiiceratops/ui/vite';
 import { defineConfig, type Plugin } from 'vite';
 
 // Core's build-time CSS pass, by source path: it lives in `src/packaging`, which
@@ -11,8 +9,8 @@ import { defineConfig, type Plugin } from 'vite';
 // it by. `scripts/check-shared-runtime.mjs` reads core's source the same way and
 // for the same reason — both are monorepo build tooling, never shipped.
 import { minifyCss } from '../core/src/packaging/minifyCss';
+import { esExternal, runtimeImports } from '../core/src/packaging/pluginBuild';
 import { terserPass } from '../core/src/packaging/terserPass';
-import { sharedRuntimeGateSource } from './src/sharedRuntimeGate';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -48,7 +46,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  * names in {@link LAZY_CHUNKS} rather than hashed ones. ONE set of files
  * therefore serves both loaders: the ESM entry reaches them by relative
  * specifier and the IIFE by resolved URL. They can be shared because a chunk
- * reaches neither Svelte nor core — `check-shared-runtime.mjs` fails the build
+ * reaches nothing external — `check-shared-runtime.mjs` fails the build
  * if one grows an import at all — so the ES build's externals never apply to
  * one, and what it emits is already the self-contained module a `<script>` page
  * can `import()`. It carries the `@__PURE__` annotations that build preserves,
@@ -62,43 +60,16 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  * be fetched degrades exactly as an absent one does — an ungraduated lane, or that
  * canvas's "can't play" treatment — never an activation failure.
  *
- * ## The deliberate deviation: neither Svelte nor core's utilities are bundled
+ * ## Core's utilities come from the running viewer
  *
- * Every other first-party plugin's IIFE and default ESM builds bundle their own
- * Svelte runtime, and their vite configs say why: a plugin released
- * independently of core can be paired with any core version, and
- * `svelte/internal` is private, unversioned API that would break on the first
- * skew. That reasoning is correct and must stay in those
- * packages — and for third-party plugins, which the authoring docs go on telling
- * to bundle.
- *
- * This plugin is the exception, and it is bought rather than assumed. The public
- * bundle-size comparison measures `triiiceratops-element.iife.js` against
- * viewers that already support audio and video; a Svelte plugin that ships its
- * own runtime spends about half the remaining headroom on bytes no reader can
- * see (13.24 KB gzip → 1.51 KB gzip for a representative transport). So the IIFE
- * externalizes `svelte` and `svelte/internal/client` onto the globals core
- * exposes on the `window.Triiiceratops` namespace it already owns. The privilege
- * rests on core and plugin being built and released from ONE repo at ONE Svelte
- * version — which is why `coreRange` is a caret range from the core release
- * this plugin was built beside, and why the script order is core-then-plugin.
- * Neither is left to convention: the `shared-svelte-runtime` capability refuses activation on a core that shares no
- * runtime, and `output.intro` below refuses to evaluate this bundle at all
- * against a core that is absent or shares a runtime it cannot use.
- *
- * The same bargain covers `triiiceratops` itself. Importing core's curated
- * utilities drags the painting classifier, the IIIF parsing helpers and the
- * companion resolution behind them into this bundle — all of it already parsed
- * and retained by the core script sitting beside it on the page. So the IIFE
- * externalizes core too and reads them off `window.Triiiceratops.core`, fenced
- * by the same pair of gates: the
- * `shared-core-utils` capability at activation, and `output.intro` ahead of the
- * bundle body.
- *
- * The ESM half needs no globals and no special pleading: `svelte` and
- * `triiiceratops` are left external as ordinary peers, which a consumer's
- * bundler dedupes against core's copy exactly as it dedupes any other shared
- * dependency.
+ * Importing core's curated utilities would drag the painting classifier, the
+ * IIIF parsing helpers and the companion resolution behind them into this
+ * bundle, all of it already retained by the viewer on the page. Both formats
+ * read them off `window.Triiiceratops.core` instead, through the forwarders
+ * every first-party plugin uses (`runtimeImports` in core's `pluginBuild.ts`).
+ * They look the namespace up per call rather than at load, so the scripts may
+ * load in either order, and the `shared-core-utils` capability refuses a core
+ * without them at activation.
  */
 const format = process.env.BUILD_FORMAT === 'iife' ? 'iife' : 'es';
 
@@ -139,9 +110,8 @@ const LAZY_CHUNK_FACADES: Record<string, string> = Object.fromEntries(
  * registered for every format. Core's element artifacts have run the same
  * two-pass pipeline since it measured better than swapping esbuild out
  * (`../core/src/packaging/terserElement.ts` carries those measurements and the
- * reasons `pure_getters`, `unsafe*` and property mangling stay off — Svelte's
- * compiled signal plumbing is this bundle's too, so the same three stay off
- * here).
+ * reasons `pure_getters`, `unsafe*` and property mangling stay off; the same
+ * three stay off here).
  *
  * What this build needs that core's does not is that its two outputs are not
  * read by the same kind of consumer, and Vite's default minification already
@@ -166,26 +136,10 @@ const LAZY_CHUNK_FACADES: Record<string, string> = Object.fromEntries(
  *     none of its bundled third-party notices that way and Vite's esbuild pass
  *     drops them long before this one, so today nothing survives to be kept;
  *     this setting is what stops the second pass from being the reason.
- *   - `mangle` is OFF for the IIFE, and it is the one place this pass is
- *     deliberately left un-maximal. esbuild has already mangled that artifact;
- *     re-mangling it measures a further 448 gzip bytes, and it spends them
- *     renaming two-character locals to single letters. That is what
- *     `scripts/check-shared-runtime.mjs` cannot survive: it finds the locals
- *     holding `window.Triiiceratops.svelteInternal` and `.core` by name and
- *     then follows aliases of them textually, so once `p` is a namespace local
- *     the unrelated `s=p` and `c=f(p)` in every other function scope in the
- *     bundle join the set, and the gate reports 400 unpublished "helpers"
- *     instead of the real handful. That gate is the only thing standing between
- *     a compiled component reaching a helper core does not publish and a
- *     browser throwing "is not a function" at mount, so it is not weakened to
- *     collect the 448 bytes; making it scope-aware means parsing the artifact,
- *     which is its own change. The ESM entry and the lazy chunks have no
- *     globals wiring and no such gate, and keep full mangling — which is where
- *     most of the bytes are anyway.
  */
 const terserOptions = {
     compress: { passes: 3 },
-    mangle: format !== 'iife',
+    mangle: true,
     module: format !== 'iife',
     format: {
         comments: 'some' as const,
@@ -290,21 +244,16 @@ function chunkedIife(): Plugin {
     };
 }
 
-// Both formats keep Svelte external. The ESM build additionally externalizes the
-// declared peers for the consumer's bundler to resolve; the IIFE bundles them,
-// because a script-tag consumer has no bundler to resolve anything with — and
-// the SDK is framework-neutral, so bundling it pulls in no second runtime.
-const SVELTE = /^svelte(\/|$)/;
-const CORE = /^triiiceratops(\/|$)/;
-// The IIFE externalizes core's PACKAGE ENTRY only. `window.Triiiceratops.core`
-// is the one curated namespace member, and core's subpath entries — the selector
-// runtime the SDK re-exports, in particular — are not on it, so externalizing
-// them would leave an unresolvable bare global at runtime. They stay bundled.
-const CORE_ENTRY = /^triiiceratops$/;
+// The ESM build externalizes the declared peers for the consumer's bundler to
+// resolve; the IIFE bundles them, because a script-tag consumer has no bundler
+// to resolve anything with.
 const external =
     format === 'iife'
-        ? [SVELTE, CORE_ENTRY]
-        : [SVELTE, /^@triiiceratops\/plugin-sdk(\/|$)/, CORE];
+        ? []
+        : esExternal([
+              /^@triiiceratops\/plugin-sdk(\/|$)/,
+              /^triiiceratops(\/|$)/,
+          ]);
 
 // None of these externals reaches a lazy chunk, and a chunk is the one place
 // they must not: it is also fetched by a `<script>` page, which has no import
@@ -313,61 +262,21 @@ const external =
 // `check-shared-runtime.mjs` fails the build if one grows an import — which is
 // what lets the ES build's chunks serve the IIFE as well.
 
-/**
- * Where each externalized Svelte module is read from at runtime in the IIFE.
- *
- * Optional-chained rather than bare: an IIFE's arguments are evaluated before
- * its body, so `Triiiceratops.svelteInternal` on a page with no core throws a
- * bare `ReferenceError` before the skew gate in `output.intro` can run and say
- * what actually went wrong. `?.` yields `undefined` instead, and the gate then
- * returns without registering.
- *
- * `svelte/internal/disclose-version` is a side-effect-only module the DEV
- * compiler emits to register the runtime version for devtools; a production
- * build emits no import of it. It is mapped anyway so a stray import cannot turn
- * into a bare unresolved global.
- */
-const globals = {
-    svelte: 'window.Triiiceratops?.svelte',
-    'svelte/internal/client': 'window.Triiiceratops?.svelteInternal',
-    'svelte/internal/disclose-version': 'window.Triiiceratops?.svelte',
-    // Core's curated utilities, read off the namespace for the same reason and
-    // under the same first-party rules as its Svelte runtime: bundling them
-    // would ship a second copy of the painting classifier and the IIIF parsing
-    // helpers the core script beside this one has already parsed.
-    triiiceratops: 'window.Triiiceratops?.core',
-};
-
 export default defineConfig({
     plugins: [
-        // `emitCss: true` extracts each component's (still Svelte-scoped) CSS
-        // through Vite's CSS pipeline instead of Svelte's runtime `append_styles`
-        // injection — which would append an un-nonced `<style>` to the document
-        // head and be blocked under a strict `style-src` CSP. `bundledCss()`
-        // collects that extracted CSS into the `virtual:tri-bundled-css` module
-        // and strips the stray `.css` asset, so the entry can install it through
-        // the root-aware, nonce-aware SDK style service.
-        svelte({
-            emitCss: true,
-            compilerOptions: { customElement: false },
-        }),
-        bundledCss(),
         minifiedRawCss(),
+        runtimeImports('tri-av', format === 'es'),
         ...(format === 'iife' ? [chunkedIife()] : []),
         terserPass('tri-av-terser', terserOptions),
     ],
     build: {
         // Lowering private fields leaks helpers outside Vite's generated IIFE.
         target: 'es2022',
-        // Production build: no dev-only `svelte/internal` strings or warnings.
         minify: true,
-        // One extracted CSS asset (bundledCss concatenates + strips it).
-        cssCodeSplit: false,
         lib,
         rollupOptions: {
             external,
             output: {
-                globals,
                 /*
                     Nothing is inlined in either format. The ESM build splits
                     its dynamic imports into the chunks named in `LAZY_CHUNKS`;
@@ -385,18 +294,7 @@ export default defineConfig({
                     (chunk.facadeModuleId &&
                         LAZY_CHUNK_FACADES[chunk.facadeModuleId]) ||
                     '[name]-[hash].js',
-                // Only the IIFE reads core's runtime off a global, so only it
-                // needs the gate. `intro` is the one hook that lands inside the
-                // generated function and ahead of every module statement, which
-                // is what lets the gate `return` before a compiled component
-                // dereferences a helper that is not there — see
-                // src/sharedRuntimeGate.ts. The chunk-base capture goes ahead of
-                // the gate so its `return` cannot skip it.
-                ...(format === 'iife'
-                    ? {
-                          intro: CHUNK_BASE_SOURCE + sharedRuntimeGateSource(),
-                      }
-                    : {}),
+                ...(format === 'iife' ? { intro: CHUNK_BASE_SOURCE } : {}),
             },
         },
         outDir: 'dist',

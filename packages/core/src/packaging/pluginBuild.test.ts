@@ -1,18 +1,23 @@
 // @vitest-environment node
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
 
-import { pluginBuild, type PluginBuildOptions } from './pluginBuild';
+import {
+    pluginBuild,
+    coreUtilNames,
+    runtimeModule,
+    uiExportNames,
+    type PluginBuildOptions,
+} from './pluginBuild';
 
 const OPTIONS: PluginBuildOptions = {
     root: '/pkg',
     name: 'demo',
     globalName: 'TriiiceratopsDemo',
-    entries: { index: 'src/index.ts', svelte: 'src/svelte.ts' },
-    svelteEntries: ['svelte'],
+    entries: { index: 'src/index.ts', testing: 'src/testing.ts' },
     iifeEntry: 'src/iife.ts',
     extraExternal: ['extra'],
     iifeLazyChunks: { 'lazy-lib': 'lazy.js' },
@@ -44,10 +49,31 @@ describe('pluginBuild', () => {
     it('builds every entry as split ES with peers external', () => {
         const { build } = configFor(undefined);
         expect(build?.lib).toEqual({
-            entry: { index: '/pkg/src/index.ts', svelte: '/pkg/src/svelte.ts' },
+            entry: {
+                index: '/pkg/src/index.ts',
+                testing: '/pkg/src/testing.ts',
+            },
             formats: ['es'],
         });
-        expect(build?.rollupOptions?.external).toHaveLength(3);
+        const external = build?.rollupOptions?.external as (
+            id: string,
+        ) => boolean;
+        expect(
+            [
+                'triiiceratops/selectors',
+                '@triiiceratops/plugin-sdk',
+                'extra',
+            ].every(external),
+        ).toBe(true);
+        expect(external('pdf-lib')).toBe(false);
+        // Served from the running viewer instead; see the runtime plugin.
+        for (const id of [
+            'triiiceratops',
+            'triiiceratops/image-export',
+            'triiiceratops/ui',
+        ]) {
+            expect(external(id), id).toBe(false);
+        }
         expect(build?.rollupOptions?.output).toEqual({
             entryFileNames: '[name].js',
             chunkFileNames: 'chunks/[name]-[hash].js',
@@ -55,35 +81,20 @@ describe('pluginBuild', () => {
         expect(build?.outDir).toBe('dist');
     });
 
-    it('builds only the Svelte entries, with Svelte external, for the svelte condition', () => {
-        const config = configFor('svelte');
+    it('builds a single entry as one ES file', () => {
+        const config = configFor('es', {
+            ...OPTIONS,
+            entries: { index: 'src/index.ts' },
+        });
         const lib = config.build?.lib as unknown as { fileName: () => string };
         expect(lib).toMatchObject({
-            entry: '/pkg/src/svelte.ts',
+            entry: '/pkg/src/index.ts',
             formats: ['es'],
         });
-        expect(lib.fileName()).toBe('svelte.js');
-        const external = config.build?.rollupOptions?.external as RegExp[];
-        expect(
-            external.some(
-                (e) => e instanceof RegExp && e.test('svelte/internal'),
-            ),
-        ).toBe(true);
+        expect(lib.fileName()).toBe('index.js');
         expect(config.build?.rollupOptions?.output).toEqual({
             inlineDynamicImports: true,
         });
-        expect(config.build?.outDir).toBe('dist/svelte');
-    });
-
-    it('falls back to every entry when no Svelte entries are named', () => {
-        const { build } = configFor('svelte', {
-            ...OPTIONS,
-            svelteEntries: undefined,
-        });
-        expect(Object.keys((build?.lib as { entry: object }).entry)).toEqual([
-            'index',
-            'svelte',
-        ]);
     });
 
     it('bundles everything into one IIFE with the lazy-chunk loader', () => {
@@ -109,6 +120,59 @@ describe('pluginBuild', () => {
             inlineDynamicImports: true,
         });
         expect(plugin(config, 'demo-lazy-chunks')).toBeUndefined();
+    });
+});
+
+describe('the runtime toolkit', () => {
+    it('lists every value triiiceratops/ui exports', async () => {
+        const source = readFileSync(
+            new URL('../lib/ui.ts', import.meta.url),
+            'utf8',
+        );
+        const ui = await import('../lib/ui');
+        expect(uiExportNames(source).sort()).toEqual(Object.keys(ui).sort());
+        // The forwarders construct capitalized names and call the rest.
+        for (const [name, value] of Object.entries(ui)) {
+            expect(typeof value, name).toBe('function');
+            expect(/^class\b/.test(String(value)), name).toBe(
+                /^[A-Z]/.test(name),
+            );
+        }
+    });
+
+    it('lists every utility core publishes on its namespace', async () => {
+        const source = readFileSync(
+            new URL('../lib/shared-core-utils.ts', import.meta.url),
+            'utf8',
+        );
+        const { SHARED_CORE_UTILS } = await import('../lib/shared-core-utils');
+        expect(coreUtilNames(source).sort()).toEqual(
+            Object.keys(SHARED_CORE_UTILS).sort(),
+        );
+    });
+
+    it('re-exports the names it does not forward from the module itself', () => {
+        const code = runtimeModule('core', ['getCanvasId'], 'triiiceratops/x');
+        expect(code).toContain("export * from 'triiiceratops/x';");
+        expect(code).toContain('window.Triiiceratops.core');
+        expect(code).toContain("call('getCanvasId')");
+    });
+
+    it('forwards calls and construction to the running core, read per use', async () => {
+        class Box {
+            constructor(readonly value: number) {}
+        }
+        const module = await import(
+            `data:text/javascript,${encodeURIComponent(
+                runtimeModule('ui', ['double', 'Box']),
+            )}`
+        );
+        vi.stubGlobal('window', {
+            Triiiceratops: { ui: { double: (n: number) => n * 2, Box } },
+        });
+        expect(module.double(4)).toBe(8);
+        expect(new module.Box(3)).toEqual(new Box(3));
+        vi.unstubAllGlobals();
     });
 });
 

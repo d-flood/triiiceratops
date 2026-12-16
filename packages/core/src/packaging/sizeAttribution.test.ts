@@ -17,7 +17,6 @@ describe('classifyModule', () => {
             'svelte',
         ],
         ['packages/core/src/lib/components/Viewer.svelte', null, 'components'],
-        ['packages/ui/src/Button.svelte', null, 'components'],
         ['packages/core/src/lib/renderer/tiles.ts', null, 'renderer'],
         ['packages/core/src/lib/utils/image.ts', null, 'utils'],
         ['packages/core/src/lib/state/view.svelte.ts', null, 'state'],

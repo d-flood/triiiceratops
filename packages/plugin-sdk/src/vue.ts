@@ -6,7 +6,7 @@
  *
  * This module imports ONLY `vue` at runtime and the core seam TYPES (erased at
  * build). It never imports another framework adapter, the SDK base entry, or
- * core's Svelte reactivity (ADR 0008): the sole reactive source is the
+ * core's reactive internals (ADR 0008): the sole reactive source is the
  * `Selector.subscribe` fan-out handed out through `PluginContext.selectors`.
  */
 

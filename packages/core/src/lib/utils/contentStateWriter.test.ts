@@ -1,9 +1,9 @@
-import { flushSync } from 'svelte';
+import { flushSync } from '../reactive';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { configureLogging } from '../logging/logger';
-import { manifestsState } from '../state/manifests.svelte';
-import { ViewerState } from '../state/viewer.svelte';
+import { manifestsState } from '../state/manifests';
+import { ViewerState } from '../state/viewer';
 import { createRendererStub } from '../testing/rendererStub';
 import { parseContentState } from './contentState';
 import { startContentStateWriter } from './contentStateWriter';

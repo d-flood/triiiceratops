@@ -9,8 +9,8 @@
  * the DOM. The geometry is here so they cannot drift apart.
  */
 
-import type { LayoutRect, Viewport } from './types';
-import { turnExtent, worldToScreen } from './viewportMath';
+import type { LayoutRect, Viewport } from './types.js';
+import { turnExtent, worldToScreen } from './viewportMath.js';
 
 /**
  * The smallest label box worth putting words in, in CSS pixels.
@@ -187,19 +187,10 @@ export function samePlacements(
 ): boolean {
     if (a.length !== b.length) return false;
     return a.every((entry, index) => {
-        const other = b[index];
-        return (
-            entry.canvasId === other.canvasId &&
-            entry.kind === other.kind &&
-            entry.left === other.left &&
-            entry.top === other.top &&
-            entry.width === other.width &&
-            entry.height === other.height &&
-            entry.labelLeft === other.labelLeft &&
-            entry.labelTop === other.labelTop &&
-            entry.labelWidth === other.labelWidth &&
-            entry.labelHeight === other.labelHeight &&
-            entry.labelled === other.labelled
-        );
+        for (const key in entry) {
+            const field = key as keyof CanvasPlacement;
+            if (entry[field] !== b[index][field]) return false;
+        }
+        return true;
     });
 }

@@ -32,7 +32,7 @@ import {
     createSelectorRuntime,
     type SelectorRuntime,
 } from '../state/selectors/index.js';
-import type { ViewerState } from '../state/viewer.svelte.js';
+import type { ViewerState } from '../state/viewer.js';
 import { VIEWER_STATE_AVAILABLE_EVENT } from '../types/viewerElement.js';
 import { ensureViewerElementRegistered } from './registration.js';
 import {

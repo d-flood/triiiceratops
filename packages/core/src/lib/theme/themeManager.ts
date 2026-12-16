@@ -2,9 +2,9 @@
  * Theme manager for applying built-in themes and custom theme configurations.
  */
 
-import type { ThemeConfig, BuiltInTheme } from './types';
-import { BUILTIN_THEMES } from './types';
-import { CSS_VAR_MAP } from './cssVarMap';
+import type { ThemeConfig, BuiltInTheme } from './types.js';
+import { BUILTIN_THEMES } from './types.js';
+import { CSS_VAR_MAP } from './cssVarMap.js';
 
 /**
  * Attribute used to record the raw CSS variables a `cssVars` config applied, so a
@@ -114,6 +114,15 @@ export function parseThemeConfig(json: string): ThemeConfig | null {
     }
 }
 
+export function suppressTransitionsForOneFrame(element: HTMLElement): void {
+    const classes = element.classList;
+    if (classes.contains('retheming')) return;
+    classes.add('retheming');
+    requestAnimationFrame(() =>
+        requestAnimationFrame(() => classes.remove('retheming')),
+    );
+}
+
 /**
  * Apply theme to an element.
  *
@@ -140,6 +149,10 @@ export function applyTheme(
     // Clear any previously-applied config first so keys dropped between updates
     // (including raw cssVars) don't linger, then apply the current overrides.
     clearThemeConfig(element);
+    element.toggleAttribute(
+        'data-theme-config',
+        !!config && Object.keys(config).length > 0,
+    );
     if (config) {
         applyThemeConfig(element, config);
     }

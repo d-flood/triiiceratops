@@ -17,10 +17,9 @@
  * ran with its broad default policy rather than IIIF's list.
  *
  * No `style` attribute is emitted, and none is read from the input.
- * `SanitizedHtml.svelte`'s scoped `.viewer-html` stylesheet already declares
- * every property the old inline-styling pass injected, for every permitted
- * element, so that pass was redundant with the component's CSS — and was the
- * mechanism by which an attacker-supplied `style` survived.
+ * The `.viewer-html` rules in `components.css` already style every permitted
+ * element, so an inline `style` would add nothing but a way for
+ * attacker-supplied styling to survive.
  *
  * A dropped element normally keeps its text, on the grounds that whatever it
  * wrapped was written to be read. {@link RAW_TEXT_ELEMENTS} is the exception:

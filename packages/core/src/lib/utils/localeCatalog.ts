@@ -2,11 +2,11 @@
  * Message resolution against a {@link LocaleCatalog}.
  *
  * One resolver serves both consumers: core's own chrome messages
- * (`state/i18n.svelte.ts`) and the per-viewer plugin locale service
+ * (`state/i18n.ts`) and the per-viewer plugin locale service
  * (`plugin/localeService.ts`). Core gains no second formatter.
  */
 
-import type { LocaleCatalog } from '../types/plugin';
+import type { LocaleCatalog } from '../types/plugin.js';
 
 /** The fallback locale a missing translation resolves against. */
 export const FALLBACK_LOCALE = 'en';
