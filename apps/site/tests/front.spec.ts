@@ -110,12 +110,19 @@ test.describe('the hero', () => {
 
         let release!: () => void;
         const gate = new Promise<void>((resolve) => (release = resolve));
-        await page.route('**/triiiceratops-element.*.js', async (route) => {
-            await gate;
-            await route.continue();
+        let held = false;
+        // Built chunks have hash-only names, so match the element by content.
+        await page.route('**/_app/immutable/chunks/*.js', async (route) => {
+            const response = await route.fetch();
+            if ((await response.text()).includes('attachShadow')) {
+                held = true;
+                await gate;
+            }
+            await route.fulfill({ response });
         });
         try {
             await page.goto(`${PUBLISHED_ORIGIN}/`, { waitUntil: 'load' });
+            await expect.poll(() => held).toBe(true);
             const host = heroViewer(page).locator('triiiceratops-viewer');
             await expect(host.locator('[part="prerender"]')).toBeVisible();
             const before = await host.elementHandle();
