@@ -126,7 +126,7 @@
 						},
 						{
 							"type": "text",
-							"text": " list. Registering it costs 15.3 KB gzip, and its four heaviest pieces are "
+							"text": " list. Registering it costs 15.0 KB gzip, and its four heaviest pieces are "
 						},
 						{
 							"type": "text",
@@ -3743,7 +3743,7 @@
 				},
 				{
 					"type": "text",
-					"text": "15.3 KB gzip",
+					"text": "15.0 KB gzip",
 					"marks": [
 						{
 							"type": "bold"
@@ -3756,7 +3756,7 @@
 				},
 				{
 					"type": "text",
-					"text": "104 KB gzip",
+					"text": "106 KB gzip",
 					"marks": [
 						{
 							"type": "bold"

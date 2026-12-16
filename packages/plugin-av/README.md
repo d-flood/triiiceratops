@@ -11,7 +11,7 @@ rect, playback controls in the viewer's own control bar, waveforms, captions, a
 transcript panel, and an `AVState` object the host application can command
 playback through.
 
-Nothing about it is in core's bundle. Registering it costs 15.3 KB gzip, and its
+Nothing about it is in core's bundle. Registering it costs 15.0 KB gzip, and its
 four heaviest pieces — hls.js, the timeline drawings, the segment sequencer and
 the transcript panel — are chunks fetched only when a manifest needs them.
 
@@ -277,17 +277,17 @@ stream costs one canvas, never the session.
 
 ## Bundle
 
-`dist/iife.js` is about **15.3 KB gzip**. Registered alongside core's element that
-makes roughly **104 KB gzip** for the pair, which is enforced as a standing budget
+`dist/iife.js` is about **15.0 KB gzip**. Registered alongside core's element that
+makes roughly **106 KB gzip** for the pair, which is enforced as a standing budget
 against TIFY — the nearest audiovisual-capable viewer measured — in CI. The four
 lazy chunks are outside that figure:
 
 | Chunk              |    gzip | Fetched when                                                   |
 | ------------------ | ------: | -------------------------------------------------------------- |
-| `av-hls.js`        | ~224 KB | an HLS body must play without native HLS support               |
+| `av-hls.js`        | ~178 KB | an HLS body must play without native HLS support               |
 | `av-timeline.js`   | ~2.9 KB | a canvas has a timeline lane to draw a ruler or waveform in    |
-| `av-sequencer.js`  | ~2.1 KB | a canvas is painted by several media files tiling its duration |
-| `av-transcript.js` | ~3.2 KB | the current canvas has anything for the panel to hold          |
+| `av-sequencer.js`  | ~1.8 KB | a canvas is painted by several media files tiling its duration |
+| `av-transcript.js` | ~2.7 KB | the current canvas has anything for the panel to hold          |
 
 Figures are gzip at level 9, rounded — they move by tens of bytes build to build.
 For byte-exact numbers, the full method, and the per-recipe Cookbook results, see
