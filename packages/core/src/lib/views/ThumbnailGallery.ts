@@ -289,6 +289,8 @@ export function ThumbnailGallery(): Node {
                             v && 'constrain-width',
                         );
                     },
+                    role: 'group',
+                    'aria-label': m.gallery_label,
                     style: () =>
                         `${GALLERY_THUMB_VARS};--ui-thumb-h:${getGalleryThumbFrameHeight(vs.galleryExtent)}px;--ui-thumb-item-w:${getGalleryThumbItemWidth(vs.galleryExtent)}px;`,
                 },
@@ -351,15 +353,21 @@ export function ThumbnailGallery(): Node {
                             (i) => groups.get()[i]?.id ?? i,
                             (getI) => {
                                 const getG = () => groups.get()[getI()];
+                                const isCur = () =>
+                                    getG()?.t.some((t) => t.id === vs.canvasId);
+                                const numbered = () => {
+                                    const g = getG();
+                                    return g?.t
+                                        .map((t, p) => `${g.i + 1 + p}. ${t.l}`)
+                                        .join(' / ');
+                                };
                                 return h(
                                     'button',
                                     {
                                         class: () =>
                                             cx(
                                                 'thumb-item',
-                                                getG()?.t.some(
-                                                    (t) => t.id === vs.canvasId,
-                                                ) && 'selected',
+                                                isCur() && 'selected',
                                             ),
                                         style: () => {
                                             const i = getI();
@@ -367,10 +375,9 @@ export function ThumbnailGallery(): Node {
                                             return `inset-inline-start:${lay.x[i]}px;${horiz.get() ? `height:${getGalleryThumbItemHeight(vs.galleryExtent)}px` : `top:${lay.y[i]}px`}`;
                                         },
                                         'data-id': () => getG()?.id,
-                                        'aria-label': () =>
-                                            `Select canvas ${getG()
-                                                ?.t.map((t) => t.l)
-                                                .join(' / ')}`,
+                                        'aria-label': numbered,
+                                        'aria-current': () =>
+                                            isCur() ? 'true' : undefined,
                                         onclick: () => {
                                             const id = getG().id;
                                             const target =
@@ -461,15 +468,7 @@ export function ThumbnailGallery(): Node {
                                         'div',
                                         {
                                             class: 'thumb-label',
-                                            title: () => {
-                                                const g = getG();
-                                                return g?.t
-                                                    .map(
-                                                        (t, p) =>
-                                                            `${g.i + 1 + p}. ${t.l}`,
-                                                    )
-                                                    .join(' / ');
-                                            },
+                                            title: numbered,
                                         },
                                         h(
                                             'div',

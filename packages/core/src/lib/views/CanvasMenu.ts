@@ -106,7 +106,7 @@ export function CanvasMenu(opts: {
                         !open() && `tooltip ${opts.tooltipPlacement()}`,
                     ),
                 'data-tip': m.go_to_canvas,
-                'aria-label': () => `${m.go_to_canvas()} (${pos()})`,
+                'aria-label': () => `${m.go_to_canvas()}, ${pos()}`,
                 'aria-haspopup': 'menu',
                 'aria-expanded': () => String(open()),
                 'aria-controls': 'tri-flyout-canvases',

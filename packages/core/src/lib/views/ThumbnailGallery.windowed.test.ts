@@ -161,6 +161,9 @@ describe('windowed thumbnail gallery', () => {
         const selected = target.querySelectorAll('.thumb-item.selected');
         expect(selected).toHaveLength(1);
         expect(selected[0].getAttribute('data-id')).toBe(canvasId(4321));
+        expect(
+            target.querySelectorAll('.thumb-item[aria-current="true"]'),
+        ).toEqual(selected);
         expect(items().length).toBeLessThan(20);
     });
 

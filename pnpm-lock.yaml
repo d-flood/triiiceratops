@@ -132,8 +132,8 @@ importers:
         version: 5.0.0(@tiptap/extension-code-block@3.30.3(@tiptap/core@3.30.3(@tiptap/pm@3.30.3))(@tiptap/pm@3.30.3))(happy-dom@20.11.6)(svelte@5.57.2(@typescript-eslint/types@8.68.0))(vite@6.4.1(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.49.2))
     devDependencies:
       '@axe-core/playwright':
-        specifier: ^4.12.1
-        version: 4.12.1(playwright-core@1.65.0)
+        specifier: ^4.14.1
+        version: 4.14.1(playwright-core@1.65.0)
       '@playwright/test':
         specifier: ^1.65.0
         version: 1.65.0
@@ -231,8 +231,8 @@ importers:
   packages/core:
     devDependencies:
       '@axe-core/playwright':
-        specifier: ^4.12.1
-        version: 4.12.1(playwright-core@1.65.0)
+        specifier: ^4.14.1
+        version: 4.14.1(playwright-core@1.65.0)
       '@eslint/js':
         specifier: ^9.39.2
         version: 9.39.2
@@ -282,8 +282,8 @@ importers:
         specifier: 4.0.15
         version: 4.0.15(supports-color@10.2.2)(vitest@4.0.15(@opentelemetry/api@1.9.1)(@types/node@24.10.1)(happy-dom@20.11.6)(jiti@2.7.0)(jsdom@27.3.0(postcss@8.5.19)(supports-color@10.2.2))(lightningcss@1.32.0)(terser@5.49.2))
       axe-core:
-        specifier: ^4.12.1
-        version: 4.12.1
+        specifier: ^4.14.1
+        version: 4.14.1
       eslint:
         specifier: ^9.39.2
         version: 9.39.2(jiti@2.7.0)(supports-color@10.2.2)
@@ -594,8 +594,9 @@ packages:
   '@asamuzakjp/nwsapi@2.3.9':
     resolution: {integrity: sha512-n8GuYSrI9bF7FFZ/SjhwevlHc8xaVlb/7HmHelnc/PZXBD2ZR49NnN9sMMuDdEGPeeRQ5d0hqlSlEpgCX3Wl0Q==}
 
-  '@axe-core/playwright@4.12.1':
-    resolution: {integrity: sha512-rMd7xriptqKpP+w5265i4Hdkv2X5kbu6uiBi/B2I7uf3hieRBM3qDCfaKPtxfiYb2mKXfF+yLODJwIx+Jv1GDw==}
+  '@axe-core/playwright@4.14.1':
+    resolution: {integrity: sha512-cSN1ijrWLnlOof22sPN4RtWGSoPpt7GzOVyOKomyhnPsy1fPNoRdBiJAUziuCRs8KoK50kKufiMUFt7itAuwOg==}
+    engines: {node: '>=22.12.0'}
     peerDependencies:
       playwright-core: '>= 1.0.0'
 
@@ -1836,6 +1837,10 @@ packages:
 
   axe-core@4.12.1:
     resolution: {integrity: sha512-s7iGf5GaVMxEG0ENN9x+xTr7GFZCb1ZP/1uATUpCEK2X78nDB3RwbtFCo9pGAf9ru+VwoQ464DkaLEeRM08wJA==}
+    engines: {node: '>=4'}
+
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
     engines: {node: '>=4'}
 
   axobject-query@4.1.0:
@@ -3602,9 +3607,9 @@ snapshots:
 
   '@asamuzakjp/nwsapi@2.3.9': {}
 
-  '@axe-core/playwright@4.12.1(playwright-core@1.65.0)':
+  '@axe-core/playwright@4.14.1(playwright-core@1.65.0)':
     dependencies:
-      axe-core: 4.12.1
+      axe-core: 4.14.1
       playwright-core: 1.65.0
 
   '@babel/helper-string-parser@7.29.7': {}
@@ -4909,6 +4914,8 @@ snapshots:
       when-exit: 2.1.5
 
   axe-core@4.12.1: {}
+
+  axe-core@4.14.1: {}
 
   axobject-query@4.1.0: {}
 

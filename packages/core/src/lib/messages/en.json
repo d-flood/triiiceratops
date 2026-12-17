@@ -69,6 +69,7 @@
     "canvas_info": "Canvas Info",
     "canvas_info_tooltip": "Canvas Information",
     "sequence_label": "Sequence",
+    "sequence_count": "Sequence, {count} available",
     "canvas_surface_label": "Image surface — pan with the arrow keys, zoom with plus and minus, fit with zero",
     "canvas_error_auth": "This page requires authentication",
     "canvas_error_load": "This page could not be loaded",

@@ -305,7 +305,7 @@ describe('Toolbar attribute matrix', () => {
             row({
                 glyph: 'Stack',
                 tip: 'Sequence',
-                label: 'Sequence',
+                label: 'Sequence, 2 available',
                 indicator: true,
                 haspopup: 'menu',
                 menu: 'tri-flyout-sequence',
@@ -401,7 +401,7 @@ describe('Toolbar attribute matrix', () => {
             row({
                 glyph: 'Stack',
                 tip: 'Sequence',
-                label: 'Sequence',
+                label: 'Sequence, 2 available',
                 indicator: true,
                 haspopup: 'menu',
                 menu: 'tri-flyout-sequence',
@@ -522,7 +522,7 @@ describe('Toolbar attribute matrix', () => {
             'Close Menu',
             'Toggle Table of Contents',
             'Viewing Mode',
-            'Sequence',
+            'Sequence, 2 available',
             'Enter Full Screen',
             'Toggle Information',
         ]);
@@ -608,7 +608,7 @@ describe('Toolbar attribute matrix', () => {
         // The sequence picker is the one menu with a count badge, and one of the
         // two whose long labels need the wide panel.
         expect(flyoutShell('sequence')).toEqual({
-            toggleLabel: 'Sequence',
+            toggleLabel: 'Sequence, 2 available',
             toggleAnchor: 'anchor-name: --anchor-sequence;',
             badge: '2',
             panelLabel: 'Sequence',
@@ -1093,7 +1093,7 @@ describe('Toolbar attribute matrix', () => {
 
             expect(matrix().map((button) => button.label)).toEqual([
                 'Close Menu',
-                'Sequence',
+                'Sequence, 2 available',
             ]);
             expect(divider()).toBeNull();
         });

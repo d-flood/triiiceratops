@@ -119,7 +119,7 @@
         "gen:state": "node ./scripts/generate-state-members.ts"
     },
     "devDependencies": {
-        "@axe-core/playwright": "^4.12.1",
+        "@axe-core/playwright": "^4.14.1",
         "@eslint/js": "^9.39.2",
         "@phosphor-icons/core": "^2.1.1",
         "@playwright/test": "^1.65.0",
@@ -136,7 +136,7 @@
         "@types/react": "19.2.17",
         "@types/react-dom": "19.2.3",
         "@vitest/coverage-v8": "4.0.15",
-        "axe-core": "^4.12.1",
+        "axe-core": "^4.14.1",
         "eslint": "^9.39.2",
         "eslint-config-prettier": "^10.1.8",
         "eslint-plugin-svelte": "^3.14.0",

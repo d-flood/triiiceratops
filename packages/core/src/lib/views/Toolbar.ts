@@ -46,6 +46,7 @@ type Entry =
           key: string;
           flyout: (typeof TOOLBAR_MENUS)[number];
           label: string;
+          name?: string;
           glyph: IconName;
           badge?: string | number;
           wide?: boolean;
@@ -258,12 +259,14 @@ export function Toolbar(opts?: {
         });
         if (vs.sequenceCount > 1) {
             const ss = vs.sequenceStructures;
+            const badge = vs.sequenceCount > 99 ? '99+' : vs.sequenceCount;
             out.push({
                 key: 'sequence-picker',
                 flyout: 'sequence',
                 label: m.sequence_label(),
+                name: m.sequence_count({ count: badge }),
                 glyph: 'Stack',
-                badge: vs.sequenceCount > 99 ? '99+' : vs.sequenceCount,
+                badge,
                 wide: true,
                 rows: Array.from(
                     { length: ss.length || vs.sequenceCount },
@@ -376,6 +379,7 @@ export function Toolbar(opts?: {
     const flyToggle = (p: {
         anchor: () => string;
         label: () => string;
+        name?: () => string | undefined;
         haspopup: 'menu' | 'dialog';
         open: () => boolean;
         onclick: () => void;
@@ -399,7 +403,7 @@ export function Toolbar(opts?: {
                 'data-tip': p.label,
                 'data-flyout-toggle': true,
                 'data-plugin-toggle': p.pid,
-                'aria-label': p.label,
+                'aria-label': () => p.name?.() ?? p.label(),
                 'aria-haspopup': p.haspopup,
                 'aria-controls': () => `tri-flyout-${p.anchor()}`,
                 'aria-expanded': () => String(p.open()),
@@ -504,6 +508,7 @@ export function Toolbar(opts?: {
                     flyToggle({
                         anchor: () => f().flyout,
                         label: () => f().label,
+                        name: () => f().name,
                         haspopup: 'menu',
                         open: isMenuOpen,
                         onclick: () => vs.toggleMenu(f().flyout),

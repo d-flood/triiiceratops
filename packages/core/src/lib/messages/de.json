@@ -69,6 +69,7 @@
     "canvas_info": "Canvas-Info",
     "canvas_info_tooltip": "Canvas-Informationen",
     "sequence_label": "Sequenz",
+    "sequence_count": "Sequenz, {count} verfügbar",
     "canvas_surface_label": "Bildfläche – mit den Pfeiltasten verschieben, mit Plus und Minus zoomen, mit Null einpassen",
     "canvas_error_auth": "Diese Seite erfordert eine Authentifizierung",
     "canvas_error_load": "Diese Seite konnte nicht geladen werden",
