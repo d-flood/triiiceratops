@@ -22,7 +22,7 @@
  * actually published, naming one that was not. `api.version.test.ts` reads
  * `package.json` and fails on any disagreement; bump both together.
  */
-export const CORE_VERSION = '1.7.1';
+export const CORE_VERSION = '1.7.2';
 
 export const pluginApiVersion = '1.7.0';
 
