@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+import { settledBox } from './helpers/settle';
+
 /*
  * Under `appearance: base-select` the select's own label is a UA box that
  * `text-overflow` cannot reach, so a long option label ran under the chevron
@@ -24,6 +26,7 @@ test('a long selected label stays inside the select', async ({ page }) => {
     await page.locator('[aria-label="PDF Export"]').first().click();
     const select = page.locator(`${PANEL} select`).first();
     await select.waitFor();
+    await settledBox(page, `${PANEL} select`);
 
     const fit = await select.evaluate((sel: HTMLSelectElement) => {
         for (const option of sel.options)

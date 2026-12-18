@@ -265,10 +265,11 @@ test.describe('Canvas2D renderer — continuous mode, virtualized', () => {
         await page.getByLabel('Next Canvas').first().click();
 
         await expect.poll(() => moving(page), { timeout: 10_000 }).toBe(false);
+        // The frame sampler can trail the renderer by one callback.
+        await expect
+            .poll(async () => (await centreSamples(page)).at(-1))
+            .toBeCloseTo(folioCentre(1).x, 0);
         const samples = await centreSamples(page);
-
-        // It arrived…
-        expect(samples[samples.length - 1]).toBeCloseTo(folioCentre(1).x, 0);
         // …and it did NOT arrive in one frame. A snap puts the destination in
         // the first post-click sample and every sample after it, so the whole
         // run holds exactly two distinct values; travel produces a run of them.

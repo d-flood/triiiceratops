@@ -890,39 +890,6 @@ test.describe('the real application — a reader keeps their place', () => {
         }),
     )}`;
 
-    /** Sample `.viewer-area`'s width once per frame, for one interaction. */
-    async function startWidthTrack(page: Page): Promise<void> {
-        await page.locator(VIEWER_AREA).evaluate((area) => {
-            const w = window as unknown as {
-                __widths?: number[];
-                __widthsStop?: () => void;
-            };
-            const out: number[] = [];
-            w.__widths = out;
-            let running = true;
-            const tick = () => {
-                if (!running) return;
-                out.push(area.getBoundingClientRect().width);
-                requestAnimationFrame(tick);
-            };
-            requestAnimationFrame(tick);
-            w.__widthsStop = () => {
-                running = false;
-            };
-        });
-    }
-
-    async function stopWidthTrack(page: Page): Promise<number[]> {
-        return page.evaluate(() => {
-            const w = window as unknown as {
-                __widths?: number[];
-                __widthsStop?: () => void;
-            };
-            w.__widthsStop?.();
-            return w.__widths ?? [];
-        }) as Promise<number[]>;
-    }
-
     test('a same-side panel gives the surface back on one curve, with no last-frame lurch', async ({
         page,
     }) => {
@@ -940,32 +907,32 @@ test.describe('the real application — a reader keeps their place', () => {
         const travel = full - narrowed;
         expect(travel).toBeGreaterThan(100);
 
-        await startWidthTrack(page);
-        await toolbarButton(page, 'Toggle Information').click();
+        // Seek the 200 ms slides at 60 Hz so dropped frames cannot hide the tail.
+        const widths = await toolbarButton(page, 'Toggle Information').evaluate(
+            async (button, selector) => {
+                const root = button.getRootNode() as ShadowRoot;
+                const area = root.querySelector(selector)!;
+                (button as HTMLButtonElement).click();
+                await new Promise(requestAnimationFrame);
+                const slides = Array.from(
+                    root.querySelectorAll('.panel-host, .toolbar-rail-host'),
+                ).flatMap((node) => node.getAnimations());
+                const samples: number[] = [];
+                for (let frame = 0; frame < 12; frame++) {
+                    for (const slide of slides)
+                        slide.currentTime = (frame * 1000) / 60;
+                    samples.push(area.getBoundingClientRect().width);
+                }
+                return samples;
+            },
+            VIEWER_AREA,
+        );
         await expect
             .poll(() => areaWidth(page), { timeout: 20_000 })
             .toBeGreaterThanOrEqual(full);
-        // Past the end of the slide, so the trace covers the whole close.
-        await page.waitForTimeout(600);
-        const widths = await stopWidthTrack(page);
+        widths.push(await areaWidth(page));
 
-        // Anti-vacuity: an empty trace satisfies the assertion below.
-        expect(widths.length).toBeGreaterThan(10);
-
-        // `cubicOut` decelerates to a stop, so a frame that moves the surface
-        // by only a few pixels means the slide is all but over — and nothing
-        // may move it appreciably after that. What this rejects is a column
-        // that holds its width through the whole slide and then vanishes: the
-        // docked rail used to unmount on a timer once the panel beside it had
-        // finished, handing the surface its last ~37px in a single frame, at
-        // the one moment the eye is following a curve that has nearly stopped.
-        //
-        // Both bounds are in pixels rather than fractions of the travel,
-        // because both are claims about what a reader sees: the tail of an
-        // eased slide runs at 4px a frame and under, and a jump of 12px is
-        // visible however wide the column was. The margin either side is wide
-        // enough that a dropped frame, which merges two deltas into one,
-        // cannot reach it.
+        // A rail removed after the slide gives back ~37px after easing stops.
         const deltas: number[] = [];
         for (let i = 1; i < widths.length; i += 1) {
             deltas.push(widths[i] - widths[i - 1]);
