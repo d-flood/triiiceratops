@@ -1,5 +1,11 @@
 # triiiceratops
 
+## 1.7.2
+
+### Patch Changes
+
+- b340024: Include visible text in the accessible names of the canvas position button, gallery thumbnails and sequence picker.
+
 ## 1.7.1
 
 ### Patch Changes
