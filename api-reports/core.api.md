@@ -3918,7 +3918,7 @@ export declare class ViewerState {
     /**
      * Make the requests for image services' `info.json` and for tiles through
      * `fetcher`, or through the global `fetch` again with `null`. Setting a new
-     * one retries images that were refused.
+     * one retries images that failed.
      */
     setImageFetch(fetcher: ImageFetch | null): void;
     setManifestRequestConfig(rc?: RequestConfig): void;

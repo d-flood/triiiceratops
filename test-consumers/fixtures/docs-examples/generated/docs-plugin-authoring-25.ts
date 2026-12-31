@@ -2,10 +2,11 @@
 // Regenerate with: node scripts/docs-examples.mjs
 import type { PluginContext } from 'triiiceratops';
 
-function installStyles(context: PluginContext) {
-    const uninstall = context.styles.install(
-        '.my-plugin-panel { padding: 1rem; }',
-        'panel',
+function signRequests(context: PluginContext, token: string) {
+    context.viewerState.setImageFetch((url, init) =>
+        url.startsWith('https://images.example.org/')
+            ? fetch(url, { ...init, headers: { Authorization: `Bearer ${token}` } })
+            : fetch(url, init),
     );
-    return uninstall; // release one reference
+    return () => context.viewerState.setImageFetch(null);
 }

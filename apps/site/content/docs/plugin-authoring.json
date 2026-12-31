@@ -7521,7 +7521,7 @@
 				},
 				{
 					"type": "text",
-					"text": " and for tiles through your function, for libraries that need a token or a renewed URL. Setting a new function retries images that were refused, so set one again after the reader signs in. A manifest can name image services on any host, so check the URL before you add a credential."
+					"text": " and for tiles through your function, for libraries that need a token or a renewed URL. Setting a new function retries images that failed, so set one again after the reader signs in. Image and PDF exports make their own requests and do not use this function. A manifest can name image services on any host, so check the URL before you add a credential."
 				}
 			]
 		},

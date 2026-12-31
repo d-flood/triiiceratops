@@ -480,6 +480,22 @@ describe('createTileScheduler', () => {
         expect(replacement).toHaveBeenCalledTimes(1);
     });
 
+    it('replaces requests in flight when the fetcher changes', async () => {
+        const net = controllableFetch();
+        const replacement = vi.fn(async () => new Response('tile'));
+        let fetcher: ImageFetch | null = null;
+        const tiles = scheduler({ maxAttempts: 1, getFetcher: () => fetcher });
+
+        tiles.update([request(0)]);
+        fetcher = replacement;
+        tiles.update([request(0)]);
+        await flush();
+
+        expect(net.pending[0].signal.aborted).toBe(true);
+        expect(replacement).toHaveBeenCalledTimes(1);
+        expect(tiles.get(request(0).key)).toBeDefined();
+    });
+
     it('retries a failed tile once, then never asks for that URL again', async () => {
         const net = controllableFetch();
         const tiles = scheduler({ maxInFlight: 2, maxAttempts: 2 });
@@ -995,5 +1011,24 @@ describe('createTileScheduler — servers without CORS', () => {
 
         tiles.dispose();
         expect(images[0].src).toBe('data:,');
+    });
+
+    it('sends tiles through a new fetcher after image elements served the service', async () => {
+        const { images, decodes } = noCors();
+        vi.stubGlobal('document', { baseURI: 'https://viewer.test/' });
+        const replacement = vi.fn(async () => new Response('tile'));
+        let fetcher: ImageFetch | null = null;
+        const tiles = scheduler({ getFetcher: () => fetcher });
+
+        tiles.update([request(0)]);
+        await flush();
+        images[0].onload?.();
+        await flush();
+        decodes[0].settle();
+        await flush();
+        fetcher = replacement;
+        tiles.update([request(0), request(1)]);
+
+        expect(replacement).toHaveBeenCalledTimes(1);
     });
 });

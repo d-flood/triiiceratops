@@ -10,7 +10,11 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createImageServiceCache, parseImageService } from './imageService';
+import {
+    createImageServiceCache,
+    imageServiceCacheFor,
+    parseImageService,
+} from './imageService';
 import { METADATA_IN_FLIGHT_LIMIT } from './rendererDefaults';
 
 afterEach(() => {
@@ -227,24 +231,24 @@ describe('createImageServiceCache', () => {
         expect(cache.spent(SERVICE)).toBe(true);
     });
 
-    it('asks a service that refused again only through another fetcher', async () => {
-        const { cache, fetchJson } = cacheWith(async () => ({
-            status: 401,
-            json: null,
-        }));
-        const refused = vi.fn(async () => new Response(null, { status: 401 }));
+    it('keeps answers and failures to the fetcher that got them', async () => {
+        const fetchJson = stubFetch(async () => ({ status: 401, json: null }));
+        const signedId = 'https://images.test/signed/abc';
+        const signed = vi.fn(async () =>
+            Response.json({ ...LEVEL2_V3, id: signedId }),
+        );
+        const service = 'https://images.test/per-fetcher';
 
-        await cache.ensure(SERVICE);
-        await cache.ensure(SERVICE);
-        await cache.ensure(SERVICE, undefined, refused);
-        await cache.ensure(SERVICE, undefined, refused);
-        await cache.ensure(SERVICE);
+        expect(await imageServiceCacheFor(null).ensure(service)).toBeNull();
+        expect(
+            await imageServiceCacheFor(signed).ensure(service),
+        ).toMatchObject({ requestBaseUri: signedId });
+
+        await imageServiceCacheFor(signed).ensure(service);
+        expect(signed).toHaveBeenCalledTimes(1);
+        expect(imageServiceCacheFor(null).get(service)).toBeUndefined();
+        expect(imageServiceCacheFor(null).spent(service)).toBe(true);
         expect(fetchJson).toHaveBeenCalledTimes(1);
-        expect(refused).toHaveBeenCalledTimes(1);
-
-        const { json } = await ok();
-        const accepted = async () => Response.json(json);
-        expect(await cache.ensure(SERVICE, undefined, accepted)).not.toBeNull();
     });
 
     it('reports a deterministic failure as spent on the first attempt', async () => {

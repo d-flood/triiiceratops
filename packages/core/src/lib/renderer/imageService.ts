@@ -299,7 +299,7 @@ export interface ImageServiceCache {
      * is closed: the failure is deterministic, or its attempt allowance is gone
      * and nothing will ask again before the next mount.
      */
-    spent(serviceId: string, fetcher?: ImageFetch): boolean;
+    spent(serviceId: string): boolean;
     /**
      * Facts for a service, fetching `info.json` at most once per attempt
      * allowance.
@@ -320,14 +320,10 @@ export interface ImageServiceCache {
      * (see {@link verifyDimensions}). Omitted where the manifest never said,
      * and read only from the caller that starts the request: a second caller
      * joining one in flight has the same service and therefore the same answer.
-     *
-     * A service that refused one `fetcher` is asked again through another: it
-     * may carry the credentials the first one lacked.
      */
     ensure(
         serviceId: string,
         declared?: { width: number; height: number },
-        fetcher?: ImageFetch,
     ): Promise<ImageServiceFacts | null>;
     /**
      * Forget every failure that was **not** deterministic, keeping the facts.
@@ -369,10 +365,11 @@ interface FailureEntry {
     kind: ImageServiceFailure;
     permanent: boolean;
     attempts: number;
-    refusedFetchers: Set<ImageFetch | undefined>;
 }
 
-export function createImageServiceCache(): ImageServiceCache {
+export function createImageServiceCache(
+    fetcher?: ImageFetch,
+): ImageServiceCache {
     const facts = new Map<string, ImageServiceFacts>();
     const failures = new Map<string, FailureEntry>();
     /**
@@ -385,7 +382,6 @@ export function createImageServiceCache(): ImageServiceCache {
     const waiting: Array<{
         serviceId: string;
         declared?: { width: number; height: number };
-        fetcher?: ImageFetch;
         settle: (facts: ImageServiceFacts | null) => void;
     }> = [];
     let active = 0;
@@ -404,13 +400,8 @@ export function createImageServiceCache(): ImageServiceCache {
         kind: ImageServiceFailure,
         permanent: boolean,
     ): null {
-        const earlier = failures.get(serviceId);
-        failures.set(serviceId, {
-            kind,
-            permanent,
-            attempts: (earlier?.attempts ?? 0) + 1,
-            refusedFetchers: earlier?.refusedFetchers ?? new Set(),
-        });
+        const attempts = (failures.get(serviceId)?.attempts ?? 0) + 1;
+        failures.set(serviceId, { kind, permanent, attempts });
         bound(failures);
         return null;
     }
@@ -418,7 +409,6 @@ export function createImageServiceCache(): ImageServiceCache {
     async function load(
         serviceId: string,
         declared: { width: number; height: number } | undefined,
-        fetcher: ImageFetch | undefined,
     ): Promise<ImageServiceFacts | null> {
         try {
             const response = await (fetcher ?? fetch)(`${serviceId}/info.json`);
@@ -426,11 +416,10 @@ export function createImageServiceCache(): ImageServiceCache {
             // The authentication/load distinction is preserved from the
             // previous renderer: knowing whether logging in would help is the
             // difference between a useful error and a shrug. It is also an
-            // answer, so it is permanent for the fetcher that got it.
+            // answer, so it is permanent — logging in is a new page or a new
+            // fetcher, and either is a new cache.
             if (status === 401 || status === 403) {
-                fail(serviceId, 'auth', true);
-                failures.get(serviceId)!.refusedFetchers.add(fetcher);
-                return null;
+                return fail(serviceId, 'auth', true);
             }
 
             // A 5xx, a captive portal's redirect, a proxy's error page: the
@@ -479,13 +468,11 @@ export function createImageServiceCache(): ImageServiceCache {
         while (active < METADATA_IN_FLIGHT_LIMIT && waiting.length > 0) {
             const next = waiting.shift()!;
             active += 1;
-            void load(next.serviceId, next.declared, next.fetcher).then(
-                (result) => {
-                    active -= 1;
-                    next.settle(result);
-                    pump();
-                },
-            );
+            void load(next.serviceId, next.declared).then((result) => {
+                active -= 1;
+                next.settle(result);
+                pump();
+            });
         }
     }
 
@@ -498,10 +485,9 @@ export function createImageServiceCache(): ImageServiceCache {
      * will not be asked again" and "a host may say this canvas failed" have to
      * be the same condition, or a placeholder outlives a retry or precedes one.
      */
-    function isSpent(serviceId: string, fetcher?: ImageFetch): boolean {
+    function isSpent(serviceId: string): boolean {
         const failed = failures.get(serviceId);
         if (!failed) return false;
-        if (failed.kind === 'auth') return failed.refusedFetchers.has(fetcher);
         return failed.permanent || failed.attempts >= MAX_ATTEMPTS;
     }
 
@@ -509,11 +495,11 @@ export function createImageServiceCache(): ImageServiceCache {
         get: (serviceId) => facts.get(serviceId),
         failure: (serviceId) => failures.get(serviceId)?.kind,
         spent: isSpent,
-        ensure(serviceId, declared, fetcher) {
+        ensure(serviceId, declared) {
             const known = facts.get(serviceId);
             if (known) return Promise.resolve(known);
 
-            if (isSpent(serviceId, fetcher)) return Promise.resolve(null);
+            if (isSpent(serviceId)) return Promise.resolve(null);
 
             const pending = inFlight.get(serviceId);
             if (pending) return pending;
@@ -522,7 +508,6 @@ export function createImageServiceCache(): ImageServiceCache {
                 waiting.push({
                     serviceId,
                     declared,
-                    fetcher,
                     settle: resolve,
                 });
             });
@@ -546,3 +531,23 @@ export function createImageServiceCache(): ImageServiceCache {
  * `info.json` on remount.
  */
 export const imageServiceCache: ImageServiceCache = createImageServiceCache();
+
+const fetcherCaches = new WeakMap<ImageFetch, ImageServiceCache>();
+
+/**
+ * The metadata cache for one fetcher, or the page-shared one without a fetcher.
+ *
+ * Separate because an auth gateway can sign the base URI in `info.json`, so an
+ * answer belongs to the credentials that got it.
+ */
+export function imageServiceCacheFor(
+    fetcher: ImageFetch | null,
+): ImageServiceCache {
+    if (!fetcher) return imageServiceCache;
+    let cache = fetcherCaches.get(fetcher);
+    if (!cache) {
+        cache = createImageServiceCache(fetcher);
+        fetcherCaches.set(fetcher, cache);
+    }
+    return cache;
+}

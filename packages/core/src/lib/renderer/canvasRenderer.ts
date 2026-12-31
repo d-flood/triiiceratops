@@ -34,7 +34,7 @@ import {
     type CanvasPlaceholder,
     type CanvasPlaceholderKind,
 } from './canvasPlacements.js';
-import { imageServiceCache } from './imageService.js';
+import { imageServiceCacheFor } from './imageService.js';
 import { createStaticImages } from './staticImages.js';
 import { staticImageFailures } from './staticImageFailures.js';
 import {
@@ -398,6 +398,10 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
     /** Bumped whenever {@link knownMetadata} gains an entry. */
     let metadataRevision = 0;
 
+    /** Services whose facts came through a fetcher that has been replaced. */
+    const staleServices = new Set<string>();
+    let metadataFetcher = viewerState.imageFetch;
+
     /**
      * The last answer `viewportLimits()` gave, and the inputs it gave it for.
      *
@@ -748,6 +752,34 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
     }
 
     /**
+     * Ask again, through a new fetcher, for facts an earlier one supplied: a
+     * signed base URI expires. The old facts stay in use until the answer
+     * lands, because dropping them would reflow the page.
+     */
+    function refreshStaleMetadata(tiers: ScenePlan['tiers']): void {
+        if (metadataFetcher !== viewerState.imageFetch) {
+            metadataFetcher = viewerState.imageFetch;
+            for (const id of Object.keys(knownMetadata)) staleServices.add(id);
+        }
+        if (staleServices.size === 0 || !viewStable()) return;
+
+        const canvases = canvasesById.get();
+        requestMetadata(
+            Object.keys(tiers).filter(
+                (canvasId) =>
+                    tiers[canvasId] !== 'box' &&
+                    canvases
+                        .get(canvasId)
+                        ?.images.some(
+                            ({ source }) =>
+                                source.kind === 'service' &&
+                                staleServices.has(source.serviceId),
+                        ),
+            ),
+        );
+    }
+
+    /**
      * Fetch one service's `info.json` and record what it says about the canvas
      * that asked.
      *
@@ -774,9 +806,14 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         warm = false,
         declared?: { width: number; height: number },
     ): void {
-        const fetcher = viewerState.imageFetch ?? undefined;
-        const asked = imageServiceCache.ensure(serviceId, declared, fetcher);
-        void asked.then((facts) => {
+        const fetcher = viewerState.imageFetch;
+        const cache = imageServiceCacheFor(fetcher);
+        void cache.ensure(serviceId, declared).then((facts) => {
+            // A replaced fetcher's refusal says nothing about the new one.
+            if (viewerState.imageFetch !== fetcher) {
+                requestFrame();
+                return;
+            }
             if (!facts) {
                 if (warm) return;
                 // A canvas that will never have pixels. Recorded against THIS
@@ -802,7 +839,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
                 // retry the very next frame's `ensure` issues. Nothing is
                 // said about this canvas until the question is closed;
                 // until then it is still loading, which is the truth.
-                if (!imageServiceCache.spent(serviceId, fetcher)) {
+                if (!cache.spent(serviceId)) {
                     // A retryable failure with attempts left. The retry is
                     // issued by the next frame's identical ask, so a frame is
                     // what this needs — otherwise the attempt allowance is
@@ -815,7 +852,13 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
                     return;
                 }
 
-                const kind = imageServiceCache.failure(serviceId);
+                // A failed refresh leaves the canvas painting from older facts.
+                if (knownMetadata[serviceId]) {
+                    staleServices.delete(serviceId);
+                    return;
+                }
+
+                const kind = cache.failure(serviceId);
                 if (kind && canvasErrors[canvasId] !== kind) {
                     canvasErrors[canvasId] = kind;
                     requestFrame();
@@ -826,6 +869,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
             // per frame until the facts land in `knownMetadata`, and a
             // `delete` of an absent key still touches the reactive proxy.
             if (!warm && canvasErrors[canvasId]) delete canvasErrors[canvasId];
+            staleServices.delete(serviceId);
             if (knownMetadata[serviceId] === facts) return;
             // Captured BEFORE the write below, which is what re-lays the
             // world out. See `compensateForReflow`.
@@ -2013,6 +2057,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         // one decoded-byte ceiling instead of beside it.
         tiles.update([...plan.tileRequests, ...plan.thumbnailRequests]);
         requestMetadata(plan.metadataRequests);
+        refreshStaleMetadata(plan.tiers);
         reportUnresolvedThumbnails(plan.unresolvedThumbnails);
         reportCompanionWarnings();
         // Before painting, so a canvas that left the window stops painting in
@@ -3390,7 +3435,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         // conditions that caused it. A mount is the natural moment to give a
         // transient one another chance; a deterministic one (auth, an
         // unparseable document) is left alone.
-        imageServiceCache.retryTransientFailures();
+        imageServiceCacheFor(viewerState.imageFetch).retryTransientFailures();
         // The same bargain for static images, with the whole set treated as the
         // transient case: an `<img>` reports no status, so none of its failures
         // can be shown to be an answer about the resource rather than about the

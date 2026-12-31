@@ -381,7 +381,7 @@ export function createTileScheduler(
 
             requestCount += 1;
             const tile = await loadImageTile(url, signal, visible);
-            imageElementServices.add(service);
+            if (!signal.aborted) imageElementServices.add(service);
             return tile;
         }
 
@@ -582,6 +582,9 @@ export function createTileScheduler(
                 fetcher = latest;
                 failures.clear();
                 dead.clear();
+                imageElementServices.clear();
+                for (const controller of inFlight.values()) controller.abort();
+                inFlight.clear();
             }
 
             required = new Map(
