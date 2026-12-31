@@ -1,5 +1,11 @@
 # triiiceratops
 
+## 1.8.0
+
+### Minor Changes
+
+- 5b1ede6: Plugins can handle requests for `info.json` and tiles with `viewerState.setImageFetch()`, for example to add a token.
+
 ## 1.7.2
 
 ### Patch Changes
