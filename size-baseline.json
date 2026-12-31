@@ -1,13 +1,13 @@
 {
     "triiiceratops-element.iife.js": {
-        "raw": 291880,
-        "gzip": 91238,
-        "brotli": 78445
+        "raw": 292721,
+        "gzip": 91464,
+        "brotli": 78644
     },
     "triiiceratops-element.js": {
-        "raw": 291870,
-        "gzip": 91231,
-        "brotli": 78388
+        "raw": 292711,
+        "gzip": 91460,
+        "brotli": 78586
     },
     "plugin-annotation-editor/dist/iife.js": {
         "raw": 70164,
