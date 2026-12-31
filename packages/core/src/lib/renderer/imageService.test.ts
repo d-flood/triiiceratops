@@ -227,6 +227,26 @@ describe('createImageServiceCache', () => {
         expect(cache.spent(SERVICE)).toBe(true);
     });
 
+    it('asks a service that refused again only through another fetcher', async () => {
+        const { cache, fetchJson } = cacheWith(async () => ({
+            status: 401,
+            json: null,
+        }));
+        const refused = vi.fn(async () => new Response(null, { status: 401 }));
+
+        await cache.ensure(SERVICE);
+        await cache.ensure(SERVICE);
+        await cache.ensure(SERVICE, undefined, refused);
+        await cache.ensure(SERVICE, undefined, refused);
+        await cache.ensure(SERVICE);
+        expect(fetchJson).toHaveBeenCalledTimes(1);
+        expect(refused).toHaveBeenCalledTimes(1);
+
+        const { json } = await ok();
+        const accepted = async () => Response.json(json);
+        expect(await cache.ensure(SERVICE, undefined, accepted)).not.toBeNull();
+    });
+
     it('reports a deterministic failure as spent on the first attempt', async () => {
         // A 401 is an ANSWER, so there is no second attempt to wait for and a
         // reader can be told immediately.

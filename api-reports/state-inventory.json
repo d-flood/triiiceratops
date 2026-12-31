@@ -1,7 +1,7 @@
 {
-    "count": 72,
+    "count": 73,
     "byClassification": {
-        "command": 38,
+        "command": 39,
         "observable": 16,
         "passive": 14,
         "query-only": 4
@@ -138,6 +138,13 @@
             "commands": [
                 "setImageAdjustments",
                 "resetImageAdjustments"
+            ]
+        },
+        {
+            "member": "imageFetch",
+            "classification": "command",
+            "commands": [
+                "setImageFetch"
             ]
         },
         {

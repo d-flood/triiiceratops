@@ -52,6 +52,7 @@ import {
 } from '../types/viewport.js';
 import type {
     BarMenu,
+    ImageFetch,
     PluginUiConfig,
     RequestConfig,
     SearchProvider,
@@ -249,6 +250,7 @@ export class ViewerState {
         this.#cfgSig.set(copyPlain(v));
     }
     declare searchProvider: SearchProvider | null;
+    declare imageFetch: ImageFetch | null;
     declare manifestRequestConfig: RequestConfig | undefined;
     declare activeLocale: string;
     declare _localeOverride: string | null;
@@ -979,6 +981,17 @@ export class ViewerState {
 
     setSearchProvider(sp: SearchProvider | null): void {
         this.searchProvider = sp;
+    }
+    /**
+     * Make the requests for image services' `info.json` and for tiles through
+     * `fetcher`, or through the global `fetch` again with `null`. Setting a new
+     * one retries images that were refused.
+     */
+    setImageFetch(fetcher: ImageFetch | null): void {
+        this.imageFetch = fetcher;
+        // The login cover unmounts the renderer, which is what asks again.
+        if (untrack(() => this.tileSourceError?.type) === 'auth')
+            this.tileSourceError = null;
     }
     setManifestRequestConfig(rc?: RequestConfig): void {
         this.manifestRequestConfig = rc;
@@ -1775,6 +1788,7 @@ defineSignalProps(ViewerState.prototype, {
     showCollectionPanel: false,
     _viewingDirection: 'left-to-right',
     searchProvider: null,
+    imageFetch: null,
     manifestRequestConfig: undefined,
     activeLocale: () => language.current,
     _localeOverride: null,

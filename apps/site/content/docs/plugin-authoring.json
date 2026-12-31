@@ -7481,6 +7481,67 @@
 			"type": "heading",
 			"attrs": {
 				"level": 3,
+				"slug": "handling-image-requests",
+				"id": "a0ec5faa-fc4c-4551-814a-0cf1b1545d06"
+			},
+			"content": [
+				{
+					"type": "text",
+					"text": "Handling image requests"
+				}
+			]
+		},
+		{
+			"type": "paragraph",
+			"attrs": {
+				"id": "fc08d8c7-154a-4acf-9d21-c68e954c2e47"
+			},
+			"content": [
+				{
+					"type": "text",
+					"text": "viewerState.setImageFetch(fetcher)",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " routes requests for image services’ "
+				},
+				{
+					"type": "text",
+					"text": "info.json",
+					"marks": [
+						{
+							"type": "code"
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": " and for tiles through your function, for libraries that need a token or a renewed URL. Setting a new function retries images that were refused, so set one again after the reader signs in. A manifest can name image services on any host, so check the URL before you add a credential."
+				}
+			]
+		},
+		{
+			"type": "codeBlock",
+			"attrs": {
+				"language": "ts",
+				"id": "d4988038-c5dc-40ec-a5f6-f9364f86f393"
+			},
+			"content": [
+				{
+					"type": "text",
+					"text": "import type { PluginContext } from 'triiiceratops';\n\nfunction signRequests(context: PluginContext, token: string) {\n    context.viewerState.setImageFetch((url, init) =>\n        url.startsWith('https://images.example.org/')\n            ? fetch(url, { ...init, headers: { Authorization: `Bearer ${token}` } })\n            : fetch(url, init),\n    );\n    return () => context.viewerState.setImageFetch(null);\n}"
+				}
+			]
+		},
+		{
+			"type": "heading",
+			"attrs": {
+				"level": 3,
 				"slug": "capabilities",
 				"id": "7738a624-dfb0-48a5-b2dd-446a0597ac62"
 			},

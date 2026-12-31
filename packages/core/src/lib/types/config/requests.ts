@@ -8,3 +8,9 @@ export interface RequestConfig {
      */
     withCredentials?: boolean;
 }
+
+/**
+ * Makes the requests for image services' `info.json` and for tiles, in place of
+ * the global `fetch`.
+ */
+export type ImageFetch = (url: string, init?: RequestInit) => Promise<Response>;

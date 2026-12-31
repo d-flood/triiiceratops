@@ -280,6 +280,12 @@ export const STATE_INVENTORY: readonly StateInventoryEntry[] = [
         notes: 'Host-supplied custom search provider.',
     },
     {
+        member: 'imageFetch',
+        classification: 'command',
+        commands: ['setImageFetch'],
+        notes: 'Replaces fetch for info.json and tile requests.',
+    },
+    {
         member: 'manifestRequestConfig',
         classification: 'command',
         commands: ['setManifestRequestConfig'],

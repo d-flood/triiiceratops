@@ -127,6 +127,7 @@ export function CanvasHost(opts: {
     effect(() => {
         void r.loadedGeneration;
         void vs.paintLayerRevision;
+        void vs.imageFetch;
         void vs.claimedCanvases.keys();
         r.requestFrame();
     });

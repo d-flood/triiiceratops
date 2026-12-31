@@ -1,4 +1,4 @@
-export type { RequestConfig } from './config/requests.js';
+export type { ImageFetch, RequestConfig } from './config/requests.js';
 export type {
     AnnotationsConfig,
     ClosablePanelConfig,

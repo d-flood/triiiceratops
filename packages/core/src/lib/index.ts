@@ -8,6 +8,7 @@ export type {
 } from './state/viewer.js';
 export type {
     SearchHit,
+    ImageFetch,
     SearchProvider,
     SearchProviderContext,
     SearchResultGroup,

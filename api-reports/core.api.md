@@ -1304,7 +1304,7 @@ export { resolveLanguageValue } from './utils/languageMap.js';
 // FILE: dist/index.d.ts
 // ======================================================================
 export type { CompanionPhase, ViewerState, ViewerStateSnapshot, } from './state/viewer.js';
-export type { SearchHit, SearchProvider, SearchProviderContext, SearchResultGroup, ViewerConfig, } from './types/config.js';
+export type { SearchHit, ImageFetch, SearchProvider, SearchProviderContext, SearchResultGroup, ViewerConfig, } from './types/config.js';
 export type { PluginMenuButton, PluginPanel, PluginFlyout, PluginUiTarget, } from './types/plugin.js';
 export type { Selector, ViewerSelectors, PluginStyleService, PluginLocaleService, LocaleCatalog, IconDescriptor, PluginIcon, PluginUiService, PluginSurface, PluginContext, PublishedState, PublishedStateClassification, PluginView, PluginHost, PluginActivation, SdkPluginMeta, SdkPlugin, PluginErrorPhase, PluginError, PluginErrorReport, } from './types/plugin.js';
 export { SDK_PLUGIN_KIND, isSdkPlugin, PLUGIN_ERROR_EVENT, } from './types/plugin.js';
@@ -3738,7 +3738,7 @@ import { type PaintLayer, type RegisteredPaintLayer } from '../renderer/paintLay
 import { type OverlayLayer, type RegisteredOverlayLayer } from '../renderer/overlayLayers.js';
 import { type RegisteredTransportChrome, type TransportChrome } from './transportChrome.js';
 import { type CanvasSize, type ContainerSize, type ImageAdjustments, type ViewportBox, type ViewportInset, type ViewportPoint, type ViewportRotation } from '../types/viewport.js';
-import type { BarMenu, RequestConfig, SearchProvider, SearchResultGroup, ViewerConfig } from '../types/config.js';
+import type { BarMenu, ImageFetch, RequestConfig, SearchProvider, SearchResultGroup, ViewerConfig } from '../types/config.js';
 import type { PluginMenuButton, PluginPanel, PluginFlyout, PluginMountThunk, PluginUiTarget, IconDescriptor } from '../types/plugin.js';
 import { type StructureNode } from '../utils/structures.js';
 import { type CollectionItem } from '../utils/collections.js';
@@ -3805,6 +3805,7 @@ export declare class ViewerState {
     get config(): ViewerConfig;
     set config(v: ViewerConfig);
     searchProvider: SearchProvider | null;
+    imageFetch: ImageFetch | null;
     manifestRequestConfig: RequestConfig | undefined;
     activeLocale: string;
     _localeOverride: string | null;
@@ -3914,6 +3915,12 @@ export declare class ViewerState {
     canvasToScreen(p: ViewportPoint, cid?: string): ViewportPoint | null;
     screenToCanvas(p: ViewportPoint, cid?: string): ViewportPoint | null;
     setSearchProvider(sp: SearchProvider | null): void;
+    /**
+     * Make the requests for image services' `info.json` and for tiles through
+     * `fetcher`, or through the global `fetch` again with `null`. Setting a new
+     * one retries images that were refused.
+     */
+    setImageFetch(fetcher: ImageFetch | null): void;
     setManifestRequestConfig(rc?: RequestConfig): void;
     setManifestData(manifestId: string, manifestJson: any, options?: {
         canvasId?: string;
@@ -4573,7 +4580,7 @@ export interface ThemeConfig {
 // ======================================================================
 // FILE: dist/types/config.d.ts
 // ======================================================================
-export type { RequestConfig } from './config/requests.js';
+export type { ImageFetch, RequestConfig } from './config/requests.js';
 export type { AnnotationsConfig, ClosablePanelConfig, CollectionConfig, InformationConfig, PluginUiConfig, SearchConfig, SidebarPanelConfig, StructuresConfig, } from './config/panels.js';
 export type { GalleryConfig } from './config/gallery.js';
 export type { SearchHit, SearchProvider, SearchProviderContext, SearchResultGroup, } from './config/search.js';
@@ -4746,6 +4753,11 @@ export interface RequestConfig {
      */
     withCredentials?: boolean;
 }
+/**
+ * Makes the requests for image services' `info.json` and for tiles, in place of
+ * the global `fetch`.
+ */
+export type ImageFetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 // ======================================================================
 // FILE: dist/types/config/search.d.ts

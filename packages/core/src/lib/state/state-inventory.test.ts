@@ -523,6 +523,10 @@ const commandScenarios: CapabilityScenario[] = [
         act: (state) => state.setSearchProvider(async () => []),
     },
     {
+        member: 'imageFetch',
+        act: (state) => state.setImageFetch(async () => new Response()),
+    },
+    {
         member: 'manifestRequestConfig',
         act: (state) =>
             state.setManifestRequestConfig({ headers: { 'x-test': '1' } }),

@@ -88,6 +88,7 @@
  */
 
 import { once } from '../utils/once.js';
+import type { ImageFetch } from '../types/config/requests.js';
 import { decodeImage } from './decodeImage.js';
 import type { TileKey, TileRequest } from './types.js';
 
@@ -132,6 +133,8 @@ export interface TileSchedulerOptions {
     byteBudget: number;
     /** Called when the resident set changed, i.e. when a repaint is worthwhile. */
     onChange?: () => void;
+    /** Replaces the global `fetch`. A new one gets another try at failed tiles. */
+    getFetcher?: () => ImageFetch | null;
 }
 
 export interface TileScheduler {
@@ -175,8 +178,9 @@ async function fetchTileBlob(
     url: string,
     signal: AbortSignal,
     visible: boolean,
+    fetcher: ImageFetch | null,
 ): Promise<Blob> {
-    const response = await fetch(
+    const response = await (fetcher ?? fetch)(
         url,
         visible ? { signal } : { signal, priority: 'low' },
     );
@@ -343,6 +347,7 @@ export function createTileScheduler(
     const failures = new Map<string, number>();
     /** The negative cache: URLs that will never be requested again. */
     const dead = new Set<string>();
+    let fetcher = options.getFetcher?.() ?? null;
     /**
      * Fallback groups whose alternate spelling is known to be the working one.
      * A group joins on the first fallback that succeeds, so the rest of that
@@ -366,7 +371,7 @@ export function createTileScheduler(
 
         let blob: Blob;
         try {
-            blob = await fetchTileBlob(url, signal, visible);
+            blob = await fetchTileBlob(url, signal, visible, fetcher);
         } catch (error) {
             // An HTTP answer is a real tile failure. Only a rejected fetch with
             // no response can be CORS, so only that path gets the display-only
@@ -571,6 +576,13 @@ export function createTileScheduler(
     return {
         update(requests) {
             if (disposed) return;
+
+            const latest = options.getFetcher?.() ?? null;
+            if (latest !== fetcher) {
+                fetcher = latest;
+                failures.clear();
+                dead.clear();
+            }
 
             required = new Map(
                 requests.map((request) => [request.key, request]),

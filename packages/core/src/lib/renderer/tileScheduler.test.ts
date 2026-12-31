@@ -16,6 +16,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { ImageFetch } from '../types/config';
 import { createTileScheduler, type DecodedTile } from './tileScheduler';
 import type { TileRequest } from './types';
 
@@ -197,6 +198,7 @@ function scheduler(
         maxAttempts?: number;
         byteBudget?: number;
         onChange?: () => void;
+        getFetcher?: () => ImageFetch | null;
     } = {},
 ) {
     return createTileScheduler({
@@ -207,6 +209,7 @@ function scheduler(
         // describe block, with its own budget.
         byteBudget: options.byteBudget ?? 0,
         onChange: options.onChange,
+        getFetcher: options.getFetcher,
     });
 }
 
@@ -457,6 +460,24 @@ describe('createTileScheduler', () => {
         expect(tiles.residentKeys().size).toBe(1);
         expect(tiles.decodedBytes).toBe(4 * 4 * 4);
         expect(decodes.pending[1].close).not.toHaveBeenCalled();
+    });
+
+    it('asks for a dead tile again through a new fetcher', async () => {
+        const net = controllableFetch();
+        const replacement = vi.fn(async () => new Response('tile'));
+        let fetcher: ImageFetch | null = null;
+        const tiles = scheduler({ maxAttempts: 1, getFetcher: () => fetcher });
+
+        tiles.update([request(0)]);
+        await flush();
+        net.pending[0].reject();
+        await flush();
+        fetcher = replacement;
+        tiles.update([request(0)]);
+        tiles.update([request(0)]);
+
+        expect(net.pending).toHaveLength(1);
+        expect(replacement).toHaveBeenCalledTimes(1);
     });
 
     it('retries a failed tile once, then never asks for that URL again', async () => {

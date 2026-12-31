@@ -377,6 +377,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         onChange: () => {
             loadedGeneration.set(loadedGeneration.peek() + 1);
         },
+        getFetcher: () => viewerState.imageFetch,
     });
 
     /**
@@ -773,7 +774,9 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
         warm = false,
         declared?: { width: number; height: number },
     ): void {
-        void imageServiceCache.ensure(serviceId, declared).then((facts) => {
+        const fetcher = viewerState.imageFetch ?? undefined;
+        const asked = imageServiceCache.ensure(serviceId, declared, fetcher);
+        void asked.then((facts) => {
             if (!facts) {
                 if (warm) return;
                 // A canvas that will never have pixels. Recorded against THIS
@@ -799,7 +802,7 @@ export function createCanvasRenderer(options: CanvasRendererOptions) {
                 // retry the very next frame's `ensure` issues. Nothing is
                 // said about this canvas until the question is closed;
                 // until then it is still loading, which is the truth.
-                if (!imageServiceCache.spent(serviceId)) {
+                if (!imageServiceCache.spent(serviceId, fetcher)) {
                     // A retryable failure with attempts left. The retry is
                     // issued by the next frame's identical ask, so a frame is
                     // what this needs — otherwise the attempt allowance is
